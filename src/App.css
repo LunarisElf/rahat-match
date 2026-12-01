@@ -245,10 +245,10 @@ main#main[data-view] > .section--hero.flow > .wrap { height: auto; grid-template
 @media (max-width: 639px) { html .btn-row > .btn.btn--secondary { text-decoration: none; } }
 
 /* colour: yellow owns one whole band (the hint examples), not just accents */
-.marquee--still { background: var(--yellow); border-block: 0; padding-block: var(--s-7); }
-.marquee--still .marquee__item { background: var(--p-bg); color: var(--navy); }
-.marquee--still .marquee__item:nth-child(3n) { background: var(--navy); color: #fff; }
-.marquee--still .marquee__item:nth-child(5n) { background: transparent; color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navy); }
+.marquee.marquee--band { background: var(--yellow); border-block: 0; padding-block: var(--s-7); mask-image: none; }   /* no edge fade: it would fade the yellow too */
+.marquee--band .marquee__item { background: var(--p-bg); color: var(--navy); }
+.marquee--band .marquee__item:nth-child(3n) { background: var(--navy); color: #fff; }
+.marquee--band .marquee__item:nth-child(5n) { background: transparent; color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navy); }
 
 /* browser surfaces carry the palette too */
 ::selection { background: var(--yellow); color: var(--navy); }

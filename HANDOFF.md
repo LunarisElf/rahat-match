@@ -58,7 +58,7 @@ npm run build && npm run build:fbtest
 npx vite preview --port 4173
 npx vite preview --mode fbtest --outDir dist-fbtest --port 4174
 ```
-- `node tests/flows.mjs` → demo UI, 59 checks. "menu opens" is timing-flaky about 1 run in 3.
+- `node tests/flows.mjs` → demo UI, 59 checks. (menu race fixed 2026-12-02: main.jsx loads system.js after flushSync render).
 - `node tests/firebase-flows.mjs` → a full year in Firebase mode against the rules mirror. All passing.
 - `node --test tests/oldimport.test.mjs` → old-data converter.
 - `npm run test:rules` → the real rules on the emulator. **Never run** (needs Java). Run it on a PC.
