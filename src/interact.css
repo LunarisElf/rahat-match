@@ -1,0 +1,29 @@
+/* cursor ring (mouse only): visible on navy and on white through difference blending */
+.cursor-ring { position: fixed; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; z-index: 9999; pointer-events: none;
+  border: 1.5px solid #fff; border-radius: 50%; mix-blend-mode: difference; opacity: 0;
+  transition: width .22s cubic-bezier(.22,1,.36,1), height .22s cubic-bezier(.22,1,.36,1), margin .22s cubic-bezier(.22,1,.36,1), background-color .2s, opacity .2s; }
+.cursor-ring.is-on { opacity: 1; }
+.cursor-ring.is-over { width: 58px; height: 58px; margin: -29px 0 0 -29px; background: rgba(255,255,255,.14); }
+.cursor-ring.is-down { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+.cursor-ring.is-text { opacity: 0; }
+
+/* waving letters */
+.wave { display: inline-block; cursor: default; }
+.wave__c { display: inline-block; opacity: 0; transform: translateY(60%); animation: wave-in 700ms cubic-bezier(.22,1,.36,1) var(--d) forwards; }
+.wave.is-waving .wave__c { animation: wave-in 700ms cubic-bezier(.22,1,.36,1) var(--d) forwards, wave-bob 600ms ease-in-out calc(var(--i) * 32ms) 1 both; }
+@keyframes wave-in { to { opacity: 1; transform: none; } }
+@keyframes wave-bob { 0%, 100% { translate: 0 0; } 40% { translate: 0 -0.22em; } 70% { translate: 0 0.04em; } }
+
+/* tilt toward the pointer */
+.tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s cubic-bezier(.22,1,.36,1); will-change: transform; }
+.tilt.is-tilting { transition-duration: .12s; }
+
+/* screens slide in when you move between them */
+main[data-view] { animation: view-in .5s cubic-bezier(.22,1,.36,1) both; }
+@keyframes view-in { from { opacity: 0; transform: translateY(16px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wave__c { animation: none; opacity: 1; transform: none; }
+  .tilt { transform: none; }
+  main[data-view] { animation: none; }
+}

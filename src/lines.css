@@ -1,0 +1,28 @@
+/* thin white lines behind the navy areas */
+.lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.lines__ink { fill: none; stroke: #fff; stroke-linecap: round; }
+.lines path { transform: translate(calc(var(--px, 0) * var(--depth, 1) * 14px), calc(var(--py, 0) * var(--depth, 1) * 9px)); }
+.lines .draw { stroke-width: 1.2; opacity: .2; stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: line-draw 2s cubic-bezier(.65, 0, .35, 1) var(--d, 0ms) forwards; }
+.lines .draw.strong { stroke-width: 1.6; opacity: .34; }
+@keyframes line-draw { to { stroke-dashoffset: 0; } }
+
+/* the spark: a short bright dash that keeps travelling, once the line has drawn */
+.lines .spark { stroke: var(--yellow, #f9dd8f); stroke-width: 2.4; stroke-dasharray: .07 .93; stroke-dashoffset: 1; opacity: 0;
+  filter: drop-shadow(0 0 6px rgba(249, 221, 143, .8));
+  animation: spark-in .6s ease 2.2s forwards, spark-run 7s linear 2.2s infinite; }
+@keyframes spark-in { to { opacity: .9; } }
+@keyframes spark-run { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+.lines.is-waiting .draw, .lines.is-waiting .spark { animation-play-state: paused; }
+
+/* the sections hold the lines: words stay above them */
+.hero-app, .closer, .adm__head { position: relative; overflow: hidden; isolation: isolate; }
+.hero-app > .wrap, .closer > .wrap, .adm__head > .wrap { position: relative; z-index: 1; }
+
+@media (max-width: 639px) { .lines--hero { opacity: .7; } }
+@media (prefers-reduced-motion: reduce) {
+  .lines .draw { animation: none; stroke-dashoffset: 0; }
+  .lines .spark { display: none; }
+  .lines path { transform: none; }
+}

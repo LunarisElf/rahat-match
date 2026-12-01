@@ -1,0 +1,174 @@
+import { useEffect, useRef, useState } from 'react';
+import './fun.css';
+
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const buzz = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* not allowed here */ } };
+
+/* ── confetti: one burst, DOM only, nothing under reduced motion ── */
+const COLORS = ['#0b1f4b', '#f9dd8f', '#1f3a7a', '#fcebb8', '#ffffff'];
+export function confetti(n = 70) {
+  if (reduced()) return;
+  const host = document.createElement('div');
+  host.className = 'confetti';
+  host.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('i');
+    const x = (Math.random() - 0.5) * 2;
+    p.style.cssText = `--x:${x};--d:${(Math.random() * 0.25).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg;--s:${(0.7 + Math.random() * 0.7).toFixed(2)};left:${50 + x * 8}%;background:${COLORS[i % COLORS.length]}`;
+    host.appendChild(p);
+  }
+  document.body.appendChild(host);
+  setTimeout(() => host.remove(), 2200);
+}
+
+/* ── the envelope: shown once per pairing, tap to open ── */
+export function Envelope({ title, from, onOpen }) {
+  const [opening, setOpening] = useState(false);
+  const open = () => {
+    if (opening) return;
+    setOpening(true);
+    buzz(12);
+    setTimeout(() => { confetti(); onOpen(); }, reduced() ? 0 : 650);
+  };
+  return (
+    <div className="env-wrap">
+      <button type="button" className={'env tilt' + (opening ? ' is-open' : '')} onClick={open} aria-label={`${title} แตะเพื่อเปิด`}>
+        <span className="env__back" aria-hidden="true" />
+        <span className="env__letter" aria-hidden="true"><span className="env__line" /><span className="env__line short" /><span className="env__line" /></span>
+        <span className="env__front" aria-hidden="true" />
+        <span className="env__flap" aria-hidden="true" />
+        <span className="env__seal" aria-hidden="true">{from}</span>
+      </button>
+      <p className="env__title">{title}</p>
+      <p className="muted env__hint">แตะซองเพื่อเปิด</p>
+    </div>
+  );
+}
+
+/* ── hints that arrive one by one; the unseen ones carry a badge ── */
+export function HintList({ hints, seen = hints.length, dark }) {
+  return (
+    <ol className={'hintlist' + (dark ? ' hintlist--dark' : '')}>
+      {hints.map((h, i) => (
+        <li key={i} style={{ '--i': i }} className={i >= seen ? 'is-new' : ''}>
+          <span className="mono">{String(i + 1).padStart(2, '0')}</span>
+          <span>{h}</span>
+          {i >= seen && <span className="pill hint-new">ใหม่</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/* ── tap-through hints for the home demo ── */
+export function DemoHints({ hints }) {
+  const [n, setN] = useState(1);
+  const done = n >= hints.length;
+  return (
+    <div className="demo-hints">
+      <HintList hints={hints.slice(0, n)} seen={n - 1} dark />
+      <button type="button" className="demo-hints__btn" onClick={() => { buzz(); setN(done ? 1 : n + 1); }}>
+        {done ? 'เริ่มใหม่' : `เปิดคำใบ้ถัดไป (${n}/${hints.length})`}
+      </button>
+    </div>
+  );
+}
+
+/* ── guess the senior: three tries, the answer waits for reveal day ── */
+export function GuessBox({ names, guesses, revealed, answer, onGuess }) {
+  const [q, setQ] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const left = 3 - guesses.length;
+  const pool = names.filter(n => !guesses.includes(n) && n.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6);
+  const send = async name => {
+    if (busy) return;
+    setBusy(true); setErr('');
+    try { await onGuess(name); setQ(''); buzz(10); } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="card guess">
+      <div className="guess__head">
+        <h2 className="signin__title">{revealed ? 'คุณเดาไว้ว่า' : 'เดาว่าพี่คือใคร'}</h2>
+        {!revealed && <span className="pill">เหลือ {left} ครั้ง</span>}
+      </div>
+      {guesses.length > 0 && (
+        <ul className="guess__list">
+          {guesses.map(g => (
+            <li key={g} className={revealed ? (g === answer ? 'is-right' : 'is-wrong') : ''}>
+              {g}{revealed && (g === answer ? <span className="guess__mark">ถูก</span> : <span className="guess__mark">ไม่ใช่</span>)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!revealed && left > 0 && (
+        <>
+          <div className="field"><label htmlFor="g-q">พิมพ์ชื่อพี่ที่คิดว่าใช่</label>
+            <input id="g-q" value={q} onChange={e => setQ(e.target.value)} autoComplete="off" aria-describedby="g-err" /></div>
+          <div className="guess__chips" role="list">
+            {pool.map(n => <button key={n} type="button" role="listitem" className="chip" disabled={busy} onClick={() => send(n)}>{n}</button>)}
+            {pool.length === 0 && <p className="muted t-small">ไม่พบชื่อนี้ในรายชื่อพี่</p>}
+          </div>
+          {err && <p className="field__error" id="g-err">{err}</p>}
+        </>
+      )}
+      {!revealed && <p className="t-small muted">คำตอบจะเปิดในวันเฉลย พี่เห็นว่าคุณเดาใคร</p>}
+      {revealed && guesses.length === 0 && <p className="muted">คุณไม่ได้เดาไว้</p>}
+    </div>
+  );
+}
+
+/* ── idea chips for a senior stuck on the next hint ── */
+const IDEAS = ['พี่ชอบกิน', 'พี่นั่งตรง', 'พี่อยู่ชมรม', 'สีที่พี่ชอบคือ', 'ชื่อพี่ขึ้นต้นด้วย', 'พี่มักจะ'];
+export function HintIdeas({ onPick }) {
+  return (
+    <div className="ideas" aria-label="ไอเดียคำใบ้">
+      {IDEAS.map(t => <button key={t} type="button" className="chip chip--soft" onClick={() => onPick(t + ' ')}>{t}…</button>)}
+    </div>
+  );
+}
+
+/* ── the draw: names shuffle in every slot, then settle into the real pairs ── */
+export function ShuffleBoard({ pairs, pool, onDone }) {
+  const [tick, setTick] = useState(0);
+  const [settled, setSettled] = useState(reduced());
+  const rows = pairs.length;
+  useEffect(() => {
+    if (settled) return;
+    const id = setInterval(() => { setTick(t => t + 1); buzz(3); }, 70);
+    const end = setTimeout(() => { clearInterval(id); setSettled(true); confetti(50); onDone?.(); }, 1700);
+    return () => { clearInterval(id); clearTimeout(end); };
+  }, [settled, onDone]);
+  const rnd = (i, k) => pool[(i * 7 + k * 3 + tick) % pool.length];
+
+  return (
+    <div className="card shuffle" aria-live="polite">
+      <p className="t-label">{settled ? 'ผลการสุ่ม' : 'กำลังสุ่ม…'}</p>
+      <ol className="shuffle__rows">
+        {Array.from({ length: rows }, (_, i) => (
+          <li key={i} style={{ '--i': i }} className={settled ? 'is-set' : ''}>
+            <span className="shuffle__s">{settled ? pairs[i].senior : rnd(i, 0)}</span>
+            <span className="shuffle__line" aria-hidden="true" />
+            <span className="shuffle__j">{settled ? pairs[i].juniors.join(', ') : rnd(i, 1)}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/* ── a number that counts up when it changes ── */
+export function Count({ value }) {
+  const [v, setV] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    if (reduced() || from.current === value) { setV(value); from.current = value; return; }
+    const a = from.current, t0 = performance.now();
+    let raf;
+    const step = t => { const k = Math.min(1, (t - t0) / 600); setV(Math.round(a + (value - a) * (1 - (1 - k) ** 3))); if (k < 1) raf = requestAnimationFrame(step); else from.current = value; };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{v}</>;
+}

@@ -1,0 +1,195 @@
+// browser checks: npm i -D puppeteer-core, run `npx vite preview --port 4173`, then node tests/flows.mjs
+import puppeteer from 'puppeteer-core';
+// attacker ถอดรหัสเดียวกับที่โค้ดใช้ (พิสูจน์ว่า obfuscation ไม่ใช่ encryption) — คีย์อยู่ใน source อยู่แล้ว
+const XK = 'rahat-match-2569';
+const xored = str => { let o = ''; for (let i = 0; i < str.length; i++) o += String.fromCharCode(str.charCodeAt(i) ^ XK.charCodeAt(i % XK.length)); return o; };
+const encv = v => btoa(unescape(encodeURIComponent(xored(String(v)))));
+const decv = b => xored(decodeURIComponent(escape(atob(b))));
+
+const B = 'http://localhost:4173/';
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--user-data-dir=/tmp/flows-chrome'] });
+const page = await browser.newPage();
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const text = () => page.evaluate(() => document.querySelector('main').innerText);
+const ok = (name, cond) => console.log((cond ? 'PASS ' : 'FAIL ') + name);
+const shot = n => page.screenshot({ path: `/home/claude/rahat-v2/app/shots/fix-${n}.png` });
+await page.setViewport({ width: 1440, height: 900 });
+
+// C1: senior with no juniors
+await page.goto(B + '?demo=alone#me'); await sleep(700);
+ok('senior without juniors shows empty state', (await text()).includes('รอบนี้ยังไม่มีน้อง'));
+await shot('alone');
+
+// envelope first, then the senior page
+await page.goto(B + '?demo=senior#me'); await sleep(600);
+ok('senior sees the envelope first', !!(await page.$('.env')));
+await shot('envelope');
+await page.click('.env'); await sleep(1100);
+ok('envelope opens to the junior card', (await text()).includes('น้องรหัสของคุณ'));
+ok('senior sees what the junior guessed', (await text()).includes('ปอนด์เดาว่าเป็นใคร') && (await text()).includes('มายด์'));
+await page.click('.ideas .chip'); await sleep(100);
+ok('idea chip fills the hint box', (await page.$eval('#h-new', i => i.value)).startsWith('พี่ชอบกิน'));
+await page.$eval('#h-new', i => { i.value = ''; });
+await page.evaluate(() => { const i = document.getElementById('h-new'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ''); i.dispatchEvent(new Event('input', { bubbles: true })); });
+await shot('senior');
+// C3: reload on #me keeps the user there (envelope already opened)
+await page.goto(B + '#me'); await sleep(700);
+ok('reload on #me stays on my page', page.url().endsWith('#me') && (await text()).includes('น้องรหัสของคุณ'));
+
+// hint drafts per junior + busy guard
+await page.type('#h-new', 'ร่างของปอนด์');
+await page.click('[role=tab]:nth-child(2)'); await sleep(100);
+ok('hint draft does not leak to other junior', await page.$eval('#h-new', i => i.value) === '');
+await page.type('#h-new', 'คำใบ้มีน');
+await page.click('.hint-add button'); await page.click('.hint-add button').catch(() => {}); await sleep(500);
+ok('double tap adds hint once', (await text()).split('คำใบ้มีน').length - 1 === 1);
+
+// H6: sign-out on matched screen, mobile toggle
+ok('matched senior has sign-out', (await text()).includes('ออกจากระบบ'));
+await page.setViewport({ width: 390, height: 844 }); await sleep(200);
+ok('menu toggle visible on phone', await page.$eval('.nav__toggle', b => getComputedStyle(b).display !== 'none'));
+await page.click('.nav__toggle'); await sleep(250);
+ok('menu opens', await page.$eval('.nav', n => n.classList.contains('is-open')));
+await shot('menu-390');
+await page.click('.nav__toggle'); await sleep(200);
+await page.setViewport({ width: 1440, height: 900 });
+
+// C2: register copy per role + H4: Enter on focused submit registers once
+await page.evaluate(() => { localStorage.clear(); });
+await page.goto(B + '#register'); await page.reload(); await sleep(600);
+ok('register starts with Google', !!(await page.$('.btn-google')) && !(await page.$('#r-name')));
+await page.click('.btn-google'); await sleep(600);
+ok('a new Google account gets the form', !!(await page.$('#r-name')) && (await text()).includes('gmail.example'));
+const senCopy = await text();
+ok('senior is told not to reveal identity', senCopy.includes('อย่าใส่ชื่อ'));
+await shot('register-senior');
+await page.type('#r-name', 'ทดสอบ');
+await page.focus('form button[type=submit]'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await sleep(900);
+const after = JSON.parse(decv(await page.evaluate(() => localStorage.getItem('rm2-s')))).users.filter(u => u.name === 'ทดสอบ').length;
+ok('Enter on focused submit registers exactly once', after === 1);
+ok('lands on my page after register', page.url().endsWith('#me'));
+
+// back gesture goes to previous screen, not out of the app
+await page.goBack(); await sleep(400);
+ok('back goes to register, not out of app', page.url().includes('localhost:4173') && page.url().endsWith('#register'));
+
+// signing out and back in with the same Google account lands on my page
+ok('a registered account on #register is pointed to its page', (await text()).includes('ลงทะเบียนแล้ว'));
+await page.goto(B + '#me'); await sleep(700);
+await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'ออกจากระบบ').click()); await sleep(400);
+await page.goto(B); await sleep(500);
+await page.click('.signin .btn-google'); await sleep(900);
+ok('the same account signs back in to my page', page.url().endsWith('#me') && (await text()).includes('ทดสอบ'));
+
+
+// H5: skip link focuses main without leaving the screen
+await page.goto(B + '#register'); await page.reload(); await sleep(500);
+await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); await sleep(200);
+ok('skip link keeps the screen', page.url().endsWith('#register') && await page.evaluate(() => document.activeElement.id === 'main'));
+
+// junior: envelope, new-hint badge, guessing
+await page.goto(B + '?demo=junior#me'); await page.reload(); await sleep(700);
+await page.click('.env'); await sleep(1100);
+ok('junior sees new hint badges on first open', (await page.$$('.hint-new')).length === 2);
+ok('junior already guessed once', (await text()).includes('เหลือ 2 ครั้ง'));
+await page.type('#g-q', 'ฟอ'); await sleep(100);
+await page.click('.guess__chips .chip'); await sleep(400);
+ok('guess is recorded', (await text()).includes('เหลือ 1 ครั้ง'));
+await shot('junior');
+await page.goto(B + '#me'); await page.reload(); await sleep(700);
+ok('badges gone on next visit', (await page.$$('.hint-new')).length === 0);
+
+// admin dashboard
+await page.setViewport({ width: 1440, height: 900 });
+await page.goto(B + '?demo=admin#admin'); await sleep(700);
+ok('stepper shows the current phase', (await page.$eval('.stepper .is-now', e => e.innerText)).includes('สุ่มคู่แล้ว'));
+ok('pairs tab opens first after a match', !!(await page.$('.pairs .pair')));
+await shot('admin-pairs');
+await page.click('.adm__tab:nth-child(2)'); await sleep(200);
+await page.type('#p-q', 'กัปตัน'); await sleep(150);
+ok('search filters the list', (await page.$$('.plist > li')).length === 1);
+await page.click('.plist__main'); await sleep(200);
+await page.click('.plist__more .btn--danger'); await sleep(250);
+const dlg = await page.$eval('.dlg__box', e => e.innerText);
+ok('delete asks first and names who is left alone', dlg.includes('ลบ กัปตัน?') && dlg.includes('ต้นน้ำ จะไม่มีคู่'));
+ok('dialog takes the focus', await page.evaluate(() => document.activeElement.hasAttribute('data-cancel')));
+await page.keyboard.press('Escape'); await sleep(200);
+ok('Esc closes and keeps the user', !(await page.$('.dlg')) && (await text()).includes('กัปตัน'));
+await shot('admin-people');
+await page.evaluate(() => scrollTo(0, 0)); await sleep(100);
+await page.click('.adm__next .btn--secondary'); await sleep(200);   // สุ่มใหม่
+await page.click('.dlg .btn--primary'); await sleep(650);
+ok('shuffle board shuffles first', !!(await page.$('.shuffle li:not(.is-set)')));
+await sleep(1900);
+ok('shuffle board shows pairs', !!(await page.$('.shuffle .is-set')));
+ok('re-match note reports result', (await text()).includes('สุ่มคู่แล้ว'));
+const hints = JSON.parse(decv(await page.evaluate(() => localStorage.getItem('rm2-s')))).users.every(u => Object.keys(u.hints).length === 0);
+ok('re-match clears hints', hints);
+await page.evaluate(() => document.querySelector('.adm__next .btn--primary').click()); await sleep(300);   // เปิดวันเฉลย
+await page.click('.dlg .btn--primary'); await sleep(500);
+ok('reveal moves the stepper', (await page.$eval('.stepper .is-now', e => e.innerText)).includes('วันเฉลย'));
+await page.setViewport({ width: 390, height: 844 }); await sleep(300);
+await page.evaluate(() => scrollTo(0, 0)); await sleep(200);
+await shot('admin-390');
+await page.setViewport({ width: 1440, height: 900 });
+
+// history: archive after reveal, see the year and the สายรหัส chain, then start the next year
+await page.setViewport({ width: 1440, height: 900 });
+await page.goto(B); await page.evaluate(() => localStorage.clear());
+await page.goto(B + '?demo=admin#admin'); await sleep(700);
+await page.evaluate(() => document.querySelector('.adm__next .btn--primary').click()); await sleep(250);   // เปิดวันเฉลย
+await page.click('.dlg .btn--primary'); await sleep(700);
+await page.evaluate(() => document.querySelector('.adm__next .btn--primary').click()); await sleep(250);   // บันทึกลงประวัติ
+ok('archive asks first', (await page.$eval('.dlg__q', e => e.innerText)).includes('บันทึกคู่ปี 2569'));
+await page.click('.dlg .btn--primary'); await sleep(700);
+ok('admin offers the next year', (await page.$eval('.adm__next .btn--primary', e => e.innerText)).includes('เริ่มปี 2570'));
+await page.evaluate(() => [...document.querySelectorAll('.adm__next button')].find(b => b.textContent.includes('ดูประวัติ')).click()); await sleep(600);
+ok('history lists 2569 and the sample years', (await page.$$('.tl__year')).length === 3);
+await page.type('#h-q', 'ฟอร์ด'); await sleep(300);
+const line = await page.$eval('.lin', e => e.innerText).catch(() => '');
+ok('lineage goes up two years and down to this year', line.includes('โอ๊ต') && line.includes('บีม') && line.includes('ปอนด์') && line.includes('มีน'));
+await shot('history');
+await page.goto(B + '#admin'); await page.reload(); await sleep(700);
+await page.click('.btn-google'); await sleep(900);
+await page.evaluate(() => document.querySelector('.adm__next .btn--primary').click()); await sleep(250);   // เริ่มปี 2570
+await page.click('.dlg .btn--primary'); await sleep(800);
+ok('new year starts empty at 2570', (await page.$eval('.adm__title', e => e.getAttribute('aria-label'))).includes('2570') && (await page.$eval('.stepper .is-now', e => e.innerText)).includes('เปิดรับ'));
+// import a finished year from the old site: raw old document → history; nothing registered yet, so the open year moves on
+await page.goto(B + '#admin'); await page.reload(); await sleep(700);
+await page.click('.btn-google').catch(() => {}); await sleep(600);
+await page.evaluate(() => [...document.querySelectorAll('.adm__import .link')].find(b => b.textContent.includes('นำเข้า')).click()); await sleep(200);
+const oldDoc = { users: [{ id: 's1', name: 'พี่เก่า', role: 'senior', pinHash: 'zzz' }, { id: 'j1', name: 'น้องเก่า', role: 'junior' }], matches: { s1: 'j1', j1: 's1' } };
+await page.$eval('#imp-text', (el, v) => { const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); }, JSON.stringify(oldDoc));
+await page.$eval('#imp-year', el => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, '2570'); el.dispatchEvent(new Event('input', { bubbles: true })); });
+await sleep(200);
+ok('import previews what it found', (await text()).includes('พบ 1 สาย · 2 คน'));
+await page.evaluate(() => [...document.querySelectorAll('.adm__import .btn--primary')][0].click()); await sleep(250);
+await page.click('.dlg .btn--primary'); await sleep(800);
+ok('import moves the open year on', (await page.$eval('.adm__title', e => e.getAttribute('aria-label'))).includes('2571'));
+ok('imported data has no PIN hash', !JSON.stringify(JSON.parse(decv(await page.evaluate(() => localStorage.getItem('rm2-s')))).history[2570]).includes('zzz'));
+await page.goto(B + '#history'); await page.reload(); await sleep(600);
+ok('imported year shows in history', (await text()).includes('พี่เก่า') && (await text()).includes('น้องเก่า'));
+await page.goto(B + '#history'); await page.reload(); await sleep(600);
+ok('history survives the new year', (await text()).includes('2569'));
+
+ok('no page errors', errors.length === 0); if (errors.length) console.log(errors);
+await browser.close();
+
+// reveal day: admin opens it, junior sees the name and the verdict on guesses
+{
+  const b2 = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--user-data-dir=/tmp/flows-chrome2'] });
+  const p = await b2.newPage(); await p.setViewport({ width: 390, height: 844 });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(B + '?demo=junior#me'); await p.reload(); await sleep(600);
+  { const db = JSON.parse(decv(await p.evaluate(() => localStorage.getItem('rm2-s')))); db.revealed = true; db.guesses = { u4: ['มายด์', 'ฟอร์ด'] }; await p.evaluate(v => localStorage.setItem('rm2-s', v), encv(JSON.stringify(db))); }
+  await p.goto(B + '#me'); await p.reload(); await sleep(600);
+  if (await p.$('.env')) { await p.click('.env'); await sleep(1100); }
+  const t = await p.evaluate(() => document.querySelector('main').innerText);
+  ok('reveal day shows the senior name', t.includes('พี่รหัสของคุณคือฟอร์ด'));
+  ok('right guess is marked', !!(await p.$('.guess__list .is-right')));
+  await p.screenshot({ path: '/home/claude/rahat-v2/app/shots/fix-reveal-390.png', fullPage: true });
+  ok('no page errors (reveal)', errs.length === 0); if (errs.length) console.log(errs);
+  await b2.close();
+}
