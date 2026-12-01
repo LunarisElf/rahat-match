@@ -52,8 +52,12 @@ async function signIn(name, key) {
 async function adminIn() {
   await go('#admin')
   await pick('admin@test.example'); await clickGoogle()
-  return waitFor(async () => !!(await page.$('.adm__next')))
+  const ok = await waitFor(async () => !!(await page.$('.adm__next')))
+  if (ok) await showAll()
+  return ok
 }
+// hide mode starts on; the checks below read names, so switch it off
+async function showAll() { if (await page.$eval('.hide-switch', b => b.getAttribute('aria-checked') === 'true').catch(() => false)) { await page.click('.hide-switch'); await sleep(150) } }
 async function adminDo(label) {
   await page.evaluate(l => [...document.querySelectorAll('.adm__next button')].find(b => b.textContent.includes(l)).click(), label)
   await waitFor(async () => !!(await page.$('.dlg')))
@@ -240,6 +244,8 @@ ok('the stored admin doc has only who and when', JSON.stringify(Object.keys((awa
 await adminOut()
 await go('#admin'); await pick('second@gmail.test'); await clickGoogle()
 ok('the new admin can sign in', await waitFor(async () => !!(await page.$('.adm__next'))))
+ok('admin emails are masked by default', (await page.$$('.adm__admin-list .mask')).length === 2)
+await showAll()
 al = await adminList()
 await page.evaluate(() => [...document.querySelectorAll('.adm__admin-list li')].find(l => l.innerText.includes('admin@test.example')).querySelector('.link').click())
 await confirmDlg()

@@ -127,3 +127,9 @@ main[data-view="admin"] > .adm { display: block; }
 .adm__admin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .adm__admin-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .adm__admin-add { display: grid; gap: var(--s-3); }
+
+.adm__top-r { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); }
+.plist__row { display: flex; align-items: center; gap: var(--s-2); }
+.plist__row .plist__main { flex: 1; min-width: 0; }
+.pair__peek { margin-left: auto; }
+.adm__admin-mail { display: inline-flex; align-items: center; gap: var(--s-3); min-width: 0; }

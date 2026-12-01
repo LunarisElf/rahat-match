@@ -1,0 +1,24 @@
+/* cartoon censor block: dark slab, thick ink outline, hard offset shadow, grey hatch */
+.mask {
+  display: inline-block; vertical-align: middle; width: var(--w, 6ch); height: 1.05em; min-width: 2.6em;
+  background: repeating-linear-gradient(-45deg, #2b2f38 0 6px, #3b404b 6px 12px);
+  border: 2px solid #0d0f14; border-radius: 6px; box-shadow: 2px 2px 0 #0d0f14;
+  transform: rotate(-0.6deg);
+}
+.mask:nth-of-type(2n) { transform: rotate(0.5deg); }
+.mask--block { display: block; height: 2.6em; max-width: 100%; }
+.ground-inverse .mask { border-color: #000; box-shadow: 2px 2px 0 rgba(0, 0, 0, .7); }
+
+.peek {
+  flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
+  border: 2px solid #0d0f14; background: #3b404b; color: #fff; box-shadow: 2px 2px 0 #0d0f14; cursor: pointer;
+  transition: transform 160ms var(--ease, ease), background-color 160ms;
+}
+.peek.is-shown { background: var(--yellow, #f6d860); color: #0d0f14; }
+.peek:active { transform: translate(2px, 2px); box-shadow: 0 0 0 #0d0f14; }
+
+.hide-switch { display: inline-flex; align-items: center; gap: 10px; font: inherit; font-weight: 600; color: inherit; background: none; border: 0; cursor: pointer; padding: 6px 0; }
+.hide-switch__track { width: 46px; height: 26px; border-radius: 99px; border: 2px solid #0d0f14; background: #3b404b; box-shadow: 2px 2px 0 #0d0f14; position: relative; transition: background-color 160ms; }
+.hide-switch__dot { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid #0d0f14; transition: transform 200ms var(--ease, ease); }
+.hide-switch.is-on .hide-switch__track { background: #2b2f38; }
+.hide-switch.is-on .hide-switch__dot { transform: translateX(20px); background: var(--yellow, #f6d860); }
