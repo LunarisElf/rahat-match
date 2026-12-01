@@ -206,3 +206,10 @@ main#main[data-view] > section.closer { padding: var(--s-10) 0; }
 * { -webkit-tap-highlight-color: transparent; }
 :focus:not(:focus-visible) { outline: none; }
 main:focus, [tabindex="-1"]:focus { outline: none; }
+
+/* switch account: solid, high contrast on both the navy hero and white cards */
+.btn-switch { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: var(--navy, #0d1b3e); border: 2px solid var(--navy, #0d1b3e); font-weight: 600; }
+.btn-switch:hover { background: var(--yellow, #f6d860); }
+.ground-inverse .btn-switch, .hero-app .btn-switch { border-color: #fff; }
+.reg-acct { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.reg-acct .btn-switch { min-height: 40px; padding: 6px 14px; font-size: 14px; }

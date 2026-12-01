@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import * as api from './api.js';
 import './App.css';
 import { SplitText, Rotator, Scramble, Stagger, Marquee, StickySteps, WordHighlight, ScrollBar, useInteractions } from './motion.jsx';
-import AdminDashboard from './admin.jsx';
+import AdminDashboard, { Confirm } from './admin.jsx';
 import History from './history.jsx';
 import { LineArt } from './lines.jsx';
 import { Cursor, WaveText } from './interact.jsx';
@@ -44,6 +44,27 @@ function useGoogle(after) {
     finally { setBusy(false); }
   };
   return { run, busy, err };
+}
+
+// switch Google account: asks first, then signs out and opens the account picker
+function SwitchAccount({ email, go }) {
+  const [ask, setAsk] = useState(false);
+  const g = useGoogle(me => go?.(me ? 'me' : 'register'));
+  return (
+    <>
+      <button type="button" className="btn btn-switch" onClick={() => setAsk(true)}>
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 7h11l-3-3M16 13H5l3 3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        เปลี่ยนบัญชี
+      </button>
+      {g.err && <p className="field__error" role="alert">{g.err}</p>}
+      {ask && <Confirm onClose={() => setAsk(false)} ask={{
+        q: 'เปลี่ยนบัญชี Google?',
+        d: `จะออกจาก ${email} แล้วให้เลือกบัญชีใหม่ ข้อมูลที่ลงทะเบียนไว้กับบัญชีนี้ยังอยู่ครบ`,
+        ok: 'เปลี่ยนบัญชี',
+        go: async () => { setAsk(false); await api.signOut(); g.run(); },
+      }} />}
+    </>
+  );
 }
 
 /* ── nav ── */
@@ -92,7 +113,7 @@ function SignIn({ go }) {
         <p className="muted">{closed ? 'บัญชีนี้ไม่ได้ลงทะเบียนในรอบนี้ และตอนนี้ปิดรับแล้ว ติดต่อแอดมินถ้าตกหล่น' : 'บัญชีนี้ยังไม่ได้ลงทะเบียนปีนี้'}</p>
         <div className="btn-row">
           {!closed && <button className="btn btn--primary" onClick={() => go('register')}>ลงทะเบียนต่อ</button>}
-          <button className="btn btn--secondary" onClick={() => api.signOut()}>ใช้บัญชีอื่น</button>
+          <SwitchAccount email={acct.email} go={go} />
         </div>
       </div>
     );
@@ -273,7 +294,8 @@ function Register({ go }) {
             <p className="t-label">ลงทะเบียน</p>
             <h1>{st.matched ? 'สุ่มคู่ไปแล้ว' : 'ปิดรับลงทะเบียนชั่วคราว'}</h1>
             <p className="t-lead measure">{st.matched ? 'รอบนี้ลงทะเบียนเพิ่มไม่ได้แล้ว ถ้าตกหล่น ติดต่อแอดมินให้เพิ่มชื่อ' : 'แอดมินปิดรับไว้ก่อน ลองกลับมาใหม่ภายหลัง'}</p>
-            <div className="btn-row"><button className="btn btn--secondary" onClick={() => go('home')}>กลับหน้าแรก</button></div>
+            {acct && <p className="reg-acct t-small">เข้าสู่ระบบด้วย <strong>{acct.email}</strong></p>}
+            <div className="btn-row"><button className="btn btn--secondary" onClick={() => go('home')}>กลับหน้าแรก</button>{acct && <SwitchAccount email={acct.email} go={go} />}</div>
           </div>
         </div>
       </section>
@@ -301,7 +323,7 @@ function Register({ go }) {
             </div>
           ) : (
             <form className="card stack-5" onSubmit={submit} noValidate>
-              <p className="reg-acct t-small">ลงทะเบียนด้วย <strong>{acct.email}</strong> <button type="button" className="link" onClick={() => api.signOut()}>เปลี่ยนบัญชี</button></p>
+              <div className="reg-acct t-small"><span>ลงทะเบียนด้วย <strong>{acct.email}</strong></span> <SwitchAccount email={acct.email} go={go} /></div>
               <fieldset className="roles">
                 <legend className="t-label">คุณคือ</legend>
                 {['senior', 'junior'].map(r => (

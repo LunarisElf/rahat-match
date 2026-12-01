@@ -17,7 +17,7 @@ const initial = n => (n.replace(/^[เแโใไ]/, '')[0] || n[0]);
 const phaseOf = s => (s.revealed ? 'revealed' : s.matched ? 'matched' : s.locked ? 'locked' : 'open');
 
 /* ── a real dialog: focus moves in, Esc and the backdrop close it, focus returns ── */
-function Confirm({ ask, onClose }) {
+export function Confirm({ ask, onClose }) {
   const box = useRef(null);
   const back = useRef(document.activeElement);
   useEffect(() => {

@@ -50,8 +50,8 @@ ok('double tap adds hint once', (await text()).split('คำใบ้มีน')
 ok('matched senior has sign-out', (await text()).includes('ออกจากระบบ'));
 await page.setViewport({ width: 390, height: 844 }); await sleep(200);
 ok('menu toggle visible on phone', await page.$eval('.nav__toggle', b => getComputedStyle(b).display !== 'none'));
-await page.click('.nav__toggle'); await sleep(250);
-ok('menu opens', await page.$eval('.nav', n => n.classList.contains('is-open')));
+// the kit's nav script loads after React paints; retry the tap until it is wired
+ok('menu opens', await (async () => { for (let i = 0; i < 10; i++) { await page.click('.nav__toggle'); await sleep(250); if (await page.$eval('.nav', n => n.classList.contains('is-open'))) return true; } return false; })());
 await shot('menu-390');
 await page.click('.nav__toggle'); await sleep(200);
 await page.setViewport({ width: 1440, height: 900 });
@@ -160,13 +160,18 @@ ok('archive asks first', (await page.$eval('.dlg__q', e => e.innerText)).include
 await page.click('.dlg .btn--primary'); await sleep(700);
 ok('admin offers the next year', (await page.$eval('.adm__next .btn--primary', e => e.innerText)).includes('เริ่มปี 2570'));
 await page.evaluate(() => [...document.querySelectorAll('.adm__next button')].find(b => b.textContent.includes('ดูประวัติ')).click()); await sleep(600);
-ok('history lists 2569 and the sample years', (await page.$$('.tl__year')).length === 3);
+ok('history shows family trees across 2567–2569', (await page.$$('.ft')).length >= 2 && (await page.$eval('.hist-hero__facts', e => e.innerText)).includes('3 ปี'));
+const tree = await page.$$eval('.ft', fs => fs.map(f => f.innerText));
+ok('a line runs from its root down through later years', tree.some(t => t.includes('โอ๊ต') && t.includes('บีม') && t.includes('ฟอร์ด') && t.includes('ปอนด์')));
+ok('root is marked as the start of the line', await page.$$eval('.ft__node--root', ns => ns.some(n => n.innerText.includes('โอ๊ต') && n.innerText.includes('ต้นสาย'))));
+await shot('history-tree');
 await page.evaluate(() => document.querySelectorAll('.tl__more').forEach(b => b.click())); await sleep(300);
 const notesTxt = await page.$$eval('.tl__notes', n => n.map(x => x.innerText).join('\n'));
 ok('history shows messages and songs left for each pair', notesTxt.includes('ยินดีต้อนรับสู่สายวิทย์-คณิต') && notesTxt.includes('เพลงโปรดของพี่') && notesTxt.includes('ฟอร์ด (พี่)'));
 await page.type('#h-q', 'ฟอร์ด'); await sleep(300);
 const line = await page.$eval('.lin', e => e.innerText).catch(() => '');
 ok('lineage goes up two years and down to this year', line.includes('โอ๊ต') && line.includes('บีม') && line.includes('ปอนด์') && line.includes('มีน'));
+ok('search keeps only the matching line and highlights the name', (await page.$$('.ft')).length === 1 && (await page.$$('.ft__node.is-me')).length === 1);
 await shot('history');
 await page.goto(B + '#admin'); await page.reload(); await sleep(700);
 await page.click('.btn-google'); await sleep(900);
