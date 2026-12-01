@@ -14,7 +14,7 @@ const PHASES = [
   { id: 'matched', label: 'สุ่มคู่แล้ว' },
   { id: 'revealed', label: 'วันเฉลย' },
 ];
-const initial = n => (n.replace(/^[เแโใไ]/, '')[0] || n[0]);
+const initial = n => [...(n.replace(/^[เแโใไ]/, '') || n)][0];   // spread: an emoji is two UTF-16 units
 const phaseOf = s => (s.revealed ? 'revealed' : s.matched ? 'matched' : s.locked ? 'locked' : 'open');
 
 /* ── a real dialog: focus moves in, Esc and the backdrop close it, focus returns ── */
@@ -189,7 +189,7 @@ function Admins({ ask, onAdd, onRemove }) {
   const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
   return (
     <div className="adm__admins">
-      <h3 className="t-h4">แอดมิน</h3>
+      <h2 className="t-h3">แอดมิน</h2>
       <ul className="adm__admin-list">
         {list.map(m => (
           <li key={m}>
@@ -224,10 +224,10 @@ function ImportOld({ year, onDone, ask }) {
       <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(o => !o)}>นำเข้าประวัติจากเว็บเก่า</button>
       {open && (
         <div className="adm__import-box">
-          <p className="t-small muted">ใช้กับปีที่จบไปแล้ว เก็บแค่ชื่อพี่กับน้อง ไม่มี PIN หรือข้อความ เปิดหน้าส่งออก <code>export-old.html</code> ของเว็บนี้ก่อนเปลี่ยน rules แล้ววางข้อมูลที่ได้ตรงนี้</p>
+          <p className="t-small muted">ใช้กับปีที่จบไปแล้ว เก็บแค่ชื่อพี่กับน้อง ไม่มี PIN หรือข้อความ เปิด<a className="link" href="./export-old.html" target="_blank" rel="noopener">หน้าคัดลอกข้อมูลเว็บเก่า</a> แล้ววางสิ่งที่ได้ในช่องด้านล่าง หน้านั้นอ่านข้อมูลเก่าได้เฉพาะก่อนเปลี่ยนสิทธิ์ฐานข้อมูล (rules) เป็นชุดใหม่</p>
           <div className="field"><label htmlFor="imp-year">ปีของข้อมูลเก่า (พ.ศ.)</label>
             <input id="imp-year" inputMode="numeric" value={yr} onChange={e => setYr(e.target.value.replace(/\D/g, '').slice(0, 4))} /></div>
-          <div className="field"><label htmlFor="imp-text">ข้อมูลที่ส่งออก</label>
+          <div className="field"><label htmlFor="imp-text">ข้อมูลที่คัดลอกมา</label>
             <textarea id="imp-text" rows="5" value={text} onChange={e => setText(e.target.value)} spellCheck="false" /></div>
           {err && <p className="field__error" role="alert">{err}</p>}
           {found && <p className="t-small" role="status">พบ {found.pairs.length} สาย · {n} คน</p>}
@@ -242,6 +242,7 @@ function ImportOld({ year, onDone, ask }) {
 export default function AdminDashboard(props) { return <HideProvider><Dashboard {...props} /></HideProvider>; }
 
 function Dashboard({ go, onSignOut }) {
+  const hide = useHide();   // dialogs and notes are page text too: they follow hide mode like the rows do
   const [, force] = useState(0);
   useEffect(() => api.subscribe(() => force(n => n + 1)), []);
   const [ask, setAsk] = useState(null);
@@ -253,7 +254,7 @@ function Dashboard({ go, onSignOut }) {
   const phase = phaseOf(s);
   const view = tab || (s.matched ? 'pairs' : 'people');
 
-  const run = async (fn, done) => { setAsk(null); try { const r = await fn(); setNote(typeof done === 'function' ? done(r) : done); } catch (e) { setNote(e.message); } };
+  const run = async (fn, done) => { setAsk(null); try { const r = await fn(); setNote(typeof done === 'function' ? done(r) : done); } catch (e) { setNote(api.errText(e)); } };
   const match = () => run(async () => {
     const pool = people.map(p => p.name);
     const r = await api.adminMatch();
@@ -265,25 +266,27 @@ function Dashboard({ go, onSignOut }) {
   const asks = {
     lock: { q: 'ปิดรับลงทะเบียน?', d: 'คนใหม่จะลงทะเบียนไม่ได้จนกว่าจะเปิดอีกครั้ง คนที่ลงไว้แล้วยังแก้ข้อความได้', ok: 'ปิดรับ', go: () => run(api.adminToggleLock, 'ปิดรับลงทะเบียนแล้ว') },
     unlock: { q: 'เปิดรับลงทะเบียนอีกครั้ง?', d: 'คนใหม่จะลงทะเบียนได้ตามปกติ', ok: 'เปิดรับ', go: () => run(api.adminToggleLock, 'เปิดรับลงทะเบียนแล้ว') },
-    match: { q: s.matched ? 'สุ่มคู่ใหม่ทั้งหมด?' : 'สุ่มคู่ตอนนี้?', d: s.matched ? 'คู่เดิม คำใบ้ และคำเดาทั้งหมดจะหายไป ย้อนกลับไม่ได้' : 'หลังสุ่ม ทุกคนจะเห็นซองจดหมายของตัวเอง และลงทะเบียนเพิ่มไม่ได้', ok: s.matched ? 'สุ่มใหม่' : 'สุ่มคู่', danger: s.matched, go: match },
+    match: { q: s.matched ? 'สุ่มคู่ใหม่ทั้งหมด?' : 'สุ่มคู่ตอนนี้?', d: s.matched ? 'สุ่มคู่ชุดใหม่ทันที คู่เดิม คำใบ้ และคำเดาทั้งหมดจะหายไป ย้อนกลับไม่ได้' : 'หลังสุ่ม ทุกคนจะเห็นซองจดหมายของตัวเอง และลงทะเบียนเพิ่มไม่ได้', ok: s.matched ? 'สุ่มใหม่' : 'สุ่มคู่', danger: s.matched, go: match },
     reveal: { q: 'เปิดวันเฉลย?', d: 'น้องทุกคนจะเห็นชื่อพี่รหัสทันที และเดาเพิ่มไม่ได้', ok: 'เปิดวันเฉลย', go: () => run(async () => { await api.adminToggleReveal(); confetti(); }, 'เปิดวันเฉลยแล้ว') },
     hide: { q: 'ซ่อนชื่อพี่อีกครั้ง?', d: 'น้องจะกลับไปเห็นเป็น ??? และเดาต่อได้', ok: 'ซ่อนชื่อ', go: () => run(api.adminToggleReveal, 'ซ่อนชื่อแล้ว') },
     archive: { q: `บันทึกคู่ปี ${s.year} ลงประวัติ?`, d: 'ทุกคนที่ล็อกอินจะเห็นคู่ของปีนี้ในหน้าประวัติ และดูสายรหัสข้ามปีได้', ok: 'บันทึก', go: () => run(async () => { await api.adminArchive(); confetti(); }, `บันทึกปี ${s.year} แล้ว`) },
     newyear: { q: `เริ่มปี ${s.year + 1}?`, d: 'รายชื่อ คู่ คำใบ้ และคำเดาของปีนี้จะถูกล้าง (ประวัติยังอยู่) นักเรียนต้องลงทะเบียนใหม่ ย้อนกลับไม่ได้', ok: `เริ่มปี ${s.year + 1}`, danger: true, go: () => run(api.adminNewYear, `เริ่มปี ${s.year + 1} แล้ว`) },
-    clear: { q: 'ล้างผลการสุ่ม?', d: 'รายชื่อยังอยู่ครบ แต่คู่ คำใบ้ และคำเดาทั้งหมดจะหายไป', ok: 'ล้างผล', danger: true, go: () => run(api.adminClearMatches, 'ล้างผลการสุ่มแล้ว') },
+    clear: { q: 'ล้างผลการสุ่ม?', d: 'คู่ คำใบ้ และคำเดาทั้งหมดจะหายไป รายชื่อยังอยู่ครบ และยังไม่มีคู่จนกว่าจะกดสุ่มอีกครั้ง ย้อนกลับไม่ได้', ok: 'ล้างผล', danger: true, go: () => run(api.adminClearMatches, 'ล้างผลการสุ่มแล้ว') },
   };
   const askDelete = p => {
     const alone = api.adminRemoveImpact(p.id);
-    setAsk({ q: `ลบ ${p.name}?`, d: alone.length ? `${alone.join(', ')} จะไม่มีคู่ ต้องสุ่มใหม่หรือจับคู่เพิ่มเอง` : 'ข้อความ คำใบ้ และคำเดาของคนนี้จะหายไปด้วย', ok: 'ลบ', danger: true, go: () => run(() => api.adminRemove(p.id), `ลบ ${p.name} แล้ว`) });
+    const real = hide.shown('u:' + p.id);
+    const who = hide.on ? `อีก ${alone.length} คน` : alone.join(', ');
+    setAsk({ q: real ? `ลบ ${p.name}?` : 'ลบคนนี้?', d: alone.length ? `${who} จะไม่มีคู่ ต้องสุ่มใหม่หรือจับคู่เพิ่มเอง` : 'ข้อความ คำใบ้ และคำเดาของคนนี้จะหายไปด้วย', ok: 'ลบ', danger: true, go: () => run(() => api.adminRemove(p.id), real ? `ลบ ${p.name} แล้ว` : 'ลบแล้ว') });
   };
 
   const next = {
     open: { t: 'ลงทะเบียนอยู่', d: `ตอนนี้มี ${people.length} คน ปิดรับเมื่อทุกคนลงครบ แล้วค่อยสุ่ม`, main: ['ปิดรับลงทะเบียน', 'lock'], alt: [['สุ่มคู่เลย', 'match']] },
     locked: { t: 'พร้อมสุ่มคู่', d: 'ดูความพอดีของพี่กับน้องด้านล่างก่อนกดสุ่ม', main: ['สุ่มคู่', 'match'], alt: [['เปิดรับอีกครั้ง', 'unlock']] },
-    matched: { t: 'กำลังเล่น', d: `พี่ส่งคำใบ้ไปแล้ว ${stats.hints} อัน น้องเดาแล้ว ${stats.guessed} จาก ${stats.juniors} คน`, main: ['เปิดวันเฉลย', 'reveal'], alt: [['สุ่มใหม่', 'match'], ['ล้างผล', 'clear']] },
+    matched: { t: 'กำลังเล่น', d: `พี่ส่งคำใบ้ไปแล้ว ${stats.hints} อัน น้องเดาแล้ว ${stats.guessed} จาก ${stats.juniors} คน`, main: ['เปิดวันเฉลย', 'reveal'], alt: [], risky: [['สุ่มใหม่', 'match'], ['ล้างผล', 'clear']] },
     revealed: s.archived
       ? { t: `บันทึกปี ${s.year} ลงประวัติแล้ว`, d: `พร้อมเริ่มปี ${s.year + 1} รายชื่อปีนี้จะถูกล้าง ประวัติยังอยู่ครบ`, main: [`เริ่มปี ${s.year + 1}`, 'newyear'], alt: [['ดูประวัติ', 'go:history']] }
-      : { t: 'วันเฉลยแล้ว', d: `น้องเดาถูก ${stats.correct} จาก ${stats.juniors} คน บันทึกคู่ปีนี้ลงประวัติเมื่อพร้อม`, main: ['บันทึกลงประวัติ', 'archive'], alt: [['ซ่อนชื่อพี่', 'hide'], ['ล้างผล', 'clear']] },
+      : { t: 'วันเฉลยแล้ว', d: `น้องเดาถูก ${stats.correct} จาก ${stats.juniors} คน บันทึกคู่ปีนี้ลงประวัติก่อน แล้วจึงเริ่มปีใหม่ได้`, main: ['บันทึกลงประวัติ', 'archive'], alt: [['ซ่อนชื่อพี่', 'hide']], risky: [['ล้างผล', 'clear']] },
   }[phase];
 
   return (
@@ -309,8 +312,15 @@ function Dashboard({ go, onSignOut }) {
             </div>
             <div className="btn-row">
               <button className="btn btn--primary" onClick={() => setAsk(asks[next.main[1]])}>{next.main[0]}</button>
-              {next.alt.map(([t, k]) => <button key={k} className={'btn btn--secondary' + (k === 'clear' ? ' adm__danger' : '')} onClick={() => (k.startsWith('go:') ? go(k.slice(3)) : setAsk(asks[k]))}>{t}</button>)}
+              {next.alt.map(([t, k]) => <button key={k} className="btn btn--secondary" onClick={() => (k.startsWith('go:') ? go(k.slice(3)) : setAsk(asks[k]))}>{t}</button>)}
             </div>
+            {next.risky && (
+              <details className="adm__more">
+                <summary>ตัวเลือกอื่น</summary>
+                <p className="adm__more-d">ทั้งสองอย่างลบคู่ คำใบ้ และคำเดาของปีนี้ สุ่มใหม่จะได้คู่ชุดใหม่ทันที ล้างผลจะยังไม่มีคู่จนกว่าจะสุ่มอีกครั้ง</p>
+                <div className="btn-row">{next.risky.map(([t, k]) => <button key={k} className="btn btn--secondary adm__danger" onClick={() => setAsk(asks[k])}>{t}</button>)}</div>
+              </details>
+            )}
           </div>
         </div>
       </section>
@@ -337,7 +347,7 @@ function Dashboard({ go, onSignOut }) {
             {view === 'pairs' ? <Pairs pairs={pairs} revealed={s.revealed} /> : <People people={people} matched={s.matched} onDelete={askDelete} />}
           </div>
 
-          <Admins ask={setAsk} onAdd={(m, after) => run(async () => { const r = await api.adminAddAdmin(m); after(); return r; }, r => `เพิ่ม ${r} เป็นแอดมินแล้ว`)} onRemove={m => run(() => api.adminRemoveAdmin(m), `ลบ ${m} แล้ว`)} />
+          <Admins ask={setAsk} onAdd={(m, after) => run(async () => { const r = await api.adminAddAdmin(m); after(); return r; }, r => `เพิ่ม ${r} เป็นแอดมินแล้ว`)} onRemove={m => run(() => api.adminRemoveAdmin(m), hide.shown('a:' + m) ? `ลบ ${m} แล้ว` : 'ลบแอดมินแล้ว')} />
 
           <ImportOld year={s.year} ask={setAsk} onDone={(y, p, after) => run(async () => { const r = await api.adminImportHistory(y, p); after(); return r; }, r => `นำเข้าปี ${y} แล้ว` + (r.bumped ? ` · เปิดรับปี ${r.bumped}` : ''))} />
 

@@ -1,6 +1,7 @@
 import { Mask } from './hide.jsx';
 import { useEffect, useRef, useState } from 'react';
 import './fun.css';
+import { errText } from './api.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const buzz = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* not allowed here */ } };
@@ -80,20 +81,24 @@ export function GuessBox({ names, guesses, revealed, answer, onGuess }) {
   const [q, setQ] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sel, setSel] = useState('');   // a tap only picks a name; the confirm button spends the guess
   const left = 3 - guesses.length;
   const pool = names.filter(n => !guesses.includes(n) && n.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6);
   const send = async name => {
     if (busy) return;
     setBusy(true); setErr('');
-    try { await onGuess(name); setQ(''); buzz(10); } catch (e) { setErr(e.message); } finally { setBusy(false); }
+    try { await onGuess(name); setQ(''); setSel(''); buzz(10); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   };
 
   return (
     <div className="card guess">
       <div className="guess__head">
         <h2 className="signin__title">{revealed ? 'คุณเดาไว้ว่า' : 'เดาว่าพี่คือใคร'}</h2>
-        {!revealed && <span className="pill">เหลือ {left} ครั้ง</span>}
+        {!revealed && <span key={left} className="pill guess__left">
+          <span className="guess__pips" aria-hidden="true">{[0, 1, 2].map(i => <i key={i} className={i < left ? 'is-on' : i === left ? 'is-spent' : ''} />)}</span>
+          เหลือ {left} ครั้ง</span>}
       </div>
+      {guesses.length > 0 && !revealed && <p className="t-label">เดาไปแล้ว</p>}
       {guesses.length > 0 && (
         <ul className="guess__list">
           {guesses.map(g => (
@@ -105,16 +110,21 @@ export function GuessBox({ names, guesses, revealed, answer, onGuess }) {
       )}
       {!revealed && left > 0 && (
         <>
+          <p className="t-small muted">พี่เห็นว่าคุณเดาใคร เดาแล้วเปลี่ยนไม่ได้</p>
           <div className="field"><label htmlFor="g-q">พิมพ์ชื่อพี่ที่คิดว่าใช่</label>
             <input id="g-q" value={q} onChange={e => setQ(e.target.value)} autoComplete="off" aria-describedby="g-err" /></div>
           <div className="guess__chips" role="list">
-            {pool.map(n => <button key={n} type="button" role="listitem" className="chip" disabled={busy} onClick={() => send(n)}>{n}</button>)}
+            {pool.map(n => <button key={n} type="button" role="listitem" className={'chip' + (n === sel ? ' is-on' : '')} aria-pressed={n === sel} disabled={busy} onClick={() => { setSel(s => (s === n ? '' : n)); setErr(''); }}>{n}</button>)}
             {pool.length === 0 && <p className="muted t-small">ไม่พบชื่อนี้ในรายชื่อพี่</p>}
           </div>
-          {err && <p className="field__error" id="g-err">{err}</p>}
+          {sel && <div className="guess__confirm">
+            <button type="button" className="btn btn--primary guess__send" disabled={busy} onClick={() => send(sel)}>ยืนยัน: {sel}</button>
+            <p className="t-small muted">{left > 1 ? `หลังจากนี้เหลือ ${left - 1} ครั้ง` : 'นี่คือครั้งสุดท้าย'}</p>
+          </div>}
+          {err && <p className="field__error" id="g-err" role="alert">{err}</p>}
         </>
       )}
-      {!revealed && <p className="t-small muted">คำตอบจะเปิดในวันเฉลย พี่เห็นว่าคุณเดาใคร</p>}
+      {!revealed && <p className="t-small muted">คำตอบจะเปิดในวันเฉลย</p>}
       {revealed && guesses.length === 0 && <p className="muted">คุณไม่ได้เดาไว้</p>}
     </div>
   );
@@ -144,9 +154,10 @@ export function ShuffleBoard({ pairs, pool, onDone, mask }) {
   const rnd = (i, k) => pool[(i * 7 + k * 3 + tick) % pool.length];
 
   return (
-    <div className="card shuffle" aria-live="polite">
-      <p className="t-label">{settled ? 'ผลการสุ่ม' : 'กำลังสุ่ม…'}</p>
-      <ol className="shuffle__rows">
+    <div className="card shuffle">
+      {/* only the label is announced: the rows change every 70ms while shuffling, so they stay out of the tree until they settle */}
+      <p className="t-label" role="status">{settled ? 'ผลการสุ่ม' : 'กำลังสุ่ม…'}</p>
+      <ol className="shuffle__rows" aria-hidden={!settled}>
         {Array.from({ length: rows }, (_, i) => (
           <li key={i} style={{ '--i': i }} className={settled ? 'is-set' : ''}>
             <span className="shuffle__s">{mask ? <Mask show={false} text={settled ? pairs[i].senior : rnd(i, 0)} /> : settled ? pairs[i].senior : rnd(i, 0)}</span>

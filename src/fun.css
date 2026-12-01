@@ -71,6 +71,11 @@
 .guess__list li.is-wrong { color: var(--muted); text-decoration: line-through; }
 .guess__mark { font-size: 13px; text-decoration: none; display: inline-block; }
 .guess__chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+/* the picked name: solid like the confirm it leads to; past guesses stay flat surface so they never read as buttons */
+.guess__chips .chip.is-on { background: var(--action); color: var(--action-ink); border-color: var(--action); }
+.guess__list li:not(.is-right):not(.is-wrong) { background: color-mix(in oklab, var(--ink) 7%, transparent); border-color: transparent; }
+.guess__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.guess__send { max-width: 100%; white-space: normal; }
 .ideas { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 
 /* what juniors guessed, on the senior's side */
@@ -98,3 +103,28 @@
 .pill .dot { animation: live 2.4s var(--ease) infinite; }
 @keyframes live { 0%, 100% { box-shadow: 0 0 0 0 rgba(249,221,143,.6); } 60% { box-shadow: 0 0 0 6px rgba(249,221,143,0); } }
 @media (prefers-reduced-motion: reduce) { .pill .dot { animation: none; } }
+
+/* guesses left: three marks; the one just used drains as the count changes */
+.guess__left { gap: var(--s-2); animation: left-tick 320ms cubic-bezier(.16,1,.3,1); }
+.guess__pips { display: inline-flex; gap: 4px; }
+.guess__pips i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
+.guess__pips i.is-on { background: currentColor; }
+.guess__pips i.is-spent { animation: pip-spend 520ms cubic-bezier(.16,1,.3,1) both; }
+@keyframes pip-spend { 0% { background: currentColor; scale: 1.5; } 100% { background: transparent; scale: 1; } }
+@keyframes left-tick { 0% { scale: .9; } 100% { scale: 1; } }
+
+/* new hints for the junior arrive after the card, one by one, the highlight cooling to its resting tint */
+.hintlist li.is-new { animation: hint-arrive 900ms cubic-bezier(.16,1,.3,1) both; animation-delay: calc(450ms + var(--i) * 140ms); }
+.hintlist li.is-new .hint-new { animation: badge-in 260ms cubic-bezier(.16,1,.3,1) both; animation-delay: calc(750ms + var(--i) * 140ms); }
+@keyframes hint-arrive { 0% { opacity: 0; transform: translateY(10px); background: rgba(249,221,143,.6); } 40% { opacity: 1; transform: none; } 100% { background: rgba(249,221,143,.16); } }
+@keyframes badge-in { from { opacity: 0; scale: .6; } }
+
+/* the senior's freshly added hint lands with the same tint, then settles */
+.hint-rows li.is-added { animation: hint-landed 900ms cubic-bezier(.16,1,.3,1) both; border-radius: var(--r-sm); }
+@keyframes hint-landed { 0% { opacity: 0; transform: translateY(8px); background: rgba(249,221,143,.55); } 35% { opacity: 1; transform: none; } 100% { background: transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .guess__left, .guess__pips i.is-spent, .hintlist li.is-new, .hintlist li.is-new .hint-new { animation: none; }
+  .hint-rows li.is-added { animation: hint-landed-still 900ms ease both; }   /* keep the tint as confirmation, drop the movement */
+}
+@keyframes hint-landed-still { 0% { background: rgba(249,221,143,.55); } 100% { background: transparent; } }

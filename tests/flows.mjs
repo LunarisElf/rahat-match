@@ -95,7 +95,7 @@ await page.click('.env'); await sleep(1100);
 ok('junior sees new hint badges on first open', (await page.$$('.hint-new')).length === 2);
 ok('junior already guessed once', (await text()).includes('เหลือ 2 ครั้ง'));
 await page.type('#g-q', 'ฟอ'); await sleep(100);
-await page.click('.guess__chips .chip'); await sleep(400);
+await page.click('.guess__chips .chip'); await sleep(100); await page.click('.guess__send'); await sleep(400);
 ok('guess is recorded', (await text()).includes('เหลือ 1 ครั้ง'));
 await shot('junior');
 await page.goto(B + '#me'); await page.reload(); await sleep(700);
@@ -132,8 +132,14 @@ ok('dialog takes the focus', await page.evaluate(() => document.activeElement.ha
 await page.keyboard.press('Escape'); await sleep(200);
 ok('Esc closes and keeps the user', !(await page.$('.dlg')) && (await text()).includes('กัปตัน'));
 await shot('admin-people');
+// hide mode on: the delete dialog must not print the names the rows are hiding
+await page.click('.hide-switch'); await sleep(150);
+await page.click('.plist__more .btn--danger'); await sleep(250);
+{ const d2 = await page.$eval('.dlg__box', e => e.innerText); ok('hidden delete dialog shows no names', !d2.includes('กัปตัน') && !d2.includes('ต้นน้ำ') && d2.includes('อีก 1 คน')); }
+await page.keyboard.press('Escape'); await sleep(200);
+await page.click('.hide-switch'); await sleep(150);
 await page.evaluate(() => scrollTo(0, 0)); await sleep(100);
-await page.click('.adm__next .btn--secondary'); await sleep(200);   // สุ่มใหม่
+await page.click('.adm__more > summary'); await sleep(100); await page.click('.adm__more .adm__danger'); await sleep(200);   // ตัวเลือกอื่น → สุ่มใหม่
 await page.click('.dlg .btn--primary'); await sleep(650);
 ok('shuffle board shuffles first', !!(await page.$('.shuffle li:not(.is-set)')));
 await sleep(1900);
@@ -177,7 +183,7 @@ await page.goto(B + '#admin'); await page.reload(); await sleep(700);
 await page.click('.btn-google'); await sleep(900);
 await page.evaluate(() => document.querySelector('.adm__next .btn--primary').click()); await sleep(250);   // เริ่มปี 2570
 await page.click('.dlg .btn--primary'); await sleep(800);
-ok('new year starts empty at 2570', (await page.$eval('.adm__title', e => e.getAttribute('aria-label'))).includes('2570') && (await page.$eval('.stepper .is-now', e => e.innerText)).includes('เปิดรับ'));
+ok('new year starts empty at 2570', (await page.$eval('.adm__title', e => e.querySelector('.sr-only').textContent)).includes('2570') && (await page.$eval('.stepper .is-now', e => e.innerText)).includes('เปิดรับ'));
 // import a finished year from the old site: raw old document → history; nothing registered yet, so the open year moves on
 await page.goto(B + '#admin'); await page.reload(); await sleep(700);
 await page.click('.btn-google').catch(() => {}); await sleep(600);
@@ -189,7 +195,7 @@ await sleep(200);
 ok('import previews what it found', (await text()).includes('พบ 1 สาย · 2 คน'));
 await page.evaluate(() => [...document.querySelectorAll('.adm__import .btn--primary')][0].click()); await sleep(250);
 await page.click('.dlg .btn--primary'); await sleep(800);
-ok('import moves the open year on', (await page.$eval('.adm__title', e => e.getAttribute('aria-label'))).includes('2571'));
+ok('import moves the open year on', (await page.$eval('.adm__title', e => e.querySelector('.sr-only').textContent)).includes('2571'));
 ok('imported data has no PIN hash', !JSON.stringify(JSON.parse(decv(await page.evaluate(() => localStorage.getItem('rm2-s')))).history[2570]).includes('zzz'));
 await page.goto(B + '#history'); await page.reload(); await sleep(600);
 ok('imported year shows in history', (await text()).includes('พี่เก่า') && (await text()).includes('น้องเก่า'));

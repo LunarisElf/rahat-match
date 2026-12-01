@@ -31,7 +31,8 @@ export function SplitText({ text, as: Tag = 'span', className = '', delay = 0, s
   const go = onView ? seen : loaded;
   let i = 0;
   return (
-    <Tag ref={ref} className={'split ' + className + (go ? ' is-in' : '')} aria-label={text}>
+    <Tag ref={ref} className={'split ' + className + (go ? ' is-in' : '')} >
+      <span className="sr-only">{text}</span>
       {words(text).map((w, k) => /^\s+$/.test(w)
         ? <span key={k} aria-hidden="true"> </span>
         : <span key={k} className="split__w" aria-hidden="true"><span style={{ transitionDelay: `${delay + (i++) * step}ms` }}>{w}</span></span>)}
@@ -70,7 +71,7 @@ export function Scramble({ text, trigger = 'view', className = '' }) {
     }, 40);
   };
   useEffect(() => { if (trigger === 'view' && seen) run(); }, [seen]);   // eslint-disable-line react-hooks/exhaustive-deps
-  return <span ref={ref} className={className} onPointerEnter={trigger === 'hover' ? run : undefined} aria-label={text}><span aria-hidden="true">{out}</span></span>;
+  return <span ref={ref} className={className} onPointerEnter={trigger === 'hover' ? run : undefined}><span className="sr-only">{text}</span><span aria-hidden="true">{out}</span></span>;
 }
 
 /* ── children that rise in one after another when the group is seen ── */
@@ -84,40 +85,6 @@ export function Stagger({ children, className = '', step = 90, as: Tag = 'div' }
 }
 
 /* ── a strip that drifts sideways, pauses on hover ── */
-export function Marquee({ items }) {
-  const box = useRef(null), track = useRef(null);
-  useEffect(() => {
-    const el = track.current;
-    if (!el || reduced()) return;
-    let x = 0, dir = -1, boost = 0, lastY = scrollY, raf = 0, hover = false, visible = true;
-    // scrolling down pushes it left and faster, scrolling up sends it back the other way
-    const onScroll = () => { const dy = scrollY - lastY; lastY = scrollY; if (dy) dir = dy > 0 ? -1 : 1; boost = Math.min(16, boost + Math.abs(dy) * 0.12); };
-    const tick = () => {
-      raf = requestAnimationFrame(tick);
-      if (!visible) return;
-      const half = el.scrollWidth / 2;
-      x += hover ? 0 : (0.5 + boost) * dir;
-      boost *= 0.92;
-      if (x <= -half) x += half;
-      if (x > 0) x -= half;
-      el.style.transform = `translate3d(${x}px,0,0) skewX(${(-dir * Math.min(boost, 10) * 0.7).toFixed(2)}deg)`;
-    };
-    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
-    io.observe(box.current);
-    const enter = () => { hover = true; }, leave = () => { hover = false; };
-    box.current.addEventListener('pointerenter', enter);
-    box.current.addEventListener('pointerleave', leave);
-    addEventListener('scroll', onScroll, { passive: true });
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); io.disconnect(); removeEventListener('scroll', onScroll); };
-  }, []);
-  const row = items.map((t, i) => <span key={i} className="marquee__item">{t}</span>);
-  return (
-    <div ref={box} className="marquee" aria-label={items.join(' · ')}>
-      <div ref={track} className="marquee__track" aria-hidden="true">{row}{row}</div>
-    </div>
-  );
-}
 
 /* ── how far through an element the page has scrolled, 0..1 ── */
 export function useScrollProgress(ref) {
@@ -200,7 +167,8 @@ export function WordHighlight({ text, className = '' }) {
   const solid = ws.filter(w => !/^\s+$/.test(w)).length;
   let i = 0;
   return (
-    <p ref={ref} className={'word-hl ' + className} aria-label={text}>
+    <p ref={ref} className={'word-hl ' + className}>
+      <span className="sr-only">{text}</span>
       {ws.map((w, k) => /^\s+$/.test(w) ? <span key={k} aria-hidden="true"> </span>
         : <span key={k} aria-hidden="true" className={(i++) / solid < p ? 'is-lit' : ''}>{w}</span>)}
     </p>
@@ -211,7 +179,7 @@ export function WordHighlight({ text, className = '' }) {
 export function useInteractions() {
   useEffect(() => {
     // every clickable thing squashes on press and springs back on release
-    const PRESS = '.btn, .chip, .demo-hints__btn, .nav__link, .link, [role=tab], .adm__tab, .role, .hist__name, .plist__main, .seg__b, .env, .nav__toggle, .stepper li';
+    const PRESS = '.btn, .chip, .demo-hints__btn, .nav__link, .link, [role=tab], .adm__tab, .role, .hist__name, .plist__main, .seg__b, .env, .nav__toggle';   // not .stepper li: it shows progress, it is not a control
     let pressed = null;
     const release = () => {
       if (!pressed) return;

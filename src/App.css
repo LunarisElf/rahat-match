@@ -1,3 +1,6 @@
+/* names, messages, hints and links are typed by students: an unbroken run (5555555, a URL) must wrap, not widen the page */
+main#main { overflow-wrap: anywhere; }
+
 /* page CSS: only the app's own visuals (PIN pad, reveal card, step minis); everything else is the kit */
 
 main#main[data-view]:not([data-view="home"]) > section { min-height: 100svh; }
@@ -212,6 +215,10 @@ main:focus, [tabindex="-1"]:focus { outline: none; }
 .ground-inverse .btn-switch, .hero-app .btn-switch { border-color: #fff; }
 .reg-acct { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .reg-acct .btn-switch { min-height: 40px; padding: 6px 14px; font-size: 14px; }
+
+/* sign-out ends the page on phones (the nav carries it on desktop): it spans the grid so it never sits beside content */
+.me-out { grid-column: 1 / -1; margin-top: var(--s-5); }
+#signin { scroll-margin-top: calc(var(--nav, 64px) + var(--s-4)); }   /* nav "เข้าสู่ระบบ" lands here, clear of the sticky bar */
 
 /* review pass */
 @media (min-width: 1024px) {

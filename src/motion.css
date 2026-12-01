@@ -12,6 +12,8 @@ html { scroll-behavior: smooth; }
 .rotator { position: relative; display: inline-grid; vertical-align: bottom; }
 .rotator > * { grid-area: 1 / 1; }
 .rotator__sizer { visibility: hidden; }
+/* the box takes the current word's width (sizer), not the widest word's: Thai has no spaces, so a short word left a visible gap */
+.rotator__item { position: absolute; inset-inline-start: 0; inset-block-start: 0; white-space: nowrap; }
 .rotator__item { color: var(--action); opacity: 0; transform: translateY(40%); filter: blur(4px); transition: opacity 400ms ease, transform 500ms cubic-bezier(.22,1,.36,1), filter 400ms ease; }
 .rotator__item.is-on { opacity: 1; transform: none; filter: none; }
 
@@ -26,6 +28,8 @@ html { scroll-behavior: smooth; }
 .marquee__item:nth-child(3n) { background: var(--ink); color: var(--bg); }
 .marquee__item:nth-child(5n) { background: var(--action); color: var(--action-ink); }
 @keyframes marquee { to { transform: translateX(-50%); } }
+.marquee--still { mask-image: none; }
+.marquee--still .marquee__track { flex-wrap: wrap; justify-content: center; width: auto; max-width: var(--max, 1200px); margin-inline: auto; padding: 0 var(--s-5); list-style: none; will-change: auto; }
 
 /* scroll progress */
 .scrollbar { position: fixed; left: 0; right: 0; top: var(--nav); height: 3px; z-index: 11; background: var(--action); transform-origin: left; pointer-events: none; }
