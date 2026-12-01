@@ -1,0 +1,174 @@
+rules_version = '2';
+
+// ════════════════════════════════════════════════════════════════════════
+// คู่รหัส Sci-Math WK 2569 — Firestore Security Rules (แผนฟรี Spark, ไม่มี Cloud Functions)
+//
+// Firebase config ในหน้าเว็บเป็นของสาธารณะ ใครก็ก๊อปไปเขียนสคริปต์ได้
+// ไฟล์นี้คือสิ่งที่กันการอ่าน ไม่ใช่การซ่อน config
+//
+// หลักการ
+//   1. ไม่มีเอกสารไหนที่น้องอ่านได้ แล้วมีชื่อหรือ uid ของพี่ (จนกว่าแอดมินเฉลย)
+//   2. ว่าใครคู่ใคร (matches) อ่านได้แค่ตัวพี่เจ้าของ กับแอดมิน
+//   3. ทุกการเขียนจากเบราว์เซอร์ถูกตรวจว่าแก้ได้แค่ช่องที่อนุญาต
+//   4. แอดมิน = Gmail ที่มีเอกสาร admins/{อีเมล} (สร้างเองใน Firebase Console เท่านั้น)
+//
+// โครงข้อมูล
+//   state/main          { locked, matched, matchedAt, revealed, counts:{seniors, juniors} }
+//   users/{uid}         { name, nameKey, role, message, song, createdAt }
+//   names/{nameKey}     { uid }                 — กันชื่อซ้ำ (nameKey = SHA-256 ของชื่อ)
+//   directory/seniors   { names: [...] }        — รายชื่อพี่ให้น้องเลือกเดา (ไม่บอกว่าใครคู่ใคร)
+//   matches/{seniorUid} { juniors: [uid, ...] }
+//   reveals/{juniorUid} { seniorMessage, seniorSong, hints, guesses, seniorName? }
+//                        seniorName มีเฉพาะหลังแอดมินกดเฉลย
+//   history/{year}      { year, savedAt, pairs:[{senior, juniors:[...]}] } — บันทึกหลังเฉลยเท่านั้น
+//   admins/{gmail}      {}                      — Document ID = อีเมลแอดมินตัวพิมพ์เล็ก สร้างเองใน Console
+// ════════════════════════════════════════════════════════════════════════
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    // ทุกคนเข้าด้วย Google จะให้ใช้ได้เฉพาะบัญชีโรงเรียน: แทน return true ด้วยบรรทัดในคอมเมนต์ (แก้โดเมนให้ตรง)
+    function schoolAccount() {
+      return true;
+      // return request.auth.token.email_verified == true && request.auth.token.email.matches('.*@school[.]ac[.]th$');
+    }
+    function me() { return request.auth.uid; }
+    // แอดมิน = บัญชี Google ที่ยืนยันอีเมลแล้ว และอีเมลนั้นมีเอกสารใน admins/
+    function myEmail() { return request.auth.token.email; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(myEmail()));
+    }
+    function state() { return get(/databases/$(database)/documents/state/main).data; }
+
+    // พี่ของน้องคนนี้ใช่ไหม: มี matches/{ฉัน} และน้องอยู่ในรายชื่อ
+    function isSeniorOf(juniorUid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/matches/$(request.auth.uid))
+        && juniorUid in get(/databases/$(database)/documents/matches/$(request.auth.uid)).data.juniors;
+    }
+
+    // กำลังสมัครใหม่ใน commit นี้ (ยังไม่มี users/{ฉัน} ก่อน แต่มีหลัง)
+    function registeringNow() {
+      return signedIn()
+        && !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function newProfile() { return getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+
+    function onlyChanged(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // ── สถานะกิจกรรม: ใครก็อ่านได้ ──
+    match /state/main {
+      allow get: if true;
+      allow create, delete: if isAdmin();
+      // แอดมินแก้อะไรก็ได้; คนสมัครใหม่บวกตัวนับของ role ตัวเองได้ทีละ 1 เท่านั้น
+      allow update: if isAdmin()
+        || (registeringNow()
+            && onlyChanged(['counts'])
+            && ((newProfile().role == 'senior'
+                 && request.resource.data.counts.seniors == resource.data.counts.seniors + 1
+                 && request.resource.data.counts.juniors == resource.data.counts.juniors)
+             || (newProfile().role == 'junior'
+                 && request.resource.data.counts.juniors == resource.data.counts.juniors + 1
+                 && request.resource.data.counts.seniors == resource.data.counts.seniors)));
+    }
+
+    // ── โปรไฟล์ ──
+    match /users/{uid} {
+      allow get: if (signedIn() && (me() == uid || isSeniorOf(uid))) || isAdmin();
+      allow list, delete: if isAdmin();
+
+      allow create: if signedIn() && me() == uid && schoolAccount()
+        && request.resource.data.keys().hasOnly(['name', 'nameKey', 'role', 'message', 'song', 'createdAt'])
+        && request.resource.data.role in ['senior', 'junior']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 30
+        && request.resource.data.message is string && request.resource.data.message.size() <= 280
+        && request.resource.data.nameKey is string && request.resource.data.nameKey.size() == 40
+        && getAfter(/databases/$(database)/documents/names/$(request.resource.data.nameKey)).data.uid == uid
+        && state().locked == false && state().matched == false;
+
+      // แก้ได้แค่ข้อความของตัวเอง และเฉพาะก่อนสุ่มคู่
+      allow update: if (signedIn() && me() == uid
+          && onlyChanged(['message'])
+          && request.resource.data.message is string && request.resource.data.message.size() <= 280
+          && state().matched == false)
+        || isAdmin();
+    }
+
+    // ── กันชื่อซ้ำ: บอกได้แค่ว่าชื่อนี้มีคนใช้แล้วไหม ──
+    match /names/{key} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == me()
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.nameKey == key;
+      allow update, delete: if isAdmin();
+    }
+
+    // ── รายชื่อพี่ (ไว้ให้น้องเลือกเดา) ──
+    match /directory/seniors {
+      allow get: if signedIn();
+      // พี่ที่สมัครใหม่เติมชื่อตัวเองต่อท้ายได้หนึ่งชื่อ
+      allow create: if isAdmin()
+        || (registeringNow() && newProfile().role == 'senior'
+            && request.resource.data.names == [newProfile().name]);
+      allow update: if isAdmin()
+        || (registeringNow() && newProfile().role == 'senior'
+            && onlyChanged(['names'])
+            && request.resource.data.names == resource.data.names.concat([newProfile().name]));
+      allow delete: if isAdmin();
+    }
+
+    // ── ใครคู่ใคร: พี่เห็นของตัวเอง แอดมินเห็นทั้งหมด น้องไม่เห็นเลย ──
+    match /matches/{seniorUid} {
+      allow get: if (signedIn() && me() == seniorUid) || isAdmin();
+      allow list, write: if isAdmin();
+    }
+
+    // ── สิ่งที่น้องเห็น: ข้อความ/เพลง/คำใบ้จากพี่ (ไม่มีชื่อพี่จนกว่าเฉลย) ──
+    match /reveals/{juniorUid} {
+      allow get: if (signedIn() && (me() == juniorUid || isSeniorOf(juniorUid))) || isAdmin();
+      allow list, create, delete: if isAdmin();
+
+      allow update: if isAdmin()
+        // พี่แก้ได้แค่รายการคำใบ้
+        || (isSeniorOf(juniorUid)
+            && onlyChanged(['hints'])
+            && request.resource.data.hints is list
+            && request.resource.data.hints.size() <= 30)
+        // น้องเพิ่มคำเดาของตัวเองได้ ไม่เกิน 3 ชื่อ ลบไม่ได้ ต้องเป็นชื่อพี่จริง และต้องก่อนเฉลย
+        || (signedIn() && me() == juniorUid
+            && onlyChanged(['guesses'])
+            && request.resource.data.guesses is list
+            && request.resource.data.guesses.size() <= 3
+            && request.resource.data.guesses.size() >= resource.data.guesses.size()
+            && request.resource.data.guesses.hasAll(resource.data.guesses)
+            && get(/databases/$(database)/documents/directory/seniors).data.names.hasAll(request.resource.data.guesses)
+            && state().revealed == false);
+    }
+
+    // ── ประวัติปีก่อนๆ: บันทึกโดยแอดมินหลังวันเฉลย คนที่ล็อกอินอ่านได้ ──
+    match /history/{year} {
+      allow get, list: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // ── แอดมิน: เช็คได้แค่อีเมลของตัวเอง (ไม่มีใครดูรายชื่อแอดมินได้) สร้างเองใน Console เท่านั้น ──
+    match /admins/{email} {
+      allow get: if signedIn() && myEmail() == email;
+      allow list, write: if false;
+    }
+
+    // อย่างอื่นปิดหมด (รวมเอกสารเก่า rahut-match/data)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

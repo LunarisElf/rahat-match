@@ -1,0 +1,268 @@
+import { useEffect, useRef, useState } from 'react';
+import * as api from './api.js';
+import { ShuffleBoard, Count, confetti } from './fun.jsx';
+import { SplitText } from './motion.jsx';
+import './admin.css';
+import { LineArt } from './lines.jsx';
+
+const PHASES = [
+  { id: 'open', label: 'เปิดรับลงทะเบียน' },
+  { id: 'locked', label: 'ปิดรับ' },
+  { id: 'matched', label: 'สุ่มคู่แล้ว' },
+  { id: 'revealed', label: 'วันเฉลย' },
+];
+const initial = n => (n.replace(/^[เแโใไ]/, '')[0] || n[0]);
+const phaseOf = s => (s.revealed ? 'revealed' : s.matched ? 'matched' : s.locked ? 'locked' : 'open');
+
+/* ── a real dialog: focus moves in, Esc and the backdrop close it, focus returns ── */
+function Confirm({ ask, onClose }) {
+  const box = useRef(null);
+  const back = useRef(document.activeElement);
+  useEffect(() => {
+    box.current?.querySelector('[data-cancel]')?.focus();
+    const key = e => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'Tab') {   // keep focus inside
+        const f = [...box.current.querySelectorAll('button')];
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1).focus(); }
+        else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
+      }
+    };
+    addEventListener('keydown', key);
+    const el = back.current;
+    return () => { removeEventListener('keydown', key); el?.focus?.(); };
+  }, [onClose]);
+  return (
+    <div className="dlg" onPointerDown={e => e.target === e.currentTarget && onClose()}>
+      <div className={'dlg__box' + (ask.danger ? ' is-danger' : '')} ref={box} role="dialog" aria-modal="true" aria-labelledby="dlg-q" aria-describedby="dlg-d">
+        <p id="dlg-q" className="dlg__q">{ask.q}</p>
+        <p id="dlg-d" className="dlg__d">{ask.d}</p>
+        <div className="btn-row">
+          <button className="btn btn--primary" onClick={ask.go}>{ask.ok || 'ยืนยัน'}</button>
+          <button className="btn btn--secondary" data-cancel onClick={onClose}>ยกเลิก</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stepper({ phase }) {
+  const at = PHASES.findIndex(p => p.id === phase);
+  return (
+    <ol className="stepper" aria-label="ขั้นของกิจกรรม">
+      {PHASES.map((p, i) => (
+        <li key={p.id} className={i < at ? 'is-done' : i === at ? 'is-now' : ''} aria-current={i === at ? 'step' : undefined}>
+          <span className="stepper__dot" aria-hidden="true">{i < at ? '✓' : i + 1}</span>
+          <span className="stepper__label">{p.label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/* พี่ one each, two at most: how many juniors the seniors can take */
+function Balance({ seniors, juniors }) {
+  const max = seniors * 2;
+  const top = Math.max(max, juniors, 1);
+  const state = !seniors || !juniors ? 'empty' : juniors < seniors ? 'few' : juniors > max ? 'many' : 'ok';
+  const msg = {
+    empty: 'ต้องมีทั้งพี่และน้องก่อนสุ่ม',
+    few: `น้องน้อยกว่าพี่ พี่ ${seniors - juniors} คนจะยังไม่มีน้อง`,
+    many: `น้องเกินที่พี่รับได้ ${juniors - max} คนจะยังไม่มีพี่`,
+    ok: juniors === seniors ? 'พอดีกัน พี่ได้น้องคนละหนึ่งคน' : `พี่ ${juniors - seniors} คนจะได้น้องสองคน`,
+  }[state];
+  return (
+    <div className={'card balance is-' + state}>
+      <p className="t-label">ความพอดีของพี่กับน้อง</p>
+      <div className="balance__bar" aria-hidden="true">
+        <span className="balance__range" style={{ left: `${(seniors / top) * 100}%`, width: `${((max - seniors) / top) * 100}%` }} />
+        <span className="balance__mark" style={{ left: `${Math.min(100, (juniors / top) * 100)}%` }} />
+      </div>
+      <p className="balance__legend t-small muted">พี่รับน้องได้ {seniors}–{max} คน · ตอนนี้น้อง {juniors} คน</p>
+      <p className="balance__msg">{msg}</p>
+    </div>
+  );
+}
+
+function Stat({ label, value, sub }) {
+  return (
+    <div className="card stat">
+      <p className="t-label">{label}</p>
+      <p className="stat__v"><Count value={value} /></p>
+      {sub && <p className="t-small muted">{sub}</p>}
+    </div>
+  );
+}
+
+function Pairs({ pairs, revealed }) {
+  if (!pairs.length) return <p className="muted empty">ยังไม่ได้สุ่มคู่ กด "สุ่มคู่" ด้านบนเมื่อพร้อม</p>;
+  return (
+    <ul className="pairs">
+      {pairs.map(p => (
+        <li key={p.senior} className="card pair tilt">
+          <div className="pair__s"><span className="avatar avatar--s" aria-hidden="true">{initial(p.senior)}</span><strong>{p.senior}</strong></div>
+          <ul className="pair__js">
+            {p.juniors.map(j => (
+              <li key={j.name}>
+                <span className="avatar" aria-hidden="true">{initial(j.name)}</span>
+                <span className="pair__jn">{j.name}</span>
+                <span className="pair__meta">
+                  <span className="hint-dots" aria-label={`คำใบ้ ${j.hints} อัน`}>{Array.from({ length: Math.min(j.hints, 6) }, (_, i) => <i key={i} />)}{j.hints === 0 && <em>ยังไม่มีคำใบ้</em>}</span>
+                  <span className={'pill tag' + (j.correct && revealed ? ' tag--ok' : j.guesses ? ' tag--mid' : '')}>
+                    {j.guesses === 0 ? 'ยังไม่เดา' : revealed ? (j.correct ? 'เดาถูก' : 'เดาผิด') : `เดาแล้ว ${j.guesses}/3`}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function People({ people, matched, onDelete }) {
+  const [q, setQ] = useState('');
+  const [f, setF] = useState('all');
+  const [open, setOpen] = useState(null);
+  const counts = { all: people.length, senior: people.filter(p => p.role === 'senior').length, junior: people.filter(p => p.role === 'junior').length, alone: people.filter(p => !p.partners.length).length };
+  const list = people
+    .filter(p => f === 'all' || (f === 'alone' ? !p.partners.length : p.role === f))
+    .filter(p => p.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const filters = [['all', 'ทั้งหมด'], ['senior', 'พี่'], ['junior', 'น้อง'], ...(matched ? [['alone', 'ยังไม่มีคู่']] : [])];
+
+  return (
+    <div className="people">
+      <div className="people__bar">
+        <div className="field people__search"><label htmlFor="p-q" className="sr-only">ค้นหาชื่อ</label>
+          <input id="p-q" type="search" placeholder="ค้นหาชื่อ" value={q} onChange={e => setQ(e.target.value)} /></div>
+        <div className="seg" role="group" aria-label="กรองรายชื่อ">
+          {filters.map(([k, t]) => <button key={k} type="button" aria-pressed={f === k} className="seg__b" onClick={() => setF(k)}>{t} <span>{counts[k]}</span></button>)}
+        </div>
+      </div>
+      {list.length === 0 ? <p className="muted empty">ไม่พบชื่อที่ค้นหา</p> : (
+        <ul className="plist">
+          {list.map(p => (
+            <li key={p.id} className={open === p.id ? 'is-open' : ''}>
+              <button type="button" className="plist__main" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
+                <span className={'avatar' + (p.role === 'senior' ? ' avatar--s' : '')} aria-hidden="true">{initial(p.name)}</span>
+                <span className="plist__who"><strong>{p.name}</strong><span className="t-small muted">{p.role === 'senior' ? 'พี่รหัส' : 'น้องรหัส'}{p.partners.length ? ` · คู่กับ ${p.partners.join(', ')}` : matched ? ' · ยังไม่มีคู่' : ''}</span></span>
+                <span className="plist__stats t-small muted">{p.role === 'senior' ? `คำใบ้ ${p.hints}` : `เดา ${p.guesses.length}/3`}</span>
+                <svg className="plist__chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+              </button>
+              {open === p.id && (
+                <div className="plist__more">
+                  <p><span className="t-label">ข้อความ</span><br />{p.message || <span className="muted">ไม่ได้เขียนข้อความ</span>}</p>
+                  {p.role === 'junior' && p.guesses.length > 0 && <p><span className="t-label">เดาว่า</span><br />{p.guesses.join(', ')}</p>}
+                  <button type="button" className="btn btn--secondary btn--danger" onClick={() => onDelete(p)}>ลบ {p.name}</button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function AdminDashboard({ go, onSignOut }) {
+  const [, force] = useState(0);
+  useEffect(() => api.subscribe(() => force(n => n + 1)), []);
+  const [ask, setAsk] = useState(null);
+  const [note, setNote] = useState('');
+  const [draw, setDraw] = useState(null);
+  const [tab, setTab] = useState(null);
+  const s = api.getStatus();
+  const { people, pairs, stats } = api.adminOverview();
+  const phase = phaseOf(s);
+  const view = tab || (s.matched ? 'pairs' : 'people');
+
+  const run = async (fn, done) => { setAsk(null); try { const r = await fn(); setNote(typeof done === 'function' ? done(r) : done); } catch (e) { setNote(e.message); } };
+  const match = () => run(async () => {
+    const pool = people.map(p => p.name);
+    const r = await api.adminMatch();
+    setDraw({ pairs: r.pairs, pool, key: Date.now() });
+    setTab('pairs');
+    return r;
+  }, r => ['สุ่มคู่แล้ว', r.seniorsAlone && `พี่ ${r.seniorsAlone} คนยังไม่มีน้อง`, r.juniorsAlone && `น้อง ${r.juniorsAlone} คนยังไม่มีพี่`].filter(Boolean).join(' · '));
+
+  const asks = {
+    lock: { q: 'ปิดรับลงทะเบียน?', d: 'คนใหม่จะลงทะเบียนไม่ได้จนกว่าจะเปิดอีกครั้ง คนที่ลงไว้แล้วยังแก้ข้อความได้', ok: 'ปิดรับ', go: () => run(api.adminToggleLock, 'ปิดรับลงทะเบียนแล้ว') },
+    unlock: { q: 'เปิดรับลงทะเบียนอีกครั้ง?', d: 'คนใหม่จะลงทะเบียนได้ตามปกติ', ok: 'เปิดรับ', go: () => run(api.adminToggleLock, 'เปิดรับลงทะเบียนแล้ว') },
+    match: { q: s.matched ? 'สุ่มคู่ใหม่ทั้งหมด?' : 'สุ่มคู่ตอนนี้?', d: s.matched ? 'คู่เดิม คำใบ้ และคำเดาทั้งหมดจะหายไป ย้อนกลับไม่ได้' : 'หลังสุ่ม ทุกคนจะเห็นซองจดหมายของตัวเอง และลงทะเบียนเพิ่มไม่ได้', ok: s.matched ? 'สุ่มใหม่' : 'สุ่มคู่', danger: s.matched, go: match },
+    reveal: { q: 'เปิดวันเฉลย?', d: 'น้องทุกคนจะเห็นชื่อพี่รหัสทันที และเดาเพิ่มไม่ได้', ok: 'เปิดวันเฉลย', go: () => run(async () => { await api.adminToggleReveal(); confetti(); }, 'เปิดวันเฉลยแล้ว') },
+    hide: { q: 'ซ่อนชื่อพี่อีกครั้ง?', d: 'น้องจะกลับไปเห็นเป็น ??? และเดาต่อได้', ok: 'ซ่อนชื่อ', go: () => run(api.adminToggleReveal, 'ซ่อนชื่อแล้ว') },
+    archive: { q: `บันทึกคู่ปี ${s.year} ลงประวัติ?`, d: 'ทุกคนที่ล็อกอินจะเห็นคู่ของปีนี้ในหน้าประวัติ และดูสายรหัสข้ามปีได้', ok: 'บันทึก', go: () => run(async () => { await api.adminArchive(); confetti(); }, `บันทึกปี ${s.year} แล้ว`) },
+    newyear: { q: `เริ่มปี ${s.year + 1}?`, d: 'รายชื่อ คู่ คำใบ้ และคำเดาของปีนี้จะถูกล้าง (ประวัติยังอยู่) นักเรียนต้องลงทะเบียนใหม่ ย้อนกลับไม่ได้', ok: `เริ่มปี ${s.year + 1}`, danger: true, go: () => run(api.adminNewYear, `เริ่มปี ${s.year + 1} แล้ว`) },
+    clear: { q: 'ล้างผลการสุ่ม?', d: 'รายชื่อยังอยู่ครบ แต่คู่ คำใบ้ และคำเดาทั้งหมดจะหายไป', ok: 'ล้างผล', danger: true, go: () => run(api.adminClearMatches, 'ล้างผลการสุ่มแล้ว') },
+  };
+  const askDelete = p => {
+    const alone = api.adminRemoveImpact(p.id);
+    setAsk({ q: `ลบ ${p.name}?`, d: alone.length ? `${alone.join(', ')} จะไม่มีคู่ ต้องสุ่มใหม่หรือจับคู่เพิ่มเอง` : 'ข้อความ คำใบ้ และคำเดาของคนนี้จะหายไปด้วย', ok: 'ลบ', danger: true, go: () => run(() => api.adminRemove(p.id), `ลบ ${p.name} แล้ว`) });
+  };
+
+  const next = {
+    open: { t: 'ลงทะเบียนอยู่', d: `ตอนนี้มี ${people.length} คน ปิดรับเมื่อทุกคนลงครบ แล้วค่อยสุ่ม`, main: ['ปิดรับลงทะเบียน', 'lock'], alt: [['สุ่มคู่เลย', 'match']] },
+    locked: { t: 'พร้อมสุ่มคู่', d: 'ดูความพอดีของพี่กับน้องด้านล่างก่อนกดสุ่ม', main: ['สุ่มคู่', 'match'], alt: [['เปิดรับอีกครั้ง', 'unlock']] },
+    matched: { t: 'กำลังเล่น', d: `พี่ส่งคำใบ้ไปแล้ว ${stats.hints} อัน น้องเดาแล้ว ${stats.guessed} จาก ${stats.juniors} คน`, main: ['เปิดวันเฉลย', 'reveal'], alt: [['สุ่มใหม่', 'match'], ['ล้างผล', 'clear']] },
+    revealed: s.archived
+      ? { t: `บันทึกปี ${s.year} ลงประวัติแล้ว`, d: `พร้อมเริ่มปี ${s.year + 1} รายชื่อปีนี้จะถูกล้าง ประวัติยังอยู่ครบ`, main: [`เริ่มปี ${s.year + 1}`, 'newyear'], alt: [['ดูประวัติ', 'go:history']] }
+      : { t: 'วันเฉลยแล้ว', d: `น้องเดาถูก ${stats.correct} จาก ${stats.juniors} คน บันทึกคู่ปีนี้ลงประวัติเมื่อพร้อม`, main: ['บันทึกลงประวัติ', 'archive'], alt: [['ซ่อนชื่อพี่', 'hide'], ['ล้างผล', 'clear']] },
+  }[phase];
+
+  return (
+    <div className="adm">
+      <section className="adm__head ground-inverse">
+        <LineArt variant="admin" />
+        <div className="wrap">
+          <div className="adm__top">
+            <div>
+              <p className="t-label adm__kicker">แผงแอดมิน</p>
+              <SplitText key={s.year} as="h1" text={`Sci-Math WK ${s.year}`} className="adm__title" />
+            </div>
+            <button className="btn btn--secondary adm__out" onClick={onSignOut}>ออกจากแอดมิน</button>
+          </div>
+          <Stepper phase={phase} />
+          <div className="adm__next">
+            <div>
+              <p className="adm__next-t">{next.t}</p>
+              <p className="adm__next-d">{next.d}</p>
+            </div>
+            <div className="btn-row">
+              <button className="btn btn--primary" onClick={() => setAsk(asks[next.main[1]])}>{next.main[0]}</button>
+              {next.alt.map(([t, k]) => <button key={k} className="btn btn--secondary" onClick={() => (k.startsWith('go:') ? go(k.slice(3)) : setAsk(asks[k]))}>{t}</button>)}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="adm__body">
+        <div className="wrap">
+          <p className="form__status adm__note" role="status">{note}</p>
+          <div className="adm__stats">
+            <Stat label="พี่" value={stats.seniors} />
+            <Stat label="น้อง" value={stats.juniors} />
+            {s.matched
+              ? <><Stat label="คำใบ้ทั้งหมด" value={stats.hints} sub={pairs.length ? `เฉลี่ย ${(stats.hints / Math.max(1, stats.juniors)).toFixed(1)} ต่อน้อง` : null} />
+                  <Stat label={s.revealed ? 'น้องเดาถูก' : 'น้องที่เดาแล้ว'} value={s.revealed ? stats.correct : stats.guessed} sub={`จาก ${stats.juniors} คน`} /></>
+              : <Balance seniors={stats.seniors} juniors={stats.juniors} />}
+          </div>
+
+          {draw && <ShuffleBoard key={draw.key} pairs={draw.pairs} pool={draw.pool} onDone={() => setDraw(d => d && { ...d, done: true })} />}
+
+          <div className="adm__tabs" role="tablist" aria-label="มุมมอง">
+            <button role="tab" aria-selected={view === 'pairs'} className="adm__tab" onClick={() => setTab('pairs')}>คู่ <span>{pairs.length}</span></button>
+            <button role="tab" aria-selected={view === 'people'} className="adm__tab" onClick={() => setTab('people')}>รายชื่อ <span>{people.length}</span></button>
+          </div>
+          <div role="tabpanel" className="adm__panel">
+            {view === 'pairs' ? <Pairs pairs={pairs} revealed={s.revealed} /> : <People people={people} matched={s.matched} onDelete={askDelete} />}
+          </div>
+
+          {api.IS_DEMO && <p className="t-small muted adm__demo">ข้อมูลตัวอย่าง (ต้นแบบ) · <button className="link" onClick={() => run(api.adminResetDemo, 'รีเซ็ตข้อมูลตัวอย่างแล้ว')}>รีเซ็ตข้อมูลตัวอย่าง</button></p>}
+        </div>
+      </section>
+
+      {ask && <Confirm ask={ask} onClose={() => setAsk(null)} />}
+    </div>
+  );
+}

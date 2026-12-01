@@ -1,0 +1,33 @@
+# Deploys firestore.rules and indexes to Firebase whenever they change on main.
+# Needs one secret: Settings → Secrets and variables → Actions → Secrets → FIREBASE_SERVICE_ACCOUNT
+# (the whole JSON key of a service account with the "Firebase Rules Admin" and "Cloud Datastore Index Admin" roles).
+name: Deploy Firestore rules
+
+on:
+  push:
+    branches: ["main"]
+    paths: ["firestore.rules", "firestore.indexes.json", ".github/workflows/rules.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Write the service account key
+        run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Deploy
+        run: npx -y firebase-tools@14 deploy --only firestore:rules,firestore:indexes --project rahut-match --non-interactive
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"

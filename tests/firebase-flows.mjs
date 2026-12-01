@@ -1,0 +1,208 @@
+// End-to-end run of the Firebase build against in-memory fakes that enforce a JS copy of firestore.rules.
+// npm run build:fbtest && npx vite preview --mode fbtest --outDir dist-fbtest --port 4174 && node tests/firebase-flows.mjs
+import puppeteer from 'puppeteer-core'
+
+const B = process.env.BASE || 'http://localhost:4174/'
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--user-data-dir=/tmp/fbflows-chrome'] })
+const page = await browser.newPage()
+await page.setViewport({ width: 1280, height: 860 })
+const appErrors = []
+page.on('pageerror', e => appErrors.push(e.message))
+page.on('console', m => { if (m.type() === 'error' && m.text().includes('permission-denied')) appErrors.push(m.text()) })
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+let fails = 0
+const ok = (name, cond) => { if (!cond) fails++; console.log((cond ? 'PASS ' : 'FAIL ') + name) }
+const text = () => page.evaluate(() => document.querySelector('main')?.innerText || '')
+async function waitFor(fn, ms = 6000) { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await sleep(100) } return false }
+const go = async hash => { await page.goto(B + hash); await page.reload(); await sleep(500) }
+// each person is a Google account; the test chooses which one the fake popup returns
+const pick = email => page.evaluate(e => localStorage.setItem('__fake_google', e), email)
+const mail = key => key.includes('@') ? key : `${key}@gmail.test`
+const clickGoogle = () => page.evaluate(() => document.querySelector('.btn-google').click())
+
+async function signOutStudent() {
+  await page.evaluate(() => [...document.querySelectorAll('button')].find(b => ['ออกจากระบบ', 'ใช้บัญชีอื่น', 'เปลี่ยนบัญชี'].includes(b.textContent.trim()))?.click())
+  await waitFor(async () => !page.url().endsWith('#me'))
+  await sleep(300)
+}
+
+async function register(name, role, key, message = '') {
+  await go('#register')
+  if (!(await page.$('#r-name'))) {
+    await pick(mail(key)); await clickGoogle()
+    await waitFor(async () => !!(await page.$('#r-name')))
+  }
+  await page.click(`.role input[value=${role}]`)
+  await page.type('#r-name', name)
+  if (message) await page.type('#r-msg', message)
+  await page.click('form button[type=submit]')
+  await waitFor(async () => !!(await page.$('#r-name-err, .field__error[role=alert]')) || page.url().endsWith('#me'), 4000)
+  const err = await page.$eval('#r-name-err, .field__error[role=alert]', e => e.innerText).catch(() => null)
+  if (err) return err
+  await waitFor(async () => page.url().endsWith('#me') && (await text()).includes('รอวันสุ่มคู่'))
+  return null
+}
+
+async function signIn(name, key) {
+  await go('')
+  await pick(mail(key)); await clickGoogle()
+  await waitFor(async () => page.url().endsWith('#me') || page.url().endsWith('#register'))
+}
+
+async function adminIn() {
+  await go('#admin')
+  await pick('admin@test.example'); await clickGoogle()
+  return waitFor(async () => !!(await page.$('.adm__next')))
+}
+async function adminDo(label) {
+  await page.evaluate(l => [...document.querySelectorAll('.adm__next button')].find(b => b.textContent.includes(l)).click(), label)
+  await waitFor(async () => !!(await page.$('.dlg')))
+  await page.click('.dlg .btn--primary')
+  await sleep(700)
+}
+const adminOut = async () => { await page.evaluate(() => document.querySelector('.adm__out').click()); await sleep(500) }
+const phase = () => page.$eval('.stepper .is-now', e => e.innerText).catch(() => '')
+const tryGet = path => page.evaluate(p => window.__fakeDb.tryGet(p), path)
+const tryList = col => page.evaluate(c => window.__fakeDb.tryList(c), col)
+
+/* ── 0. clean start ── */
+await page.goto(B); await page.evaluate(() => { localStorage.clear() }); await page.reload(); await sleep(400)
+
+/* ── 0b. a Gmail that is not on the admin list is turned away ── */
+await go('#admin')
+await pick('notadmin@gmail.test'); await clickGoogle()
+ok('an unlisted Gmail cannot open the dashboard', await waitFor(async () => (await page.$eval('.a-err', e => e.innerText).catch(() => '')).includes('ไม่อยู่ในรายชื่อแอดมิน')) && !(await page.$('.adm__next')))
+
+/* ── 1. admin opens the event (creates state + directory) ── */
+ok('admin signs in', await adminIn())
+ok('event starts open', (await phase()).includes('เปิดรับลงทะเบียน'))
+await adminOut()
+
+/* ── 2. people register ── */
+ok('senior ฟอร์ด registers', (await register('ฟอร์ด', 'senior', '111111', 'ยินดีต้อนรับนะ')) === null)
+await signOutStudent()
+ok('senior มายด์ registers', (await register('มายด์', 'senior', '222222')) === null)
+await signOutStudent()
+ok('junior ปอนด์ registers', (await register('ปอนด์', 'junior', '333333', 'ig ของน้อง')) === null)
+await signOutStudent()
+ok('junior มีน registers', (await register('มีน', 'junior', '444444')) === null)
+await signOutStudent()
+ok('junior ใบเตย registers', (await register('ใบเตย', 'junior', '555555')) === null)
+await signOutStudent()
+ok('duplicate name is refused', ((await register('ฟอร์ด', 'junior', '999999')) || '').includes('มีคนใช้ชื่อนี้แล้ว'))
+await go('')
+ok('home shows live counts', (await text()).includes('พี่ 2 คน น้อง 3 คน'))
+
+/* ── 3. anonymous attacker with the config ── */
+ok('anonymous: cannot read matches', (await tryList('matches')) === 'denied')
+ok('anonymous: cannot list users', (await tryList('users')) === 'denied')
+ok('anonymous: state is public', (await tryGet('state/main')) !== 'denied')
+
+/* ── 4. admin locks and draws ── */
+await adminIn()
+await adminDo('ปิดรับลงทะเบียน')
+ok('admin locks registration', (await phase()).includes('ปิดรับ'))
+await adminDo('สุ่มคู่')
+await sleep(2000)
+ok('admin draws pairs', (await page.$$('.pairs .pair')).length === 2)
+await adminOut()
+
+const db = await page.evaluate(() => window.__fakeDb.dump())
+const uidOf = n => Object.entries(db).find(([p, d]) => p.startsWith('users/') && d.name === n)[0].split('/')[1]
+const pond = uidOf('ปอนด์')
+const seniorUid = Object.entries(db).find(([p, d]) => p.startsWith('matches/') && d.juniors.includes(pond))[0].split('/')[1]
+const seniorName = db[`users/${seniorUid}`].name
+const seniorPin = seniorName === 'ฟอร์ด' ? '111111' : '222222'
+const otherJunior = [uidOf('มีน'), uidOf('ใบเตย')].find(j => !db[`matches/${seniorUid}`].juniors.includes(j))
+console.log(`      (ปอนด์'s senior is ${seniorName})`)
+
+await go('#register')
+ok('registration closed after the draw', (await text()).includes('สุ่มคู่ไปแล้ว'))
+
+/* ── 5. junior ── */
+await signIn('ปอนด์', '333333')
+ok('junior sees the envelope', await waitFor(async () => !!(await page.$('.env'))))
+await page.click('.env'); await sleep(1100)
+const card = await page.$eval('.reveal', e => e.innerText).catch(() => '')
+ok('junior card hides the senior', card.includes('???') && !card.includes(seniorName))
+const myRev = await tryGet(`reveals/${pond}`)
+ok('junior own reveal has no senior name or id', myRev !== 'denied' && !JSON.stringify(myRev).includes(seniorName) && !JSON.stringify(myRev).includes(seniorUid))
+ok('junior: cannot read the senior\'s match', (await tryGet(`matches/${seniorUid}`)) === 'denied')
+ok('junior: cannot read the senior\'s profile', (await tryGet(`users/${seniorUid}`)) === 'denied')
+ok('junior: cannot read another junior\'s reveal', (await tryGet(`reveals/${otherJunior}`)) === 'denied')
+ok('junior: cannot list matches', (await tryList('matches')) === 'denied')
+const wrong = seniorName === 'ฟอร์ด' ? 'มายด์' : 'ฟอร์ด'
+await page.type('#g-q', wrong.slice(0, 2)); await sleep(150)
+await page.click('.guess__chips .chip'); await sleep(600)
+ok('junior guess is saved', (await text()).includes('เหลือ 2 ครั้ง'))
+await signOutStudent()
+
+/* ── 6. senior ── */
+await signIn(seniorName, seniorPin)
+ok('senior sees the envelope', await waitFor(async () => !!(await page.$('.env'))))
+await page.click('.env'); await sleep(1100)
+const tabs = await page.$$('[role=tab]')
+for (const t of tabs) { if ((await t.evaluate(e => e.innerText)).includes('ปอนด์')) await t.click() }
+await sleep(200)
+ok('senior sees ปอนด์ and the guess', (await text()).includes('ปอนด์') && (await text()).includes(wrong))
+await page.type('#h-new', 'พี่ชอบชาเย็น')
+await page.click('.hint-add button'); await sleep(700)
+ok('senior adds a hint', (await text()).includes('พี่ชอบชาเย็น'))
+ok('senior: cannot read a junior who is not theirs', (await tryGet(`reveals/${otherJunior}`)) === 'denied')
+await signOutStudent()
+
+/* ── 7. junior sees the new hint ── */
+await signIn('ปอนด์', '333333')
+await waitFor(async () => (await text()).includes('พี่ชอบชาเย็น'))
+ok('junior sees the new hint with a badge', (await page.$$('.hint-new')).length === 1)
+await signOutStudent()
+
+/* ── 8. reveal day ── */
+await adminIn()
+await adminDo('เปิดวันเฉลย')
+ok('admin opens reveal day', (await phase()).includes('วันเฉลย'))
+await adminOut()
+await signIn('ปอนด์', '333333')
+ok('junior now sees the senior name', await waitFor(async () => (await text()).includes(`พี่รหัสของคุณคือ${seniorName}`)))
+await page.screenshot({ path: process.env.SHOT || '/tmp/fb-reveal.png' })
+await signOutStudent()
+
+/* ── 8b. history: archive the year, people can see it, outsiders can't ── */
+await adminIn()
+await adminDo('บันทึกลงประวัติ')
+ok('admin archives the year', (await page.$eval('.adm__next .btn--primary', e => e.innerText)).includes('เริ่มปี 2570'))
+await adminOut()
+ok('anonymous: cannot read history', (await tryList('history')) === 'denied')
+await signIn('ปอนด์', '333333')
+await waitFor(async () => page.url().endsWith('#me'))
+await go('#history')
+await page.type('#h-q', 'ปอนด์'); await sleep(300)
+ok('signed-in student sees their line in history', (await page.$eval('.lin', e => e.innerText).catch(() => '')).includes(seniorName))
+await go('#me')
+await signOutStudent()
+
+/* ── 9. Google accounts: nothing personal is stored, and a stranger's account sees nothing ── */
+const dump2 = await page.evaluate(() => window.__fakeDb.dump())
+ok('no email is stored in Firestore', !JSON.stringify(dump2).includes('@gmail.test'))
+await signIn('', 'stranger')
+ok('an unregistered Google account is sent to register', page.url().endsWith('#register') || (await text()).includes('ยังไม่ได้ลงทะเบียน'))
+ok('stranger: cannot read matches', (await tryList('matches')) === 'denied')
+ok('stranger: cannot read a junior\'s reveal', (await tryGet(`reveals/${pond}`)) === 'denied')
+await go('')
+await signOutStudent()
+
+/* ── 10. a new year: the same nickname can register again ── */
+await adminIn()
+await adminDo('เริ่มปี')
+ok('new year 2570 starts open', (await phase()).includes('เปิดรับลงทะเบียน'))
+await adminOut()
+ok('the same Google account registers again in the new year', (await register('ปอนด์', 'senior', '333333')) === null)
+await signOutStudent()
+await go('')
+ok('home shows the new year', (await page.$eval('.hero-year', e => e.getAttribute('aria-label')).catch(() => '')).includes('2570'))
+
+ok('no permission errors or crashes in the app', appErrors.length === 0)
+if (appErrors.length) console.log(appErrors.slice(0, 5))
+await browser.close()
+console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED')
+process.exit(fails ? 1 : 0)
