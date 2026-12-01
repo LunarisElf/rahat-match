@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import * as api from './api.js';
 import './App.css';
 import { SplitText, Rotator, Scramble, Stagger, Marquee, StickySteps, WordHighlight, ScrollBar, useInteractions } from './motion.jsx';
-import AdminDashboard from './admin.jsx';
+import AdminDashboard, { Confirm } from './admin.jsx';
 import History from './history.jsx';
 import { LineArt } from './lines.jsx';
 import { Cursor, WaveText } from './interact.jsx';
@@ -46,6 +46,47 @@ function useGoogle(after) {
   return { run, busy, err };
 }
 
+// switch Google account: asks first, then signs out and opens the account picker
+function SwitchAccount({ email, go }) {
+  const [ask, setAsk] = useState(false);
+  const g = useGoogle(me => go?.(me ? 'me' : 'register'));
+  return (
+    <>
+      <button type="button" className="btn btn-switch" onClick={() => setAsk(true)}>
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 7h11l-3-3M16 13H5l3 3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        เปลี่ยนบัญชี
+      </button>
+      {g.err && <p className="field__error" role="alert">{g.err}</p>}
+      {ask && <Confirm onClose={() => setAsk(false)} ask={{
+        q: 'เปลี่ยนบัญชี Google?',
+        d: `จะออกจาก ${email} แล้วให้เลือกบัญชีใหม่ ข้อมูลที่ลงทะเบียนไว้กับบัญชีนี้ยังอยู่ครบ`,
+        ok: 'เปลี่ยนบัญชี',
+        go: async () => { setAsk(false); await api.signOut(); g.run(); },
+      }} />}
+    </>
+  );
+}
+
+function Footer() {
+  useDb();
+  const s = api.getStatus();
+  return (
+      <footer className="app-foot">
+      <div className="wrap app-foot__row">
+        <span className="nav__logo"><Mark />คู่รหัส</span>
+        <span className="t-small muted">Sci-Math WK · {s.year}</span>
+        <a className="link t-small" href="#admin">แอดมิน</a>
+      </div>
+      {api.IS_DEMO && <div className="wrap app-foot__demo t-small muted">
+        <span>ตัวอย่างหลังสุ่ม (ต้นแบบ):</span>
+        {[['demo-senior', 'หน้าพี่'], ['demo-junior', 'หน้าน้อง'], ['demo-alone', 'พี่ที่ไม่มีน้อง'], ['demo-admin', 'แอดมิน']].map(([h, t]) => (
+          <button key={h} type="button" className="text-btn" onClick={() => { location.hash = h; location.reload(); }}>{t}</button>
+        ))}
+      </div>}
+    </footer>
+  );
+}
+
 /* ── nav ── */
 
 function Nav({ view, go, me }) {
@@ -61,7 +102,8 @@ function Nav({ view, go, me }) {
           <div className="nav__item"><a className="nav__link" href="#admin">แอดมิน</a></div>
         </nav>
         <div className="nav__actions">
-          {me && view === 'me'
+          {view === 'register' || view === 'admin' ? null
+            : me && view === 'me'
             ? <button className="btn btn--secondary" onClick={() => { api.signOut(); go('home'); }}>ออกจากระบบ</button>
             : me
             ? <button className="btn btn--primary" onClick={() => go('me')}>ดูหน้าของฉัน</button>
@@ -92,7 +134,7 @@ function SignIn({ go }) {
         <p className="muted">{closed ? 'บัญชีนี้ไม่ได้ลงทะเบียนในรอบนี้ และตอนนี้ปิดรับแล้ว ติดต่อแอดมินถ้าตกหล่น' : 'บัญชีนี้ยังไม่ได้ลงทะเบียนปีนี้'}</p>
         <div className="btn-row">
           {!closed && <button className="btn btn--primary" onClick={() => go('register')}>ลงทะเบียนต่อ</button>}
-          <button className="btn btn--secondary" onClick={() => api.signOut()}>ใช้บัญชีอื่น</button>
+          <SwitchAccount email={acct.email} go={go} />
         </div>
       </div>
     );
@@ -134,7 +176,6 @@ function Home({ go, me }) {
             <p className="hero-status"><strong>{phase}</strong><span>{fact}</span></p>
             <h1>
               <SplitText text="จับคู่พี่รหัสกับน้องรหัส" className="t-line t-solid" />
-              <span className="t-line t-ghost" aria-hidden="true"><SplitText text="จับคู่พี่รหัสกับน้องรหัส" delay={200} /></span>
               {' '}<WaveText key={s.year} text={`Sci-Math WK ${s.year}`} className="hero-year nowrap" delay={360} />
             </h1>
             <p className="t-lead measure hero-lead">น้องได้<Rotator items={['ข้อความ', 'คำใบ้', 'เพลง']} />จากพี่ ส่วนชื่อพี่เก็บไว้จนถึงวันเฉลย</p>
@@ -188,19 +229,6 @@ function Home({ go, me }) {
         </div>
       </section>
 
-      <footer className="app-foot">
-        <div className="wrap app-foot__row">
-          <span className="nav__logo"><Mark />คู่รหัส</span>
-          <span className="t-small muted">Sci-Math WK · {s.year}</span>
-          <a className="link t-small" href="#admin">แอดมิน</a>
-        </div>
-        {api.IS_DEMO && <div className="wrap app-foot__demo t-small muted">
-          <span>ตัวอย่างหลังสุ่ม (ต้นแบบ):</span>
-          {[['demo-senior', 'หน้าพี่'], ['demo-junior', 'หน้าน้อง'], ['demo-alone', 'พี่ที่ไม่มีน้อง'], ['demo-admin', 'แอดมิน']].map(([h, t]) => (
-            <button key={h} type="button" className="text-btn" onClick={() => { location.hash = h; location.reload(); }}>{t}</button>
-          ))}
-        </div>}
-      </footer>
     </>
   );
 }
@@ -273,7 +301,8 @@ function Register({ go }) {
             <p className="t-label">ลงทะเบียน</p>
             <h1>{st.matched ? 'สุ่มคู่ไปแล้ว' : 'ปิดรับลงทะเบียนชั่วคราว'}</h1>
             <p className="t-lead measure">{st.matched ? 'รอบนี้ลงทะเบียนเพิ่มไม่ได้แล้ว ถ้าตกหล่น ติดต่อแอดมินให้เพิ่มชื่อ' : 'แอดมินปิดรับไว้ก่อน ลองกลับมาใหม่ภายหลัง'}</p>
-            <div className="btn-row"><button className="btn btn--secondary" onClick={() => go('home')}>กลับหน้าแรก</button></div>
+            {acct && <p className="reg-acct t-small">เข้าสู่ระบบด้วย <strong>{acct.email}</strong></p>}
+            <div className="btn-row"><button className="btn btn--secondary" onClick={() => go('home')}>กลับหน้าแรก</button>{acct && <SwitchAccount email={acct.email} go={go} />}</div>
           </div>
         </div>
       </section>
@@ -301,7 +330,7 @@ function Register({ go }) {
             </div>
           ) : (
             <form className="card stack-5" onSubmit={submit} noValidate>
-              <p className="reg-acct t-small">ลงทะเบียนด้วย <strong>{acct.email}</strong> <button type="button" className="link" onClick={() => api.signOut()}>เปลี่ยนบัญชี</button></p>
+              <div className="reg-acct t-small"><span>ลงทะเบียนด้วย <strong>{acct.email}</strong></span> <SwitchAccount email={acct.email} go={go} /></div>
               <fieldset className="roles">
                 <legend className="t-label">คุณคือ</legend>
                 {['senior', 'junior'].map(r => (
@@ -356,7 +385,7 @@ function Me({ me, go }) {
   const [drafts, setDrafts] = useState({});
   const [busy, setBusy] = useState(false);
   const out = () => { api.signOut(); go('home'); };
-  const signOutRow = <div className="btn-row"><button className="btn btn--secondary" onClick={out}>ออกจากระบบ</button></div>;
+  const signOutRow = <div className="btn-row me-out"><button className="btn btn--secondary" onClick={out}>ออกจากระบบ</button></div>;
   const [msg, setMsg] = useState(me.message || '');
   const [note, setNote] = useState('');
   const st = api.getStatus();
@@ -569,6 +598,7 @@ export default function App() {
         {view === 'admin' && <Admin go={go} />}
         {view === 'history' && <History go={go} me={me} />}
       </main>
+      <Footer />
     </>
   );
 }

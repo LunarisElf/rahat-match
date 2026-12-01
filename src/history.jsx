@@ -1,4 +1,4 @@
-// สายรหัส across the years: a navy hero with the name search and the lineage chain, then a timeline of every saved year
+// สายรหัส across the years: a navy hero with the name search and the lineage chain, then a family tree per สาย
 import { useEffect, useRef, useState } from 'react'
 import * as api from './api.js'
 import { LineArt } from './lines.jsx'
@@ -73,21 +73,72 @@ function Lineage({ name, hist, onPick }) {
   )
 }
 
-// the timeline's line fills as it scrolls past; each year fades in once
-function useTimeline() {
+// family trees: each line (สาย) starts with a senior who was nobody's junior in an earlier year;
+// their juniors hang below, and each junior's own juniors from a later year below them
+export function forest(hist) {
+  const years = [...hist].sort((a, b) => a.year - b.year)
+  const wasJunior = (name, before) => years.some(y => y.year < before && (y.pairs || []).some(p => (p.juniors || []).some(j => norm(j) === name)))
+  const child = (name, joined, depth) => {
+    const n = norm(name)
+    for (const y of years) {
+      if (y.year <= joined || depth > 8) continue
+      const p = (y.pairs || []).find(p => norm(p.senior) === n)
+      if (p) return { name, joined, pairs: [{ year: y.year, pair: p }], kids: (p.juniors || []).map(j => child(j, y.year, depth + 1)) }
+    }
+    return { name, joined, pairs: [], kids: [] }
+  }
+  const roots = []
+  for (const y of years) for (const p of y.pairs || []) {
+    if (wasJunior(norm(p.senior), y.year)) continue
+    roots.push({ name: p.senior, root: y.year, pairs: [{ year: y.year, pair: p }], kids: (p.juniors || []).map(j => child(j, y.year, 1)) })
+  }
+  return roots.sort((a, b) => b.root - a.root || a.name.localeCompare(b.name, 'th'))
+}
+const walk = (n, f) => { f(n); n.kids.forEach(k => walk(k, f)) }
+const size = n => { let c = 0; walk(n, () => c++); return c }
+const depthOf = n => 1 + Math.max(0, ...n.kids.map(depthOf))
+
+function Node({ n, hit, onPick }) {
+  return (
+    <li>
+      <button type="button" className={'ft__node' + (n.root ? ' ft__node--root' : '') + (hit(n.name) ? ' is-me' : '')} onClick={() => onPick(n.name)}>
+        <strong>{n.name}</strong><span>{n.root ? `ต้นสาย ปี ${n.root}` : `น้องปี ${n.joined}`}</span>
+      </button>
+      {n.kids.length > 0 && <ul>{n.kids.map((k, i) => <Node key={i} n={k} hit={hit} onPick={onPick} />)}</ul>}
+    </li>
+  )
+}
+
+function Family({ f, hit, onPick, i }) {
+  const pairs = []
+  walk(f, n => pairs.push(...n.pairs))
+  const withNotes = pairs.filter(p => Object.keys(p.pair.notes || {}).length).sort((a, b) => a.year - b.year)
+  let any = false
+  walk(f, n => { if (hit(n.name)) any = true })
+  return (
+    <li className={'ft' + (any ? ' is-hit' : '')} style={{ '--i': i }}>
+      <h2 className="ft__head"><span className="ft__name">สาย{f.name}</span><span className="ft__n">{depthOf(f)} รุ่น · {size(f)} คน</span></h2>
+      <div className="ft__scroll"><ul className="ft__tree"><Node n={f} hit={hit} onPick={onPick} /></ul></div>
+      {withNotes.length > 0 && (
+        <ul className="ft__notes">
+          {withNotes.map(({ year, pair }) => (
+            <li key={year + pair.senior} className="tl__pair"><span className="ft__notes-t">ปี {year} · {pair.senior}</span><Notes pair={pair} /></li>
+          ))}
+        </ul>
+      )}
+    </li>
+  )
+}
+
+// each family fades in once as it scrolls into view
+function useReveal() {
   const ref = useRef(null)
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const calc = () => {
-      const r = el.getBoundingClientRect()
-      el.style.setProperty('--fill', Math.min(1, Math.max(0, (innerHeight * 0.7 - r.top) / r.height)).toFixed(3))
-    }
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -12% 0px' })
-    el.querySelectorAll('.tl__year').forEach(y => io.observe(y))
-    calc()
-    addEventListener('scroll', calc, { passive: true })
-    return () => { removeEventListener('scroll', calc); io.disconnect() }
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -8% 0px' })
+    el.querySelectorAll('.ft:not(.is-in)').forEach(y => io.observe(y))
+    return () => io.disconnect()
   })
   return ref
 }
@@ -124,11 +175,12 @@ export default function History({ go, me }) {
   const [q, setQ] = useState('')
   const hist = api.getHistory()
   const canSee = api.IS_DEMO || me || api.isAdmin()
-  const tl = useTimeline()
+  const tl = useReveal()
   const query = q.trim()
   const hit = n => query && norm(n) === norm(query)
   const pick = n => { setQ(n); requestAnimationFrame(() => document.getElementById('h-q')?.scrollIntoView({ block: 'start', behavior: 'smooth' })) }
-  const total = hist.reduce((n, y) => n + y.pairs.length, 0)
+  const trees = forest(hist)
+  const shownTrees = query ? trees.filter(f => { let h = false; walk(f, n => { if (hit(n.name)) h = true }); return h }) : trees
 
   return (
     <>
@@ -137,7 +189,7 @@ export default function History({ go, me }) {
         <div className="wrap">
           <p className="hist-hero__label">ประวัติ</p>
           <h1>สายรหัสทุกรุ่น</h1>
-          {canSee && hist.length > 0 && <p className="hist-hero__facts">{hist.length} ปี · {total} สาย</p>}
+          {canSee && hist.length > 0 && <p className="hist-hero__facts">{hist.length} ปี · {trees.length} สาย</p>}
 
           {!canSee ? (
             <div className="hist-gate">
@@ -162,25 +214,12 @@ export default function History({ go, me }) {
             {hist.length === 0 ? (
               <p className="muted hist-empty">ยังไม่มีประวัติ แอดมินบันทึกได้หลังวันเฉลยของแต่ละปี</p>
             ) : (
-              <ol className="tl" ref={tl}>
-                {hist.map(y => (
-                  <li key={y.year} className="tl__year">
-                    <h2 className="tl__head"><span className="tl__y">{y.year}</span><span className="tl__n">{y.pairs.length} สาย</span></h2>
-                    <ul className="tl__pairs">
-                      {y.pairs.map((p, i) => (
-                        <li key={i} className={'tl__pair' + ([p.senior, ...p.juniors].some(hit) ? ' is-hit' : '')} style={{ '--i': i }}>
-                          <button type="button" className={'tl__name tl__name--s' + (hit(p.senior) ? ' is-me' : '')} onClick={() => pick(p.senior)}>{p.senior}</button>
-                          <span className="tl__arrow" aria-label="เป็นพี่ของ"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12m-4.5-4.5L15 9l-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                          <span className="tl__jr">
-                            {p.juniors.map(j => <button key={j} type="button" className={'tl__name' + (hit(j) ? ' is-me' : '')} onClick={() => pick(j)}>{j}</button>)}
-                          </span>
-                          <Notes pair={p} />
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ol>
+              <>
+                {query && shownTrees.length === 0 && <p className="muted hist-empty">ไม่มีสายที่มีชื่อนี้</p>}
+                <ol className="ft-list" ref={tl}>
+                  {shownTrees.map((f, i) => <Family key={f.root + f.name} f={f} hit={hit} onPick={pick} i={i} />)}
+                </ol>
+              </>
             )}
           </div>
         </section>

@@ -33,7 +33,7 @@
 .env.is-open .env__letter { transform: translateY(-38%); }
 .env__title { margin: var(--s-3) 0 0; font: 500 var(--t-card)/1.3 var(--font-display); }
 .env__hint { margin: 0; animation: nudge 2.4s var(--ease) infinite; }
-@keyframes nudge { 0%, 70%, 100% { opacity: .55; } 85% { opacity: 1; } }
+@keyframes nudge { 0%, 70%, 100% { transform: none; } 85% { transform: translateY(-3px); } }   /* move, never fade: stays readable */
 @media (prefers-reduced-motion: reduce) { .env__flap, .env__letter, .env__seal { transition: none; } .env__hint { animation: none; } }
 
 /* hints */
@@ -42,7 +42,7 @@
   animation: hint-in 420ms var(--ease) both; animation-delay: calc(var(--i) * 90ms); }
 .hintlist .mono { font-size: var(--t-small); color: var(--muted); }
 .hintlist--dark .mono { color: var(--p-inv-muted); }
-.hintlist li.is-new { padding: var(--s-2) var(--s-3); margin-inline: calc(var(--s-3) * -1); border-radius: var(--r-sm); background: rgba(249,221,143,.16); }
+.hintlist li.is-new { padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: rgba(249,221,143,.16); }
 .hint-new { height: 24px; background: var(--yellow); color: var(--navy); border-color: var(--yellow); font-size: 13px; }
 @keyframes hint-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hintlist li { animation: none; } }

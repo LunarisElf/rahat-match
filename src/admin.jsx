@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as api from './api.js';
 import { ShuffleBoard, Count, confetti } from './fun.jsx';
 import { SplitText } from './motion.jsx';
@@ -17,7 +18,7 @@ const initial = n => (n.replace(/^[เแโใไ]/, '')[0] || n[0]);
 const phaseOf = s => (s.revealed ? 'revealed' : s.matched ? 'matched' : s.locked ? 'locked' : 'open');
 
 /* ── a real dialog: focus moves in, Esc and the backdrop close it, focus returns ── */
-function Confirm({ ask, onClose }) {
+export function Confirm({ ask, onClose }) {
   const box = useRef(null);
   const back = useRef(document.activeElement);
   useEffect(() => {
@@ -34,7 +35,8 @@ function Confirm({ ask, onClose }) {
     const el = back.current;
     return () => { removeEventListener('keydown', key); el?.focus?.(); };
   }, [onClose]);
-  return (
+  // portal: a transformed ancestor (tilted card) would otherwise trap the fixed backdrop inside it
+  return createPortal(
     <div className="dlg" onPointerDown={e => e.target === e.currentTarget && onClose()}>
       <div className={'dlg__box' + (ask.danger ? ' is-danger' : '')} ref={box} role="dialog" aria-modal="true" aria-labelledby="dlg-q" aria-describedby="dlg-d">
         <p id="dlg-q" className="dlg__q">{ask.q}</p>
@@ -45,7 +47,7 @@ function Confirm({ ask, onClose }) {
         </div>
       </div>
     </div>
-  );
+  , document.body);
 }
 
 function Stepper({ phase }) {
@@ -307,7 +309,7 @@ function Dashboard({ go, onSignOut }) {
             </div>
             <div className="btn-row">
               <button className="btn btn--primary" onClick={() => setAsk(asks[next.main[1]])}>{next.main[0]}</button>
-              {next.alt.map(([t, k]) => <button key={k} className="btn btn--secondary" onClick={() => (k.startsWith('go:') ? go(k.slice(3)) : setAsk(asks[k]))}>{t}</button>)}
+              {next.alt.map(([t, k]) => <button key={k} className={'btn btn--secondary' + (k === 'clear' ? ' adm__danger' : '')} onClick={() => (k.startsWith('go:') ? go(k.slice(3)) : setAsk(asks[k]))}>{t}</button>)}
             </div>
           </div>
         </div>

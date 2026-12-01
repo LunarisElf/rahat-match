@@ -1,8 +1,8 @@
 /* sections take their content height here, not a full screen each */
-main#main[data-view="history"] > section { min-height: 0; }
+html main#main[data-view][data-view="history"] > section { height: auto; min-height: 0; }   /* beats the full-screen rule in App.css */
 
 /* ── navy hero: title, search, lineage ── */
-.hist-hero { position: relative; overflow: hidden; background: var(--navy); color: #fff; padding: calc(var(--s-10) + 24px) 0 var(--s-9); }
+.hist-hero { position: relative; overflow: hidden; background: var(--navy); color: #fff; padding: calc(var(--s-10) + 24px) 0 var(--s-7); }
 .hist-hero > .wrap { position: relative; z-index: 1; }
 .hist-hero__label { margin: 0 0 var(--s-3); font-size: 14px; font-weight: 600; color: var(--yellow); }
 .hist-hero h1 { margin: 0; color: #fff; font: var(--display-weight) clamp(40px, 5vw + 8px, 84px)/1.08 var(--font-display); letter-spacing: var(--display-tracking); }
@@ -15,7 +15,7 @@ main#main[data-view="history"] > section { min-height: 0; }
   background: rgba(255,255,255,.07); color: #fff; font: 400 18px/1 var(--font-text);
   transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
 }
-.hist-search input::placeholder { color: rgba(255,255,255,.4); }
+.hist-search input::placeholder { color: rgba(255,255,255,.6); }
 .hist-search input:focus-visible, .hist-search input:focus { outline: none; border-color: var(--yellow); background: rgba(255,255,255,.1); }
 .hist-search input::-webkit-search-cancel-button { filter: invert(1); opacity: .6; }
 
@@ -48,24 +48,48 @@ button.lin__node:hover { background: rgba(255,255,255,.1); border-color: rgba(25
 .lin__kids li:not(:last-child)::after { height: calc(100% + 10px); }
 @keyframes lin-in { from { opacity: 0; translate: 0 8px; } }
 
-/* ── white list: the timeline ── */
+/* ── white list: one family tree per สาย ── */
 .hist-list { padding: var(--s-9) 0 var(--s-10); background: var(--bg); }
-.hist-empty { margin: 0; }
+.hist-empty { margin: 0 0 var(--s-5); }
 
-.tl { --fill: 0; --ys: clamp(32px, 2.4vw + 18px, 52px); position: relative; list-style: none; margin: 0; padding: 0 0 0 44px; display: grid; gap: var(--s-8); max-width: 820px; }
-.tl::before, .tl::after { content: ""; position: absolute; z-index: 0; left: 11px; top: calc(var(--ys) / 2); bottom: 0; width: 2px; border-radius: 2px; }
-.tl::before { background: var(--line-strong); }
-.tl::after { background: var(--navy); transform-origin: top; transform: scaleY(var(--fill)); }
+.ft-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-6); align-items: start; }
+@media (min-width: 1024px) { .ft-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ft { border: 1px solid var(--line); border-radius: var(--r-lg, 18px); padding: var(--s-5) var(--s-5) var(--s-4); background: var(--bg);
+  opacity: 0; translate: 0 14px; transition: opacity 480ms var(--ease), translate 480ms var(--ease), border-color 200ms; }
+.ft.is-in { opacity: 1; translate: 0 0; }
+.ft.is-hit { border-color: var(--yellow); box-shadow: 0 0 0 3px color-mix(in oklab, var(--yellow) 45%, transparent); }
+.ft__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-4); margin: 0 0 var(--s-4); }
+.ft__name { font: var(--display-weight) clamp(22px, 1.4vw + 14px, 30px)/1.1 var(--font-display); color: var(--navy); }
+.ft__n { font-size: 14px; color: var(--muted); }
 
-.tl__year { position: relative; z-index: 1; opacity: 0; translate: 0 16px; transition: opacity 500ms var(--ease), translate 500ms var(--ease); }
-.tl__year.is-in { opacity: 1; translate: 0 0; }
-.tl__year::before { content: ""; position: absolute; left: -42px; top: calc(var(--ys) / 2 - 10px); width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; background: var(--bg); border: 2px solid var(--navy); box-shadow: 0 0 0 5px var(--bg); z-index: 1; transition: background-color 300ms var(--ease); }
-.tl__year.is-in::before { background: var(--yellow); }
+/* top-down tree: each node centred over its children. Lines: a stem down from the parent,
+   a bar across the siblings, and a short drop into each child */
+.ft__scroll { overflow-x: auto; padding-bottom: var(--s-2); -webkit-overflow-scrolling: touch; }
+.ft__tree, .ft__tree ul { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; }
+.ft__tree { min-width: max-content; margin: 0 auto; --ln: 2px solid var(--line-strong); }
+.ft__tree ul { position: relative; padding-top: 12px; }
+.ft__tree ul::before { content: ""; position: absolute; top: 0; left: calc(50% - 1px); height: 12px; border-left: var(--ln); }
+.ft__tree li { position: relative; padding: 12px 6px 0; display: flex; flex-direction: column; align-items: center; }
+.ft__tree > li { padding-top: 0; }
+.ft__tree li::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: var(--ln); }
+.ft__tree li:first-child::before { left: calc(50% - 1px); }
+.ft__tree li:last-child::before { right: calc(50% - 1px); }
+.ft__tree li:only-child::before { display: none; }
+.ft__tree li::after { content: ""; position: absolute; top: 0; left: calc(50% - 1px); height: 12px; border-left: var(--ln); }
+.ft__tree > li::before, .ft__tree > li::after { display: none; }
 
-.tl__head { display: flex; align-items: baseline; gap: var(--s-4); margin: 0 0 var(--s-4); }
-.tl__y { font: var(--display-weight) var(--ys)/1 var(--font-display); color: var(--navy); letter-spacing: var(--display-tracking); }
-.tl__n { font-size: 15px; color: var(--muted); }
+.ft__node { display: grid; gap: 2px; min-width: 96px; max-width: 170px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--bg);
+  font: 400 15px/1.25 var(--font-text); color: var(--ink); cursor: pointer; overflow-wrap: anywhere; transition: background-color 150ms var(--ease), border-color 150ms var(--ease); }
+.ft__node:hover { border-color: var(--navy); }
+.ft__node strong { font-weight: 600; }
+.ft__node span { font-size: 12px; color: var(--muted); }
+.ft__node--root { background: var(--navy); border-color: var(--navy); color: #fff; }
+.ft__node--root span { color: rgba(255,255,255,.7); }
+.ft__node.is-me { background: var(--yellow); border-color: var(--navy); color: var(--navy); }
+.ft__node.is-me span { color: rgba(11,31,75,.7); }
 
+.ft__notes { list-style: none; margin: var(--s-4) 0 0; padding: 0; }
+.ft__notes-t { font-size: 14px; color: var(--muted); }
 .tl__pairs { list-style: none; margin: 0; padding: 0; display: grid; }
 .tl__pair { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-3); padding: 10px 0; border-top: 1px solid var(--line); transition: background-color 200ms var(--ease); }
 .tl__pair:last-child { border-bottom: 1px solid var(--line); }
@@ -99,3 +123,4 @@ button.lin__node:hover { background: rgba(255,255,255,.1); border-color: rgba(25
 .tl__notes dt { font-weight: 600; }
 .tl__notes dd { margin: 2px 0 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
 .tl__notes p { margin: 0; white-space: pre-line; }
+.hist-hero .lines { -webkit-mask-image: linear-gradient(90deg, transparent 0 45%, #000 70%); mask-image: linear-gradient(90deg, transparent 0 45%, #000 70%); }   /* keep the wave off the title and search */

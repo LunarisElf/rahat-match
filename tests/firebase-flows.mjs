@@ -21,7 +21,11 @@ const mail = key => key.includes('@') ? key : `${key}@gmail.test`
 const clickGoogle = () => page.evaluate(() => document.querySelector('.btn-google').click())
 
 async function signOutStudent() {
-  await page.evaluate(() => [...document.querySelectorAll('button')].find(b => ['ออกจากระบบ', 'ใช้บัญชีอื่น', 'เปลี่ยนบัญชี'].includes(b.textContent.trim()))?.click())
+  const out = await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'ออกจากระบบ'); b?.click(); return !!b })
+  if (!out && await page.$('.btn-switch')) {   // switch account, then close the Google picker = signed out
+    await page.evaluate(() => localStorage.removeItem('__fake_google'))
+    await page.click('.btn-switch'); await waitFor(async () => !!(await page.$('.dlg'))); await page.click('.dlg .btn--primary')
+  }
   await waitFor(async () => !page.url().endsWith('#me'))
   await sleep(300)
 }
@@ -202,9 +206,15 @@ await waitFor(async () => page.url().endsWith('#me'))
 await go('#history')
 await page.type('#h-q', 'ปอนด์'); await sleep(300)
 ok('signed-in student sees their line in history', (await page.$eval('.lin', e => e.innerText).catch(() => '')).includes(seniorName))
-await page.evaluate(() => document.querySelectorAll('.tl__more').forEach(b => b.click())); await sleep(300)
+await waitFor(async () => !!(await page.$('.tl__more')))
+await page.evaluate(() => document.querySelectorAll('.tl__more').forEach(b => b.click()))
+await waitFor(async () => !!(await page.$('.tl__notes')))
 const notesTxt = await page.$$eval('.tl__notes', n => n.map(x => x.innerText).join('\n'))
-ok('history shows the messages people left for their pair', notesTxt.includes('ยินดีต้อนรับนะ') && notesTxt.includes('ig ของน้อง'))
+// the draw is random: check ปอนด์'s own line, then every line for ฟอร์ด's message
+await page.$eval('#h-q', el => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ''); el.dispatchEvent(new Event('input', { bubbles: true })) }); await sleep(300)
+await page.evaluate(() => document.querySelectorAll('.tl__more').forEach(b => b.getAttribute('aria-expanded') === 'false' && b.click())); await sleep(300)
+const allNotes = await page.$$eval('.tl__notes', n => n.map(x => x.innerText).join('\n'))
+ok('history shows the messages people left for their pair', notesTxt.includes('ig ของน้อง') && allNotes.includes('ยินดีต้อนรับนะ'))
 await go('#me')
 await signOutStudent()
 
@@ -213,6 +223,14 @@ const dump2 = await page.evaluate(() => window.__fakeDb.dump())
 ok('no email is stored in Firestore', !JSON.stringify(dump2).includes('@gmail.test'))
 await signIn('', 'stranger')
 ok('an unregistered Google account is sent to register', page.url().endsWith('#register') || (await text()).includes('ยังไม่ได้ลงทะเบียน'))
+// switching account asks first, and cancel keeps you signed in
+await page.click('.btn-switch'); await waitFor(async () => !!(await page.$('.dlg')))
+ok('switch account asks first and names the account', (await page.$eval('.dlg', d => d.innerText)).includes('stranger@gmail.test'))
+await page.click('.dlg [data-cancel]'); await sleep(300)
+ok('cancel keeps the same account', !(await page.$('.dlg')) && (await text()).includes('stranger@gmail.test'))
+await pick(mail('stranger2'))
+await page.click('.btn-switch'); await waitFor(async () => !!(await page.$('.dlg'))); await page.click('.dlg .btn--primary')
+ok('confirm switches to the newly picked account', await waitFor(async () => (await text()).includes('stranger2@gmail.test')))
 ok('stranger: cannot read matches', (await tryList('matches')) === 'denied')
 ok('stranger: cannot read a junior\'s reveal', (await tryGet(`reveals/${pond}`)) === 'denied')
 await go('')

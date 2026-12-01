@@ -1,12 +1,12 @@
 /* cartoon censor block: dark slab, thick ink outline, hard offset shadow, grey hatch */
 .mask {
-  display: inline-block; vertical-align: middle; width: var(--w, 6ch); height: 1.05em; min-width: 2.6em;
+  display: inline-block; vertical-align: middle; width: 72px; height: 1.05em;
   background: repeating-linear-gradient(-45deg, #2b2f38 0 6px, #3b404b 6px 12px);
   border: 2px solid #0d0f14; border-radius: 6px; box-shadow: 2px 2px 0 #0d0f14;
   transform: rotate(-0.6deg);
 }
 .mask:nth-of-type(2n) { transform: rotate(0.5deg); }
-.mask--block { display: block; height: 2.6em; max-width: 100%; }
+.mask--block { display: block; width: min(100%, 320px); height: 2.6em; }
 .ground-inverse .mask { border-color: #000; box-shadow: 2px 2px 0 rgba(0, 0, 0, .7); }
 
 .peek {
