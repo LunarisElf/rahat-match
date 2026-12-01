@@ -309,7 +309,7 @@ function Dashboard({ go, onSignOut }) {
             </div>
             <div className="btn-row">
               <button className="btn btn--primary" onClick={() => setAsk(asks[next.main[1]])}>{next.main[0]}</button>
-              {next.alt.map(([t, k]) => <button key={k} className="btn btn--secondary" onClick={() => (k.startsWith('go:') ? go(k.slice(3)) : setAsk(asks[k]))}>{t}</button>)}
+              {next.alt.map(([t, k]) => <button key={k} className={'btn btn--secondary' + (k === 'clear' ? ' adm__danger' : '')} onClick={() => (k.startsWith('go:') ? go(k.slice(3)) : setAsk(asks[k]))}>{t}</button>)}
             </div>
           </div>
         </div>

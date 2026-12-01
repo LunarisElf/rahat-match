@@ -50,7 +50,7 @@ export function Rotator({ items, every = 2400 }) {
   return (
     <span className="rotator" aria-live="off">
       {items.map((t, k) => <span key={t} className={'rotator__item' + (k === i ? ' is-on' : '')} aria-hidden={k !== i}>{t}</span>)}
-      <span className="rotator__sizer" aria-hidden="true">{items.reduce((a, b) => (b.length > a.length ? b : a))}</span>
+      <span className="rotator__sizer" aria-hidden="true">{items[i]}</span>
     </span>
   );
 }

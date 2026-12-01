@@ -16,11 +16,10 @@ export function HideProvider({ children }) {
 
 export const useHide = () => useContext(Ctx);
 
-// the block keeps no real text in the page, only a width that roughly matches it
+// the block keeps no real text in the page, and one fixed width so not even the length of a name shows
 export function Mask({ show, text = '', block }) {
   if (show) return <>{text}</>;
-  const w = Math.max(3, Math.min(block ? 28 : 12, [...String(text)].length || 4));
-  return <span className={'mask' + (block ? ' mask--block' : '')} style={{ '--w': `${w}ch` }} role="img" aria-label="ซ่อนอยู่" />;
+  return <span className={'mask' + (block ? ' mask--block' : '')} role="img" aria-label="ซ่อนอยู่" />;
 }
 
 // row-level eye: flips one person (and the match shown with them)

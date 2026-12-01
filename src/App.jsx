@@ -67,6 +67,26 @@ function SwitchAccount({ email, go }) {
   );
 }
 
+function Footer() {
+  useDb();
+  const s = api.getStatus();
+  return (
+      <footer className="app-foot">
+      <div className="wrap app-foot__row">
+        <span className="nav__logo"><Mark />คู่รหัส</span>
+        <span className="t-small muted">Sci-Math WK · {s.year}</span>
+        <a className="link t-small" href="#admin">แอดมิน</a>
+      </div>
+      {api.IS_DEMO && <div className="wrap app-foot__demo t-small muted">
+        <span>ตัวอย่างหลังสุ่ม (ต้นแบบ):</span>
+        {[['demo-senior', 'หน้าพี่'], ['demo-junior', 'หน้าน้อง'], ['demo-alone', 'พี่ที่ไม่มีน้อง'], ['demo-admin', 'แอดมิน']].map(([h, t]) => (
+          <button key={h} type="button" className="text-btn" onClick={() => { location.hash = h; location.reload(); }}>{t}</button>
+        ))}
+      </div>}
+    </footer>
+  );
+}
+
 /* ── nav ── */
 
 function Nav({ view, go, me }) {
@@ -82,7 +102,8 @@ function Nav({ view, go, me }) {
           <div className="nav__item"><a className="nav__link" href="#admin">แอดมิน</a></div>
         </nav>
         <div className="nav__actions">
-          {me && view === 'me'
+          {view === 'register' || view === 'admin' ? null
+            : me && view === 'me'
             ? <button className="btn btn--secondary" onClick={() => { api.signOut(); go('home'); }}>ออกจากระบบ</button>
             : me
             ? <button className="btn btn--primary" onClick={() => go('me')}>ดูหน้าของฉัน</button>
@@ -155,7 +176,6 @@ function Home({ go, me }) {
             <p className="hero-status"><strong>{phase}</strong><span>{fact}</span></p>
             <h1>
               <SplitText text="จับคู่พี่รหัสกับน้องรหัส" className="t-line t-solid" />
-              <span className="t-line t-ghost" aria-hidden="true"><SplitText text="จับคู่พี่รหัสกับน้องรหัส" delay={200} /></span>
               {' '}<WaveText key={s.year} text={`Sci-Math WK ${s.year}`} className="hero-year nowrap" delay={360} />
             </h1>
             <p className="t-lead measure hero-lead">น้องได้<Rotator items={['ข้อความ', 'คำใบ้', 'เพลง']} />จากพี่ ส่วนชื่อพี่เก็บไว้จนถึงวันเฉลย</p>
@@ -209,19 +229,6 @@ function Home({ go, me }) {
         </div>
       </section>
 
-      <footer className="app-foot">
-        <div className="wrap app-foot__row">
-          <span className="nav__logo"><Mark />คู่รหัส</span>
-          <span className="t-small muted">Sci-Math WK · {s.year}</span>
-          <a className="link t-small" href="#admin">แอดมิน</a>
-        </div>
-        {api.IS_DEMO && <div className="wrap app-foot__demo t-small muted">
-          <span>ตัวอย่างหลังสุ่ม (ต้นแบบ):</span>
-          {[['demo-senior', 'หน้าพี่'], ['demo-junior', 'หน้าน้อง'], ['demo-alone', 'พี่ที่ไม่มีน้อง'], ['demo-admin', 'แอดมิน']].map(([h, t]) => (
-            <button key={h} type="button" className="text-btn" onClick={() => { location.hash = h; location.reload(); }}>{t}</button>
-          ))}
-        </div>}
-      </footer>
     </>
   );
 }
@@ -378,7 +385,7 @@ function Me({ me, go }) {
   const [drafts, setDrafts] = useState({});
   const [busy, setBusy] = useState(false);
   const out = () => { api.signOut(); go('home'); };
-  const signOutRow = <div className="btn-row"><button className="btn btn--secondary" onClick={out}>ออกจากระบบ</button></div>;
+  const signOutRow = <div className="btn-row me-out"><button className="btn btn--secondary" onClick={out}>ออกจากระบบ</button></div>;
   const [msg, setMsg] = useState(me.message || '');
   const [note, setNote] = useState('');
   const st = api.getStatus();
@@ -591,6 +598,7 @@ export default function App() {
         {view === 'admin' && <Admin go={go} />}
         {view === 'history' && <History go={go} me={me} />}
       </main>
+      <Footer />
     </>
   );
 }

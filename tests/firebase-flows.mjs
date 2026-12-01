@@ -210,7 +210,11 @@ await waitFor(async () => !!(await page.$('.tl__more')))
 await page.evaluate(() => document.querySelectorAll('.tl__more').forEach(b => b.click()))
 await waitFor(async () => !!(await page.$('.tl__notes')))
 const notesTxt = await page.$$eval('.tl__notes', n => n.map(x => x.innerText).join('\n'))
-ok('history shows the messages people left for their pair', notesTxt.includes('ยินดีต้อนรับนะ') && notesTxt.includes('ig ของน้อง'))
+// the draw is random: check ปอนด์'s own line, then every line for ฟอร์ด's message
+await page.$eval('#h-q', el => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ''); el.dispatchEvent(new Event('input', { bubbles: true })) }); await sleep(300)
+await page.evaluate(() => document.querySelectorAll('.tl__more').forEach(b => b.getAttribute('aria-expanded') === 'false' && b.click())); await sleep(300)
+const allNotes = await page.$$eval('.tl__notes', n => n.map(x => x.innerText).join('\n'))
+ok('history shows the messages people left for their pair', notesTxt.includes('ig ของน้อง') && allNotes.includes('ยินดีต้อนรับนะ'))
 await go('#me')
 await signOutStudent()
 

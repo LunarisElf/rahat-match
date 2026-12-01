@@ -47,7 +47,7 @@ await page.click('.hint-add button'); await page.click('.hint-add button').catch
 ok('double tap adds hint once', (await text()).split('คำใบ้มีน').length - 1 === 1);
 
 // H6: sign-out on matched screen, mobile toggle
-ok('matched senior has sign-out', (await text()).includes('ออกจากระบบ'));
+ok('matched senior has sign-out', await page.evaluate(() => document.body.innerText.includes('ออกจากระบบ')));
 await page.setViewport({ width: 390, height: 844 }); await sleep(200);
 ok('menu toggle visible on phone', await page.$eval('.nav__toggle', b => getComputedStyle(b).display !== 'none'));
 // the kit's nav script loads after React paints; retry the tap until it is wired
