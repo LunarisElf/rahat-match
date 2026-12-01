@@ -53,6 +53,7 @@ let myJuniors = [], matchLoaded = false               // senior: junior uids
 const jUsers = {}, jReveals = {}                      // senior: per junior
 let seniorList = []
 let history = []
+let aAdmins = []
 let aUsers = [], aMatches = [], aReveals = []         // admin
 let subs = [], jSubs = {}
 
@@ -60,6 +61,7 @@ const reset = () => {
   subs.forEach(u => u()); subs = []
   Object.values(jSubs).forEach(u => u()); jSubs = {}
   admin = false; meDoc = undefined; meLoaded = false; juniorWatch = false; seniorWatch = false
+  aAdmins = []
   myReveal = null; revealLoaded = false; myJuniors = []; matchLoaded = false
   for (const k in jUsers) delete jUsers[k]
   for (const k in jReveals) delete jReveals[k]
@@ -80,6 +82,7 @@ function watchJuniors(ids) {
 function watchAdmin() {
   subs.push(onSnapshot(collection(db, 'users'), q => { aUsers = q.docs.map(d => ({ id: d.id, ...d.data() })); emit() }, e => console.warn('admin users', e.code)))
   subs.push(onSnapshot(collection(db, 'matches'), q => { aMatches = q.docs.map(d => ({ id: d.id, ...d.data() })); emit() }, e => console.warn('admin matches', e.code)))
+  subs.push(onSnapshot(collection(db, 'admins'), q => { aAdmins = q.docs.map(d => ({ id: d.id, ...d.data() })); emit() }, e => console.warn('admin admins', e.code)))
   subs.push(onSnapshot(collection(db, 'reveals'), q => { aReveals = q.docs.map(d => ({ id: d.id, ...d.data() })); emit() }, e => console.warn('admin reveals', e.code)))
 }
 
@@ -462,7 +465,15 @@ export async function adminArchive() {
   if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
   if (!state.revealed) fail('บันทึกได้หลังวันเฉลยเท่านั้น')
   const byId = Object.fromEntries(aUsers.map(u => [u.id, u.name]))
-  const pairs = aMatches.filter(m => byId[m.id]).map(m => ({ senior: byId[m.id], juniors: (m.juniors || []).map(j => byId[j]).filter(Boolean) }))
+  const full = Object.fromEntries(aUsers.map(u => [u.id, u]))
+  // each person's message and song go with the pair, so the history page can show them
+  const note = id => { const u = full[id]; const m = (u?.message || '').trim(), s = u?.song?.url ? { url: u.song.url, title: u.song.title || '' } : null; return m || s ? { message: m, song: s } : null }
+  const pairs = aMatches.filter(m => byId[m.id]).map(m => {
+    const js = (m.juniors || []).filter(j => byId[j])
+    const notes = {}
+    for (const id of [m.id, ...js]) { const n = note(id); if (n) notes[byId[id]] = n }
+    return { senior: byId[m.id], juniors: js.map(j => byId[j]), ...(Object.keys(notes).length ? { notes } : {}) }
+  })
   const year = state.year || 2569
   await commitOps([
     ['set', doc(db, 'history', String(year)), { year, savedAt: serverTimestamp(), pairs }],
@@ -503,3 +514,24 @@ export const seenHints = key => pref('seen-' + key, 0)
 export const markHintsSeen = (key, n) => setPref('seen-' + key, n)
 export const envelopeOpened = key => pref('env-' + key, false)
 export const openEnvelope = key => setPref('env-' + key, true)
+
+/* ── admins: any admin can add or remove another admin (full trust); you cannot remove yourself ── */
+const mailOk = e => e.length <= 100 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)
+export const adminSelfEmail = () => (user?.email || '').toLowerCase()
+export const adminAdmins = () => aAdmins.map(a => a.id).sort()
+
+export async function adminAddAdmin(email) {
+  if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
+  const e = String(email || '').trim().toLowerCase()
+  if (!mailOk(e)) fail('อีเมลไม่ถูกต้อง')
+  if (aAdmins.some(a => a.id === e)) fail(`${e} เป็นแอดมินอยู่แล้ว`)
+  await setDoc(doc(db, 'admins', e), { addedBy: adminSelfEmail(), addedAt: serverTimestamp() })
+  return e
+}
+
+export async function adminRemoveAdmin(email) {
+  if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
+  const e = String(email || '').trim().toLowerCase()
+  if (e === adminSelfEmail()) fail('ลบตัวเองไม่ได้ ให้แอดมินคนอื่นลบให้')
+  await commitOps([['delete', doc(db, 'admins', e)]])
+}

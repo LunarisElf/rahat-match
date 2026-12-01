@@ -92,6 +92,31 @@ function useTimeline() {
   return ref
 }
 
+// the messages and songs people left for their pair that year
+function Notes({ pair }) {
+  const [open, setOpen] = useState(false)
+  const rows = Object.entries(pair.notes || {})
+  if (!rows.length) return null
+  return (
+    <>
+      <button type="button" className="tl__more link" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'ซ่อนข้อความ' : 'ข้อความและเพลง'}</button>
+      {open && (
+        <dl className="tl__notes">
+          {rows.map(([name, n]) => (
+            <div key={name}>
+              <dt>{name}{name === pair.senior ? ' (พี่)' : ''}</dt>
+              <dd>
+                {n.message && <p>{n.message}</p>}
+                {n.song?.url && <a className="link" href={n.song.url} target="_blank" rel="noopener noreferrer">{n.song.title || 'เพลงที่ฝากไว้'}</a>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </>
+  )
+}
+
 export default function History({ go, me }) {
   const [, force] = useState(0)
   useEffect(() => api.subscribe(() => force(n => n + 1)), [])
@@ -148,6 +173,7 @@ export default function History({ go, me }) {
                           <span className="tl__jr">
                             {p.juniors.map(j => <button key={j} type="button" className={'tl__name' + (hit(j) ? ' is-me' : '')} onClick={() => pick(j)}>{j}</button>)}
                           </span>
+                          <Notes pair={p} />
                         </li>
                       ))}
                     </ul>

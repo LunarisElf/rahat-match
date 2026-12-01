@@ -33,7 +33,7 @@ It replaces the old repo `LunarisElf/rahat-match`. The old version kept everythi
   - `reveals/{juniorUid}`: what the junior sees; no senior name until reveal day
   - `history/{year}`: any signed-in user
   - `admins/{gmail}`
-- **Admins:** Gmail addresses with an `admins/{lowercase-email}` doc, made by hand in the Console. Rules require `email_verified`. Each person can only check their own email.
+- **Admins:** Gmail addresses with an `admins/{lowercase-email}` doc, the first one made by hand in the Console. After that any admin adds or removes others from the admin page (card "แอดมิน"); nobody can remove themselves, so the list can't empty out. Rules require `email_verified`. Non-admins can only check their own email. Re-publish `firestore.rules` after pulling this change.
 - **Optional school-only mode:** set `VITE_SCHOOL_DOMAIN` and edit `schoolAccount()` in `firestore.rules`.
 - **App Check:** enforce it in the Console. `request.app` does not exist in Firestore rules.
 - **Trap (`src/trap.js`):** decoy globals and localStorage keys rickroll anyone poking from the devtools console. Button clicks don't trigger it (it checks the call stack). Disabled in dev.
@@ -90,3 +90,6 @@ npx vite preview --mode fbtest --outDir dist-fbtest --port 4174
 - Lineage links people by nickname, so the same nickname in two different years joins their lines. Storing uids in `history` would fix it.
 - Deleting a student doesn't delete their Google Auth account (Spark plan). They can re-register with the same account, so it doesn't block anything.
 - The demo artifact (claude.ai, slug `3e454c13-c385-449c-b299-42d9014e055d`) runs the **demo** build only.
+
+## History keeps messages and songs
+Archiving a year now saves each person's message and song into `history/{year}.pairs[].notes` (keyed by nickname). The history page shows them under "ข้อความและเพลง". Years imported from the old site are names only. Anyone signed in can read history, so these messages are visible to every registered person.

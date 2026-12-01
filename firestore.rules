@@ -10,7 +10,7 @@ rules_version = '2';
 //   1. ไม่มีเอกสารไหนที่น้องอ่านได้ แล้วมีชื่อหรือ uid ของพี่ (จนกว่าแอดมินเฉลย)
 //   2. ว่าใครคู่ใคร (matches) อ่านได้แค่ตัวพี่เจ้าของ กับแอดมิน
 //   3. ทุกการเขียนจากเบราว์เซอร์ถูกตรวจว่าแก้ได้แค่ช่องที่อนุญาต
-//   4. แอดมิน = Gmail ที่มีเอกสาร admins/{อีเมล} (สร้างเองใน Firebase Console เท่านั้น)
+//   4. แอดมิน = Gmail ที่มีเอกสาร admins/{อีเมล} (คนแรกสร้างใน Firebase Console แล้วแอดมินเพิ่มคนต่อไปได้จากหน้าแอดมิน)
 //
 // โครงข้อมูล
 //   state/main          { locked, matched, matchedAt, revealed, counts:{seniors, juniors} }
@@ -21,7 +21,7 @@ rules_version = '2';
 //   reveals/{juniorUid} { seniorMessage, seniorSong, hints, guesses, seniorName? }
 //                        seniorName มีเฉพาะหลังแอดมินกดเฉลย
 //   history/{year}      { year, savedAt, pairs:[{senior, juniors:[...]}] } — บันทึกหลังเฉลยเท่านั้น
-//   admins/{gmail}      {}                      — Document ID = อีเมลแอดมินตัวพิมพ์เล็ก สร้างเองใน Console
+//   admins/{gmail}      {}                      — Document ID = อีเมลแอดมินตัวพิมพ์เล็ก คนแรกสร้างใน Console คนต่อไปเพิ่มจากหน้าแอดมิน
 // ════════════════════════════════════════════════════════════════════════
 
 service cloud.firestore {
@@ -160,10 +160,17 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // ── แอดมิน: เช็คได้แค่อีเมลของตัวเอง (ไม่มีใครดูรายชื่อแอดมินได้) สร้างเองใน Console เท่านั้น ──
+    // ── แอดมิน: คนทั่วไปเช็คได้แค่อีเมลของตัวเอง ดูรายชื่อ/เพิ่ม/ลบได้เฉพาะแอดมิน (คนแรกสร้างใน Console) ──
+    // เอกสารเก็บแค่ใครเพิ่ม/เมื่อไหร่ ลบตัวเองไม่ได้ (กันแอดมินหมด) ไม่มีการแก้ไข
     match /admins/{email} {
-      allow get: if signedIn() && myEmail() == email;
-      allow list, write: if false;
+      allow get: if signedIn() && (myEmail() == email || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && email == email.lower() && email.size() <= 100
+        && email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+        && request.resource.data.keys().hasOnly(['addedBy', 'addedAt']);
+      allow delete: if isAdmin() && email != myEmail();
+      allow update: if false;
     }
 
     // อย่างอื่นปิดหมด (รวมเอกสารเก่า rahut-match/data)

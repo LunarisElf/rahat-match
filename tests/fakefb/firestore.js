@@ -5,8 +5,7 @@
 import { currentUid, currentEmail } from './auth.js'
 
 const K = '__fakefb_db'
-let S = (() => { try { return JSON.parse(localStorage.getItem(K)) || {} } catch { return {} } })()
-if (!S['admins/admin@test.example']) S['admins/admin@test.example'] = {}
+let S = (() => { try { return JSON.parse(localStorage.getItem(K)) || { 'admins/admin@test.example': {} } } catch { return { 'admins/admin@test.example': {} } } })()   // first admin, like the Console step
 const persist = () => localStorage.setItem(K, JSON.stringify(S))
 persist()
 
@@ -26,7 +25,7 @@ const onlyChanged = (b, a, keys) => changedKeys(b, a).every(k => keys.includes(k
 function canRead(path, op) {
   const uid = currentUid()
   const [col, id] = path.split('/')
-  if (op === 'list') return col === 'history' ? !!uid : ['users', 'matches', 'reveals'].includes(col) && isAdmin(uid)
+  if (op === 'list') return col === 'history' ? !!uid : ['users', 'matches', 'reveals', 'admins'].includes(col) && isAdmin(uid)
   switch (col) {
     case 'state': return id === 'main'
     case 'users': return (!!uid && (uid === id || isSeniorOf(uid, id))) || isAdmin(uid)
@@ -34,7 +33,7 @@ function canRead(path, op) {
     case 'directory': return id === 'seniors' && !!uid
     case 'matches': return (!!uid && uid === id) || isAdmin(uid)
     case 'reveals': return (!!uid && (uid === id || isSeniorOf(uid, id))) || isAdmin(uid)
-    case 'admins': return !!uid && currentEmail() === id
+    case 'admins': return (!!uid && currentEmail() === id) || isAdmin(uid)
     case 'history': return !!uid
     default: return false
   }
@@ -84,6 +83,10 @@ function canWrite({ path, before, after }, POST) {
       return admin
     case 'history':
       return admin
+    case 'admins':
+      if (op === 'create') return admin && id === id.toLowerCase() && id.length <= 100 && /^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(id) && Object.keys(after).every(k => ['addedBy', 'addedAt'].includes(k))
+      if (op === 'delete') return admin && id !== currentEmail()
+      return false
     case 'reveals':
       if (op !== 'update') return admin
       if (admin) return true

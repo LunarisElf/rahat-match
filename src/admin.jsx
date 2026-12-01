@@ -166,6 +166,34 @@ function People({ people, matched, onDelete }) {
   );
 }
 
+// who can sign in as admin: add a Gmail, remove someone else (you can't remove yourself)
+function Admins({ ask, onAdd, onRemove }) {
+  const [mail, setMail] = useState('');
+  const list = api.adminAdmins(), self = api.adminSelfEmail();
+  const e = mail.trim().toLowerCase();
+  const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+  return (
+    <div className="adm__admins">
+      <h3 className="t-h4">แอดมิน</h3>
+      <ul className="adm__admin-list">
+        {list.map(m => (
+          <li key={m}>
+            <span>{m}</span>
+            {m === self
+              ? <span className="muted t-small">คุณ</span>
+              : <button type="button" className="link" onClick={() => ask({ q: `ลบ ${m} ออกจากแอดมิน?`, d: 'คนนี้จะเข้าหน้าแอดมินไม่ได้อีก', ok: 'ลบ', danger: true, go: () => onRemove(m) })}>ลบ</button>}
+          </li>
+        ))}
+      </ul>
+      <form className="adm__admin-add" onSubmit={ev => { ev.preventDefault(); if (!valid) return; ask({ q: `เพิ่ม ${e} เป็นแอดมิน?`, d: 'แอดมินทำได้ทุกอย่าง รวมถึงจับคู่ ดูชื่อพี่น้อง และเพิ่มหรือลบแอดมินคนอื่น เพิ่มเฉพาะคนที่ไว้ใจ', ok: 'เพิ่ม', go: () => onAdd(e, () => setMail('')) }); }}>
+        <div className="field"><label htmlFor="adm-mail">เพิ่มแอดมินด้วยอีเมล Google</label>
+          <input id="adm-mail" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="name@gmail.com" value={mail} onChange={ev => setMail(ev.target.value)} /></div>
+        <button type="submit" className="btn btn--primary" disabled={!valid}>เพิ่มแอดมิน</button>
+      </form>
+    </div>
+  );
+}
+
 // bring a finished year from the old site into history: paste what export-old.html produced
 function ImportOld({ year, onDone, ask }) {
   const [open, setOpen] = useState(false);
@@ -286,6 +314,8 @@ export default function AdminDashboard({ go, onSignOut }) {
           <div role="tabpanel" className="adm__panel">
             {view === 'pairs' ? <Pairs pairs={pairs} revealed={s.revealed} /> : <People people={people} matched={s.matched} onDelete={askDelete} />}
           </div>
+
+          <Admins ask={setAsk} onAdd={(m, after) => run(async () => { const r = await api.adminAddAdmin(m); after(); return r; }, r => `เพิ่ม ${r} เป็นแอดมินแล้ว`)} onRemove={m => run(() => api.adminRemoveAdmin(m), `ลบ ${m} แล้ว`)} />
 
           <ImportOld year={s.year} ask={setAsk} onDone={(y, p, after) => run(async () => { const r = await api.adminImportHistory(y, p); after(); return r; }, r => `นำเข้าปี ${y} แล้ว` + (r.bumped ? ` · เปิดรับปี ${r.bumped}` : ''))} />
 

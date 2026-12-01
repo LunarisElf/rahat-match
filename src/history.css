@@ -93,3 +93,9 @@ button.lin__node:hover { background: rgba(255,255,255,.1); border-color: rgba(25
   .tl__year { opacity: 1; translate: none; transition: none; }
   .lin__up li, .lin__kids li { animation: none; }
 }
+
+.tl__more { margin-left: auto; font-size: var(--t-small, 14px); }
+.tl__notes { flex-basis: 100%; margin: 4px 0 0; padding: var(--s-3) var(--s-4); display: grid; gap: var(--s-3); background: var(--surface); border-radius: var(--r-2, 10px); }
+.tl__notes dt { font-weight: 600; }
+.tl__notes dd { margin: 2px 0 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.tl__notes p { margin: 0; white-space: pre-line; }
