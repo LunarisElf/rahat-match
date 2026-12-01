@@ -156,6 +156,21 @@ await page.click('.btn-google'); await sleep(900);
 await page.evaluate(() => document.querySelector('.adm__next .btn--primary').click()); await sleep(250);   // เริ่มปี 2570
 await page.click('.dlg .btn--primary'); await sleep(800);
 ok('new year starts empty at 2570', (await page.$eval('.adm__title', e => e.getAttribute('aria-label'))).includes('2570') && (await page.$eval('.stepper .is-now', e => e.innerText)).includes('เปิดรับ'));
+// import a finished year from the old site: raw old document → history; nothing registered yet, so the open year moves on
+await page.goto(B + '#admin'); await page.reload(); await sleep(700);
+await page.click('.btn-google').catch(() => {}); await sleep(600);
+await page.evaluate(() => [...document.querySelectorAll('.adm__import .link')].find(b => b.textContent.includes('นำเข้า')).click()); await sleep(200);
+const oldDoc = { users: [{ id: 's1', name: 'พี่เก่า', role: 'senior', pinHash: 'zzz' }, { id: 'j1', name: 'น้องเก่า', role: 'junior' }], matches: { s1: 'j1', j1: 's1' } };
+await page.$eval('#imp-text', (el, v) => { const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); }, JSON.stringify(oldDoc));
+await page.$eval('#imp-year', el => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, '2570'); el.dispatchEvent(new Event('input', { bubbles: true })); });
+await sleep(200);
+ok('import previews what it found', (await text()).includes('พบ 1 สาย · 2 คน'));
+await page.evaluate(() => [...document.querySelectorAll('.adm__import .btn--primary')][0].click()); await sleep(250);
+await page.click('.dlg .btn--primary'); await sleep(800);
+ok('import moves the open year on', (await page.$eval('.adm__title', e => e.getAttribute('aria-label'))).includes('2571'));
+ok('imported data has no PIN hash', !JSON.stringify(JSON.parse(decv(await page.evaluate(() => localStorage.getItem('rm2-s')))).history[2570]).includes('zzz'));
+await page.goto(B + '#history'); await page.reload(); await sleep(600);
+ok('imported year shows in history', (await text()).includes('พี่เก่า') && (await text()).includes('น้องเก่า'));
 await page.goto(B + '#history'); await page.reload(); await sleep(600);
 ok('history survives the new year', (await text()).includes('2569'));
 

@@ -39,6 +39,8 @@ It replaces the old repo `LunarisElf/rahat-match`. The old version kept everythi
 - **Trap (`src/trap.js`):** decoy globals and localStorage keys rickroll anyone poking from the devtools console. Button clicks don't trigger it (it checks the call stack). Disabled in dev.
 
 ## To go live (owner's steps, in order)
+**Old data:** the old event is finished; only the pairs (names) move over, into history. The old doc is closed the moment the new rules go live, so export first: see SETUP.md step 6.5 (`/export-old.html` → copy → admin → นำเข้าประวัติจากเว็บเก่า). Don't add the `FIREBASE_SERVICE_ACCOUNT` secret until the export is done, or `rules.yml` deploys the new rules on merge.
+
 1. Push this code to `LunarisElf/rahat-match` on main, or on a branch with a PR. The assistant's repo access was denied, so the push needs the owner to approve access or do it manually.
 2. Firebase Console → Authentication → Sign-in method: turn **Google** on and Email/Password off. Under Authorized domains, add `lunariself.github.io`.
 3. Copy the six `VITE_FB_*` values (Project settings → Web app) into the repo's Actions **Variables**. Optional extras: `VITE_RECAPTCHA_SITE_KEY`, `VITE_SCHOOL_DOMAIN`.
@@ -56,7 +58,8 @@ Start the two preview servers first:
 npx vite preview --port 4173
 npx vite preview --mode fbtest --outDir dist-fbtest --port 4174
 ```
-- `node tests/flows.mjs` → demo-mode UI. 45 checks, all passing.
+- `node tests/flows.mjs` → demo-mode UI. 49 checks, all passing.
+- `node --test tests/oldimport.test.mjs` → the old-data converter (uses the old document's real shape).
 - `node tests/firebase-flows.mjs` → full year in Firebase mode against the rules mirror. All passing.
 - `npm run test:rules` → the real rules on the emulator. **Never run here**: the emulator download was blocked. Needs Java, so run it on a PC before going live.
 - If you change `firestore.rules`, change `tests/fakefb/firestore.js` to match.
@@ -66,6 +69,7 @@ npx vite preview --mode fbtest --outDir dist-fbtest --port 4174
 |---|---|
 | `src/App.jsx` | Home, Google sign-in, Register, Me (envelope, hints, guesses), Admin login, routing (hash) |
 | `src/admin.jsx` | Dashboard: stepper, next-action card (lock → match → reveal → archive → new year), pairs and people tabs |
+| `src/oldImport.js` + `public/export-old.html` | Old-site migration: converts the old document to names-only pairs; the page reads the old doc (before the new rules) |
 | `src/history.jsx` | Navy hero with search and lineage chain; timeline of years |
 | `src/motion.jsx` | Split text, marquee, sticky steps, word highlight, ripple and press-spring click motion, tilt |
 | `src/lines.jsx` | Moving white line art (hero, band, admin) |

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ส่งออกคู่รหัสจากเว็บเก่า</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 24px 20px 60px; color: #0b1f4b; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  p { margin: 0 0 14px; }
+  button { font: inherit; font-weight: 600; padding: 12px 20px; border: 0; border-radius: 999px; background: #0b1f4b; color: #fff; }
+  button.secondary { background: #f9dd8f; color: #0b1f4b; }
+  textarea { width: 100%; min-height: 220px; font: 13px/1.45 ui-monospace, monospace; padding: 12px; border: 1px solid #c8cfe0; border-radius: 12px; box-sizing: border-box; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+  .err { color: #b42318; } .ok { color: #067647; }
+</style>
+</head>
+<body>
+<h1>ส่งออกคู่รหัสจากเว็บเก่า</h1>
+<p>อ่านข้อมูลเก่าจาก Firebase แล้วแปลงเป็น <strong>ชื่อพี่ → ชื่อน้อง</strong> เท่านั้น ไม่มี PIN ไม่มีข้อความ ใช้ได้ก่อนเผยแพร่ rules ใหม่เท่านั้น หลังจากนั้นเอกสารเก่าถูกปิดและหน้านี้จะอ่านไม่ได้</p>
+<div class="row"><button id="go">ดึงข้อมูลเก่า</button><button id="copy" class="secondary" hidden>คัดลอก</button></div>
+<p id="msg" role="status"></p>
+<textarea id="out" readonly hidden></textarea>
+<p id="hint" hidden>คัดลอกแล้ว ไปที่แผงแอดมินของเว็บใหม่ กด "นำเข้าประวัติจากเว็บเก่า" แล้ววาง</p>
+
+<script type="module">
+// the old site's public web config (it was always in the old page's source)
+const CFG = { apiKey: "AIzaSyDOshXGLHOcdoiuQo0gOQV4XCSADAUloF4", authDomain: "rahut-match.firebaseapp.com", projectId: "rahut-match", appId: "1:700033003323:web:50a1814fb0d2b152cd111e" };
+const $ = id => document.getElementById(id);
+const msg = (t, cls = '') => { $('msg').className = cls; $('msg').textContent = t; };
+
+$('go').onclick = async () => {
+  msg('กำลังดึงข้อมูล…');
+  try {
+    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
+    const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+    const snap = await getDoc(doc(getFirestore(initializeApp(CFG, 'export')), 'rahut-match', 'data'));
+    if (!snap.exists()) throw new Error('ไม่พบเอกสารเก่า (rahut-match/data)');
+    const d = snap.data();
+    const byId = Object.fromEntries((d.users || []).map(u => [u.id, u]));
+    const pairs = [];
+    for (const u of d.users || []) {
+      if (u.role !== 'senior') continue;
+      const v = (d.matches || {})[u.id];
+      const ids = v == null ? [] : Array.isArray(v) ? v : [v];
+      const juniors = ids.map(id => byId[id]?.name).filter(Boolean);
+      if (juniors.length) pairs.push({ senior: u.name, juniors });
+    }
+    if (!pairs.length) throw new Error('ในเอกสารเก่าไม่มีคู่ที่จับแล้ว');
+    $('out').value = JSON.stringify({ pairs }, null, 1);
+    $('out').hidden = false; $('copy').hidden = false;
+    msg(`พบ ${pairs.length} สาย จาก ${(d.users || []).length} คน`, 'ok');
+  } catch (e) {
+    msg(/permission|insufficient/i.test(e.message) ? 'อ่านไม่ได้ rules ใหม่ปิดเอกสารเก่าไปแล้ว' : 'ผิดพลาด: ' + e.message, 'err');
+  }
+};
+$('copy').onclick = async () => {
+  $('out').select();
+  try { await navigator.clipboard.writeText($('out').value); } catch { document.execCommand('copy'); }
+  $('hint').hidden = false;
+};
+</script>
+</body>
+</html>

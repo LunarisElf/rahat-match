@@ -76,6 +76,17 @@ ok('an unlisted Gmail cannot open the dashboard', await waitFor(async () => (awa
 /* ── 1. admin opens the event (creates state + directory) ── */
 ok('admin signs in', await adminIn())
 ok('event starts open', (await phase()).includes('เปิดรับลงทะเบียน'))
+// bring in a finished year from the old site (names only); registered people exist later, the open year stays 2569
+await page.evaluate(() => [...document.querySelectorAll('.adm__import .link')].find(b => b.textContent.includes('นำเข้า')).click()); await sleep(200)
+const oldDoc = { users: [{ id: 's1', name: 'พี่เก่า', role: 'senior', pinHash: 'zzz' }, { id: 'j1', name: 'น้องเก่า', role: 'junior' }], matches: { s1: 'j1', j1: 's1' } }
+await page.$eval('#imp-text', (el, v) => { const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })) }, JSON.stringify(oldDoc))
+await page.$eval('#imp-year', el => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, '2566'); el.dispatchEvent(new Event('input', { bubbles: true })) })
+await sleep(200)
+await page.evaluate(() => document.querySelector('.adm__import .btn--primary').click()); await sleep(250)
+await page.click('.dlg .btn--primary'); await sleep(900)
+const dumpImp = await page.evaluate(() => window.__fakeDb.dump())
+ok('old data lands in history/2566 as names only', JSON.stringify(dumpImp['history/2566']?.pairs) === JSON.stringify([{ senior: 'พี่เก่า', juniors: ['น้องเก่า'] }]) && !JSON.stringify(dumpImp['history/2566']).includes('zzz'))
+ok('open year is unchanged for an older import', (await page.$eval('.adm__title', e => e.getAttribute('aria-label'))).includes('2569'))
 await adminOut()
 
 /* ── 2. people register ── */

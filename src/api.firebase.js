@@ -9,6 +9,7 @@
     admin  → everything (Gmail addresses listed as admins/{email}, created by hand in the Firebase Console)
 */
 import { auth, db } from './firebase.js'
+import { parseOld, checkYear } from './oldImport.js'
 import { onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut as fbSignOut } from 'firebase/auth'
 import { doc, collection, getDoc, setDoc, updateDoc, onSnapshot, runTransaction, writeBatch, deleteField, serverTimestamp } from 'firebase/firestore'
 
@@ -467,6 +468,20 @@ export async function adminArchive() {
     ['set', doc(db, 'history', String(year)), { year, savedAt: serverTimestamp(), pairs }],
     ['update', doc(db, 'state', 'main'), { archived: true }],
   ])
+}
+
+// brings a finished year from the old site into history (names only). If nobody has registered yet and
+// the open year is not newer than the imported one, the open year moves on to the one after it.
+export async function adminImportHistory(year, pairs) {
+  if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
+  checkYear(year)
+  pairs = parseOld(JSON.stringify({ pairs })).pairs
+  if (history.some(h => h.year === year)) fail(`ปี ${year} มีในประวัติแล้ว`)
+  const ops = [['set', doc(db, 'history', String(year)), { year, savedAt: serverTimestamp(), pairs, imported: true }]]
+  const bump = !aUsers.length && !state.matched && (state.year || 2569) <= year
+  if (bump) ops.push(['update', doc(db, 'state', 'main'), { year: year + 1, archived: false }])
+  await commitOps(ops)
+  return { bumped: bump ? year + 1 : null }
 }
 
 // clears this year's people and pairs (history stays); everyone signs in with the same Google account and registers again

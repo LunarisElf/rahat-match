@@ -115,3 +115,9 @@ main[data-view="admin"] > .adm { display: block; }
   .plist__main { grid-template-columns: auto 1fr 16px; }
   .plist__more { padding-left: var(--s-2); }
 }
+
+.adm__import { margin-top: var(--s-8); padding-top: var(--s-5); border-top: 1px solid var(--line); }
+.adm__import-box { margin-top: var(--s-4); max-width: 560px; display: grid; gap: var(--s-4); }
+.adm__import-box p { margin: 0; }
+.adm__import-box textarea { font: 400 13px/1.45 var(--font-mono); min-height: 120px; }
+.adm__import-box code { font: 400 .92em var(--font-mono); background: var(--surface); padding: 1px 6px; border-radius: 4px; }

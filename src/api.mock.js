@@ -6,6 +6,7 @@
 
 // คีย์ของจริงตั้งชื่อให้จืด + ค่าถูกเข้ารหัสกลบ (obfuscation ไม่ใช่ encryption จริง — คนที่อ่าน source เจอ key นี้ก็ถอดได้)
 const KEY = 'rm2-s';
+import { parseOld, checkYear } from './oldImport.js';
 const SESSION = 'rm2-k';
 const XK = 'rahat-match-2569';
 const xored = str => { let o = ''; for (let i = 0; i < str.length; i++) o += String.fromCharCode(str.charCodeAt(i) ^ XK.charCodeAt(i % XK.length)); return o; };
@@ -279,3 +280,17 @@ export const openEnvelope = (key) => store.set('rm2-pref-env-' + key, 'true');
 export const IS_DEMO = true;
 export const isAdmin = () => false;
 export const adminSignOut = async () => {};
+
+// brings a finished year from the old site into history (names only); see api.firebase.js
+export async function adminImportHistory(year, pairs) {
+  await wait();
+  checkYear(year);
+  pairs = parseOld(JSON.stringify({ pairs })).pairs;
+  db.history = db.history || {};
+  if (db.history[year]) fail(`ปี ${year} มีในประวัติแล้ว`);
+  db.history[year] = { year, savedAt: Date.now(), pairs };
+  const bump = !db.users.length && !db.matchedAt && (db.year || 2569) <= year;
+  if (bump) { db.year = year + 1; db.archived = false; }
+  commit();
+  return { bumped: bump ? year + 1 : null };
+}

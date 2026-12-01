@@ -4,6 +4,7 @@ import { ShuffleBoard, Count, confetti } from './fun.jsx';
 import { SplitText } from './motion.jsx';
 import './admin.css';
 import { LineArt } from './lines.jsx';
+import { parseOld } from './oldImport.js';
 
 const PHASES = [
   { id: 'open', label: 'เปิดรับลงทะเบียน' },
@@ -165,6 +166,34 @@ function People({ people, matched, onDelete }) {
   );
 }
 
+// bring a finished year from the old site into history: paste what export-old.html produced
+function ImportOld({ year, onDone, ask }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [yr, setYr] = useState(String(year));
+  let found = null, err = '';
+  if (text.trim()) { try { found = parseOld(text); } catch (e) { err = e.message; } }
+  const n = found ? found.pairs.reduce((a, p) => a + 1 + p.juniors.length, 0) : 0;
+  return (
+    <div className="adm__import">
+      <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(o => !o)}>นำเข้าประวัติจากเว็บเก่า</button>
+      {open && (
+        <div className="adm__import-box">
+          <p className="t-small muted">ใช้กับปีที่จบไปแล้ว เก็บแค่ชื่อพี่กับน้อง ไม่มี PIN หรือข้อความ เปิดหน้าส่งออก <code>export-old.html</code> ของเว็บนี้ก่อนเปลี่ยน rules แล้ววางข้อมูลที่ได้ตรงนี้</p>
+          <div className="field"><label htmlFor="imp-year">ปีของข้อมูลเก่า (พ.ศ.)</label>
+            <input id="imp-year" inputMode="numeric" value={yr} onChange={e => setYr(e.target.value.replace(/\D/g, '').slice(0, 4))} /></div>
+          <div className="field"><label htmlFor="imp-text">ข้อมูลที่ส่งออก</label>
+            <textarea id="imp-text" rows="5" value={text} onChange={e => setText(e.target.value)} spellCheck="false" /></div>
+          {err && <p className="field__error" role="alert">{err}</p>}
+          {found && <p className="t-small" role="status">พบ {found.pairs.length} สาย · {n} คน</p>}
+          <div className="btn-row"><button type="button" className="btn btn--primary" disabled={!found}
+            onClick={() => ask({ q: `นำเข้าเป็นปี ${yr}?`, d: `${found.pairs.length} สาย จะเข้าไปอยู่ในหน้าประวัติ ถ้ายังไม่มีใครลงทะเบียน ปีที่เปิดรับจะขยับเป็นปี ${Number(yr) + 1} ให้อัตโนมัติ`, ok: 'นำเข้า', go: () => onDone(Number(yr), found.pairs, () => { setText(''); setOpen(false); }) })}>นำเข้า</button></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminDashboard({ go, onSignOut }) {
   const [, force] = useState(0);
   useEffect(() => api.subscribe(() => force(n => n + 1)), []);
@@ -257,6 +286,8 @@ export default function AdminDashboard({ go, onSignOut }) {
           <div role="tabpanel" className="adm__panel">
             {view === 'pairs' ? <Pairs pairs={pairs} revealed={s.revealed} /> : <People people={people} matched={s.matched} onDelete={askDelete} />}
           </div>
+
+          <ImportOld year={s.year} ask={setAsk} onDone={(y, p, after) => run(async () => { const r = await api.adminImportHistory(y, p); after(); return r; }, r => `นำเข้าปี ${y} แล้ว` + (r.bumped ? ` · เปิดรับปี ${r.bumped}` : ''))} />
 
           {api.IS_DEMO && <p className="t-small muted adm__demo">ข้อมูลตัวอย่าง (ต้นแบบ) · <button className="link" onClick={() => run(api.adminResetDemo, 'รีเซ็ตข้อมูลตัวอย่างแล้ว')}>รีเซ็ตข้อมูลตัวอย่าง</button></p>}
         </div>
