@@ -225,3 +225,14 @@ main:focus, [tabindex="-1"]:focus { outline: none; }
 @media (max-width: 639px) {
   .app-foot__demo { flex-direction: column; align-items: flex-start; }
 }
+
+/* disabled buttons look disabled (the kit had no rule, so a closed hero button looked live) */
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; filter: saturate(.4); box-shadow: none; transform: none; }
+.hero-closed { margin: var(--s-3) 0 0; font-size: 15px; color: var(--p-inv-muted, rgba(255,255,255,.72)); }
+/* app pages: one row of content, centred on tall screens, from the top on phones (no gap before the card) */
+main#main[data-view] > .section--hero.flow { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
+main#main[data-view] > .section--hero.flow > .wrap { height: auto; grid-template-rows: auto; align-content: start; }
+@media (max-width: 1023px) { main#main[data-view] > .section--hero.flow { align-content: start; } }
+.app-foot__row .link { padding-bottom: 2px; }
+/* phones: the kit turns secondary buttons into underlined links, but the pill look keeps their box, so drop the underline */
+@media (max-width: 639px) { html .btn-row > .btn.btn--secondary { text-decoration: none; } }

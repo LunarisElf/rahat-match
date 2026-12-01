@@ -22,3 +22,5 @@
 .hide-switch__dot { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid #0d0f14; transition: transform 200ms var(--ease, ease); }
 .hide-switch.is-on .hide-switch__track { background: #2b2f38; }
 .hide-switch.is-on .hide-switch__dot { transform: translateX(20px); background: var(--yellow, #f6d860); }
+.ground-inverse .hide-switch__track { background: rgba(255,255,255,.22); border-color: #fff; box-shadow: 2px 2px 0 rgba(0,0,0,.45); }
+.ground-inverse .hide-switch.is-on .hide-switch__track { background: rgba(255,255,255,.12); }

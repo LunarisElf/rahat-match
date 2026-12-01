@@ -183,6 +183,7 @@ function Home({ go, me }) {
               {!me && <button className="btn btn--primary" disabled={s.matched || s.locked} onClick={() => go('register')}>ลงทะเบียนเป็นพี่หรือน้อง</button>}
               <a className="btn btn--secondary" href="#how">ดูวิธีจับคู่</a>
             </div>
+            {!me && (s.matched || s.locked) && <p className="hero-closed" role="status">{s.matched ? 'รอบนี้สุ่มคู่ไปแล้ว ลงทะเบียนเพิ่มไม่ได้ ถ้าตกหล่นติดต่อแอดมิน' : 'แอดมินปิดรับลงทะเบียนไว้ชั่วคราว กลับมาใหม่ภายหลัง'}</p>}
           </div>
           <div className="span-5 start-8 hero-side ground-base">{me ? <MeCard me={me} go={go} /> : <SignIn go={go} />}</div>
         </div>
@@ -566,6 +567,8 @@ function Admin({ go }) {
 export default function App() {
   useDb();
   useInteractions();
+  const year = api.getStatus().year;
+  useEffect(() => { document.title = `คู่รหัส Sci-Math WK ${year}: จับคู่พี่รหัสกับน้องรหัส`; }, [year]);   // the tab follows the open year
   const fromHash = () => {
     const h = location.hash.slice(1);
     if (h === 'demo-admin') return 'admin';
