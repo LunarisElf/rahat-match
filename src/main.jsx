@@ -5,6 +5,7 @@ import '@fontsource/anuphan/500.css'
 import '@fontsource/anuphan/600.css'
 import '@fontsource/ibm-plex-mono/400.css'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { armTraps } from './trap.js'
 
 armTraps()   // honeypot กวนคนเปิด DevTools — กัน config-to-AI ไม่ได้ (ดู firestore.rules)
@@ -19,12 +20,11 @@ if (import.meta.env.MODE === 'firebase' && !import.meta.env.VITE_FB_API_KEY) {
     </main>
   )
 } else {
-  import('./App.jsx').then(({ default: App }) => root.render(<App />))
+  import('./App.jsx').then(({ default: App }) => {
+    flushSync(() => root.render(<App />))   // commit now: system.js binds the nav toggle once, and bails if .nav is missing
+    // the taste kit's runtime (nav sheet, focus, hero entrance, hover layer) runs once App is in the DOM
+    for (const src of ['./assets/system.js', './assets/motion/motion.js']) {
+      const s = document.createElement('script'); s.type = 'module'; s.src = src; document.body.appendChild(s);
+    }
+  })
 }
-
-// the taste kit's runtime (nav sheet, focus, hero entrance, hover layer) runs once React has painted
-requestAnimationFrame(() => {
-  for (const src of ['./assets/system.js', './assets/motion/motion.js']) {
-    const s = document.createElement('script'); s.type = 'module'; s.src = src; document.body.appendChild(s);
-  }
-})

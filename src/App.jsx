@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import * as api from './api.js';
 import './App.css';
-import { SplitText, Rotator, Scramble, Stagger, StickySteps, WordHighlight, ScrollBar, useInteractions } from './motion.jsx';
+import { SplitText, Rotator, Scramble, Stagger, Marquee, StickySteps, WordHighlight, ScrollBar, useInteractions } from './motion.jsx';
 import AdminDashboard, { Confirm } from './admin.jsx';
 import History from './history.jsx';
 import { LineArt } from './lines.jsx';
@@ -200,12 +200,7 @@ function Home({ go, me }) {
         </div>
       </section>
 
-      {/* the hint strip stays still: the home page already moves enough, and phones in class pay for every loop */}
-      <div className="marquee marquee--still">
-        <ul className="marquee__track" aria-label="ตัวอย่างคำใบ้">
-          {['พี่ชอบชาเย็นหวานน้อย', 'พี่นั่งแถวหน้าคาบเคมี', 'ชื่อพี่มีสามพยางค์', 'พี่อยู่ชมรมดนตรี', 'พี่ใส่นาฬิกาสีดำทุกวัน', 'พี่ชอบแมวมากกว่าหมา', 'พี่เล่นบาสทุกเย็น', 'พี่สูงกว่า 175'].map(t => <li key={t} className="marquee__item">{t}</li>)}
-        </ul>
-      </div>
+      <Marquee className="marquee--band" label="ตัวอย่างคำใบ้" items={['พี่ชอบชาเย็นหวานน้อย', 'พี่นั่งแถวหน้าคาบเคมี', 'ชื่อพี่มีสามพยางค์', 'พี่อยู่ชมรมดนตรี', 'พี่ใส่นาฬิกาสีดำทุกวัน', 'พี่ชอบแมวมากกว่าหมา', 'พี่เล่นบาสทุกเย็น', 'พี่สูงกว่า 175']} />
 
       <section id="how" className="how-sec" aria-labelledby="how-h">
         <div className="wrap how-head"><SplitText as="h2" onView text="สามขั้น จากลงชื่อถึงวันเฉลย" className="" /><span id="how-h" className="sr-only">วิธีจับคู่</span></div>

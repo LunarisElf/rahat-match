@@ -108,6 +108,44 @@ export function useScrollProgress(ref) {
   return p;
 }
 
+/* ── a strip that drifts sideways, pauses on hover ── */
+export function Marquee({ items, label, className = '' }) {
+  const box = useRef(null), track = useRef(null);
+  useEffect(() => {
+    const el = track.current;
+    if (!el || reduced()) return;
+    let x = 0, dir = -1, boost = 0, lastY = scrollY, raf = 0, hover = false, visible = true;
+    // scrolling down pushes it left and faster, scrolling up sends it back the other way
+    const onScroll = () => { const dy = scrollY - lastY; lastY = scrollY; if (dy) dir = dy > 0 ? -1 : 1; boost = Math.min(16, boost + Math.abs(dy) * 0.12); };
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      if (!visible) return;   // off screen: no transform writes, so phones don't pay for a strip nobody sees
+      const half = el.scrollWidth / 2;
+      x += hover ? 0 : (0.5 + boost) * dir;
+      boost *= 0.92;
+      if (x <= -half) x += half;
+      if (x > 0) x -= half;
+      el.style.transform = `translate3d(${x}px,0,0) skewX(${(-dir * Math.min(boost, 10) * 0.7).toFixed(2)}deg)`;
+    };
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+    io.observe(box.current);
+    const enter = () => { hover = true; }, leave = () => { hover = false; };
+    box.current.addEventListener('pointerenter', enter);
+    box.current.addEventListener('pointerleave', leave);
+    addEventListener('scroll', onScroll, { passive: true });
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); io.disconnect(); removeEventListener('scroll', onScroll); };
+  }, []);
+  // two identical rows: nth-child colours restart in each, so the loop seam never swaps a chip's colour
+  const row = <span className="marquee__row">{items.map(t => <span key={t} className="marquee__item">{t}</span>)}</span>;
+  return (
+    <div ref={box} className={'marquee ' + className}>
+      <p className="sr-only">{label}: {items.join(' · ')}</p>
+      <div ref={track} className="marquee__track" aria-hidden="true">{row}{row}</div>
+    </div>
+  );
+}
+
 /* ── the page's progress bar, under the nav ── */
 export function ScrollBar() {
   const [p, setP] = useState(0);

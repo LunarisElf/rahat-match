@@ -23,13 +23,12 @@ html { scroll-behavior: smooth; }
 
 /* marquee */
 .marquee { overflow: hidden; border-block: 1px solid var(--line); padding-block: var(--s-5); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-.marquee__track { display: flex; gap: var(--s-4); width: max-content; will-change: transform; }
+.marquee__track { display: flex; width: max-content; will-change: transform; }
+.marquee__row { display: flex; gap: var(--s-4); padding-right: var(--s-4); }   /* trailing pad = gap, so half the track is exactly one period */
 .marquee__item { flex: none; padding: var(--s-3) var(--s-5); border-radius: 999px; background: var(--surface); font: 500 var(--t-body)/1 var(--font-text); white-space: nowrap; }
 .marquee__item:nth-child(3n) { background: var(--ink); color: var(--bg); }
 .marquee__item:nth-child(5n) { background: var(--action); color: var(--action-ink); }
 @keyframes marquee { to { transform: translateX(-50%); } }
-.marquee--still { mask-image: none; }
-.marquee--still .marquee__track { flex-wrap: wrap; justify-content: center; width: auto; max-width: var(--max, 1200px); margin-inline: auto; padding: 0 var(--s-5); list-style: none; will-change: auto; }
 
 /* scroll progress */
 .scrollbar { position: fixed; left: 0; right: 0; top: var(--nav); height: 3px; z-index: 11; background: var(--action); transform-origin: left; pointer-events: none; }
@@ -86,8 +85,9 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   .split__w > span, .stagger__i, .rotator__item, .sticky-steps__frame, .sticky-steps__list li { transition: none; transform: none; opacity: 1; filter: none; }
   .rotator__item:not(.is-on) { opacity: 0; }
-  .marquee__track { animation: none; flex-wrap: wrap; width: auto; }
-  .marquee__track > :nth-child(n + 9) { display: none; }
+  .marquee__track { width: auto; will-change: auto; }
+  .marquee__row { flex-wrap: wrap; justify-content: center; max-width: var(--max, 1200px); margin-inline: auto; padding-inline: var(--s-5); }
+  .marquee__row + .marquee__row { display: none; }
 }
 
 /* click motion: squash while held, spring past full size on release (scale composes with transform and translate) */
