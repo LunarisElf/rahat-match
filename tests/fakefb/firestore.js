@@ -5,8 +5,7 @@
 import { currentUid, currentEmail } from './auth.js'
 
 const K = '__fakefb_db'
-let S = (() => { try { return JSON.parse(localStorage.getItem(K)) || {} } catch { return {} } })()
-if (!S['admins/admin@test.example']) S['admins/admin@test.example'] = {}
+let S = (() => { try { return JSON.parse(localStorage.getItem(K)) || { 'admins/admin@test.example': {} } } catch { return { 'admins/admin@test.example': {} } } })()   // first admin, like the Console step
 const persist = () => localStorage.setItem(K, JSON.stringify(S))
 persist()
 
@@ -18,7 +17,8 @@ const denied = (op, path) => {
 
 /* ── the rules, mirrored ── */
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-const isAdmin = uid => !!uid && !!currentEmail() && !!S[`admins/${currentEmail()}`]
+const SUP = 'tampapaya2@gmail.com'
+const isAdmin = uid => !!uid && !!currentEmail() && (currentEmail() === SUP || !!S[`admins/${currentEmail()}`])
 const isSeniorOf = (uid, j) => !!uid && (S[`matches/${uid}`]?.juniors || []).includes(j)
 const changedKeys = (b = {}, a = {}) => [...new Set([...Object.keys(b), ...Object.keys(a)])].filter(k => !same(b[k], a[k]))
 const onlyChanged = (b, a, keys) => changedKeys(b, a).every(k => keys.includes(k))
@@ -26,7 +26,7 @@ const onlyChanged = (b, a, keys) => changedKeys(b, a).every(k => keys.includes(k
 function canRead(path, op) {
   const uid = currentUid()
   const [col, id] = path.split('/')
-  if (op === 'list') return col === 'history' ? !!uid : ['users', 'matches', 'reveals'].includes(col) && isAdmin(uid)
+  if (op === 'list') return col === 'history' ? !!uid : ['users', 'matches', 'reveals', 'admins'].includes(col) && isAdmin(uid)
   switch (col) {
     case 'state': return id === 'main'
     case 'users': return (!!uid && (uid === id || isSeniorOf(uid, id))) || isAdmin(uid)
@@ -34,7 +34,7 @@ function canRead(path, op) {
     case 'directory': return id === 'seniors' && !!uid
     case 'matches': return (!!uid && uid === id) || isAdmin(uid)
     case 'reveals': return (!!uid && (uid === id || isSeniorOf(uid, id))) || isAdmin(uid)
-    case 'admins': return !!uid && currentEmail() === id
+    case 'admins': return (!!uid && currentEmail() === id) || isAdmin(uid)
     case 'history': return !!uid
     default: return false
   }
@@ -84,6 +84,10 @@ function canWrite({ path, before, after }, POST) {
       return admin
     case 'history':
       return admin
+    case 'admins':
+      if (op === 'create') return admin && id === id.toLowerCase() && id.length <= 100 && /^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(id) && Object.keys(after).every(k => ['addedBy', 'addedAt'].includes(k))
+      if (op === 'delete') return admin && id !== currentEmail() && id !== SUP
+      return false
     case 'reveals':
       if (op !== 'update') return admin
       if (admin) return true
@@ -206,6 +210,9 @@ export function onSnapshot(ref, next, err) {
 // test harness only: lets a test peek at the database the way an attacker with the console could NOT
 if (typeof window !== 'undefined') window.__fakeDb = {
   dump: () => clone(S),
+  quiet: fn => { const e = console.error; console.error = () => {}; try { return fn() } finally { console.error = e } },
+  tryDelete: path => { if (S[path] === undefined) { S[path] = {}; persist() } try { commit([{ op: 'delete', path }]); return 'ok' } catch (e) { return e.code === 'permission-denied' ? 'denied' : e.message } },
+  watching: path => [...live].some(l => l.ref.path === path),
   reset: () => { S = { 'admins/admin@test.example': {} }; persist() },
   // what the signed-in person could read if they typed it in the console (goes through the rules)
   tryGet: path => (canRead(path, 'get') ? clone(S[path] ?? null) : 'denied'),

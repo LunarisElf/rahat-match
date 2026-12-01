@@ -10,6 +10,7 @@
 */
 import { auth, db } from './firebase.js'
 import { parseOld, checkYear } from './oldImport.js'
+import { SUPERVISOR } from './supervisor.js'
 import { onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut as fbSignOut } from 'firebase/auth'
 import { doc, collection, getDoc, setDoc, updateDoc, onSnapshot, runTransaction, writeBatch, deleteField, serverTimestamp } from 'firebase/firestore'
 
@@ -46,20 +47,22 @@ export const getStatus = () => ({
 
 /* ── signed-in cache ── */
 let user = null, admin = false, authKnown = false
-let juniorWatch = false, seniorWatch = false
+let juniorWatch = false, seniorWatch = false, histWatch = false
 let meDoc, meLoaded = false
 let myReveal = null, revealLoaded = false            // junior
 let myJuniors = [], matchLoaded = false               // senior: junior uids
 const jUsers = {}, jReveals = {}                      // senior: per junior
 let seniorList = []
 let history = []
+let aAdmins = []
 let aUsers = [], aMatches = [], aReveals = []         // admin
 let subs = [], jSubs = {}
 
 const reset = () => {
   subs.forEach(u => u()); subs = []
   Object.values(jSubs).forEach(u => u()); jSubs = {}
-  admin = false; meDoc = undefined; meLoaded = false; juniorWatch = false; seniorWatch = false
+  admin = false; meDoc = undefined; meLoaded = false; juniorWatch = false; seniorWatch = false; histWatch = false
+  aAdmins = []
   myReveal = null; revealLoaded = false; myJuniors = []; matchLoaded = false
   for (const k in jUsers) delete jUsers[k]
   for (const k in jReveals) delete jReveals[k]
@@ -80,6 +83,7 @@ function watchJuniors(ids) {
 function watchAdmin() {
   subs.push(onSnapshot(collection(db, 'users'), q => { aUsers = q.docs.map(d => ({ id: d.id, ...d.data() })); emit() }, e => console.warn('admin users', e.code)))
   subs.push(onSnapshot(collection(db, 'matches'), q => { aMatches = q.docs.map(d => ({ id: d.id, ...d.data() })); emit() }, e => console.warn('admin matches', e.code)))
+  subs.push(onSnapshot(collection(db, 'admins'), q => { aAdmins = q.docs.map(d => ({ id: d.id, ...d.data() })); emit() }, e => console.warn('admin admins', e.code)))
   subs.push(onSnapshot(collection(db, 'reveals'), q => { aReveals = q.docs.map(d => ({ id: d.id, ...d.data() })); emit() }, e => console.warn('admin reveals', e.code)))
 }
 
@@ -88,7 +92,8 @@ onAuthStateChanged(auth, async u => {
   if (!u) { emit(); return }
 
   if (auth.currentUser?.uid !== u.uid) return   // already signed out again (an unlisted admin)
-  try { admin = !!u.email && (await getDoc(doc(db, 'admins', u.email.toLowerCase()))).exists() } catch { admin = false }
+  const em = (u.email || '').toLowerCase()
+  try { admin = !!em && (em === SUPERVISOR || (await getDoc(doc(db, 'admins', em))).exists()) } catch { admin = em === SUPERVISOR }
   if (user !== u) return   // signed out meanwhile
   if (admin) { await ensureBaseDocs(); watchAdmin() }
 
@@ -106,7 +111,6 @@ onAuthStateChanged(auth, async u => {
     emit()
   })
   watch(doc(db, 'directory', 'seniors'), s => { seniorList = s.exists() ? s.data().names || [] : []; emit() })
-  subs.push(onSnapshot(collection(db, 'history'), q => { history = q.docs.map(d => d.data()); emit() }, e => console.warn('history', e.code)))
   emit()
 })
 
@@ -307,7 +311,7 @@ export async function adminSignIn() {
   await googleIn()
   const u = auth.currentUser
   const mail = (u.email || '').toLowerCase()
-  const ok = mail && (await getDoc(doc(db, 'admins', mail)).catch(() => null))?.exists()
+  const ok = mail && (mail === SUPERVISOR || (await getDoc(doc(db, 'admins', mail)).catch(() => null))?.exists())
   if (!ok) { await fbSignOut(auth); fail(`${mail || 'บัญชีนี้'} ไม่อยู่ในรายชื่อแอดมิน เจ้าของโปรเจกต์เพิ่มได้ที่ Firestore → admins → Document ID = อีเมลนี้`) }
   await new Promise((r, j) => {
     const t = setTimeout(() => { off(); j(Object.assign(new Error('เชื่อมต่อนานเกินไป ลองใหม่'), { ui: true })) }, 12000)
@@ -457,12 +461,26 @@ export async function adminResetDemo() { fail('ใช้ได้เฉพาะ
 
 /* ── history: each year's pairs, saved after reveal day, kept forever ── */
 export const getHistory = () => [...history].sort((a, b) => b.year - a.year)
+// read only when the history page opens: one read per saved year, so normal visits don't pay for it as years pile up
+export function watchHistory() {
+  if (histWatch || !user) return
+  histWatch = true
+  subs.push(onSnapshot(collection(db, 'history'), q => { history = q.docs.map(d => d.data()); emit() }, e => console.warn('history', e.code)))
+}
 
 export async function adminArchive() {
   if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
   if (!state.revealed) fail('บันทึกได้หลังวันเฉลยเท่านั้น')
   const byId = Object.fromEntries(aUsers.map(u => [u.id, u.name]))
-  const pairs = aMatches.filter(m => byId[m.id]).map(m => ({ senior: byId[m.id], juniors: (m.juniors || []).map(j => byId[j]).filter(Boolean) }))
+  const full = Object.fromEntries(aUsers.map(u => [u.id, u]))
+  // each person's message and song go with the pair, so the history page can show them
+  const note = id => { const u = full[id]; const m = (u?.message || '').trim(), s = u?.song?.url ? { url: u.song.url, title: u.song.title || '' } : null; return m || s ? { message: m, song: s } : null }
+  const pairs = aMatches.filter(m => byId[m.id]).map(m => {
+    const js = (m.juniors || []).filter(j => byId[j])
+    const notes = {}
+    for (const id of [m.id, ...js]) { const n = note(id); if (n) notes[byId[id]] = n }
+    return { senior: byId[m.id], juniors: js.map(j => byId[j]), ...(Object.keys(notes).length ? { notes } : {}) }
+  })
   const year = state.year || 2569
   await commitOps([
     ['set', doc(db, 'history', String(year)), { year, savedAt: serverTimestamp(), pairs }],
@@ -476,7 +494,7 @@ export async function adminImportHistory(year, pairs) {
   if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
   checkYear(year)
   pairs = parseOld(JSON.stringify({ pairs })).pairs
-  if (history.some(h => h.year === year)) fail(`ปี ${year} มีในประวัติแล้ว`)
+  if ((await getDoc(doc(db, 'history', String(year)))).exists()) fail(`ปี ${year} มีในประวัติแล้ว`)
   const ops = [['set', doc(db, 'history', String(year)), { year, savedAt: serverTimestamp(), pairs, imported: true }]]
   const bump = !aUsers.length && !state.matched && (state.year || 2569) <= year
   if (bump) ops.push(['update', doc(db, 'state', 'main'), { year: year + 1, archived: false }])
@@ -503,3 +521,26 @@ export const seenHints = key => pref('seen-' + key, 0)
 export const markHintsSeen = (key, n) => setPref('seen-' + key, n)
 export const envelopeOpened = key => pref('env-' + key, false)
 export const openEnvelope = key => setPref('env-' + key, true)
+
+/* ── admins: any admin can add or remove another admin (full trust); you cannot remove yourself ── */
+const mailOk = e => e.length <= 100 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)
+export const adminSelfEmail = () => (user?.email || '').toLowerCase()
+export const adminSupervisor = () => SUPERVISOR
+export const adminAdmins = () => [...new Set([SUPERVISOR, ...aAdmins.map(a => a.id)])].sort((a, b) => (b === SUPERVISOR) - (a === SUPERVISOR) || a.localeCompare(b))
+
+export async function adminAddAdmin(email) {
+  if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
+  const e = String(email || '').trim().toLowerCase()
+  if (!mailOk(e)) fail('อีเมลไม่ถูกต้อง')
+  if (e === SUPERVISOR || aAdmins.some(a => a.id === e)) fail(`${e} เป็นแอดมินอยู่แล้ว`)
+  await setDoc(doc(db, 'admins', e), { addedBy: adminSelfEmail(), addedAt: serverTimestamp() })
+  return e
+}
+
+export async function adminRemoveAdmin(email) {
+  if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
+  const e = String(email || '').trim().toLowerCase()
+  if (e === SUPERVISOR) fail('ผู้ดูแลหลักลบไม่ได้')
+  if (e === adminSelfEmail()) fail('ลบตัวเองไม่ได้ ให้แอดมินคนอื่นลบให้')
+  await commitOps([['delete', doc(db, 'admins', e)]])
+}

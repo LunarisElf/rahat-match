@@ -1,3 +1,4 @@
+import { Mask } from './hide.jsx';
 import { useEffect, useRef, useState } from 'react';
 import './fun.css';
 
@@ -130,7 +131,7 @@ export function HintIdeas({ onPick }) {
 }
 
 /* ── the draw: names shuffle in every slot, then settle into the real pairs ── */
-export function ShuffleBoard({ pairs, pool, onDone }) {
+export function ShuffleBoard({ pairs, pool, onDone, mask }) {
   const [tick, setTick] = useState(0);
   const [settled, setSettled] = useState(reduced());
   const rows = pairs.length;
@@ -148,9 +149,9 @@ export function ShuffleBoard({ pairs, pool, onDone }) {
       <ol className="shuffle__rows">
         {Array.from({ length: rows }, (_, i) => (
           <li key={i} style={{ '--i': i }} className={settled ? 'is-set' : ''}>
-            <span className="shuffle__s">{settled ? pairs[i].senior : rnd(i, 0)}</span>
+            <span className="shuffle__s">{mask ? <Mask show={false} text={settled ? pairs[i].senior : rnd(i, 0)} /> : settled ? pairs[i].senior : rnd(i, 0)}</span>
             <span className="shuffle__line" aria-hidden="true" />
-            <span className="shuffle__j">{settled ? pairs[i].juniors.join(', ') : rnd(i, 1)}</span>
+            <span className="shuffle__j">{mask ? <Mask show={false} text={settled ? pairs[i].juniors.join(', ') : rnd(i, 1)} /> : settled ? pairs[i].juniors.join(', ') : rnd(i, 1)}</span>
           </li>
         ))}
       </ol>

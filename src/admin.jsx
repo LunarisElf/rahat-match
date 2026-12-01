@@ -5,6 +5,7 @@ import { SplitText } from './motion.jsx';
 import './admin.css';
 import { LineArt } from './lines.jsx';
 import { parseOld } from './oldImport.js';
+import { HideProvider, HideSwitch, Mask, Peek, useHide } from './hide.jsx';
 
 const PHASES = [
   { id: 'open', label: 'เปิดรับลงทะเบียน' },
@@ -99,14 +100,21 @@ function Pairs({ pairs, revealed }) {
   if (!pairs.length) return <p className="muted empty">ยังไม่ได้สุ่มคู่ กด "สุ่มคู่" ด้านบนเมื่อพร้อม</p>;
   return (
     <ul className="pairs">
-      {pairs.map(p => (
-        <li key={p.senior} className="card pair tilt">
-          <div className="pair__s"><span className="avatar avatar--s" aria-hidden="true">{initial(p.senior)}</span><strong>{p.senior}</strong></div>
+      {pairs.map(p => <Pair key={p.senior} p={p} revealed={revealed} />)}
+    </ul>
+  );
+}
+
+function Pair({ p, revealed }) {
+  const show = useHide().shown('p:' + p.senior);
+  return (
+        <li className="card pair tilt">
+          <div className="pair__s"><span className="avatar avatar--s" aria-hidden="true">{show ? initial(p.senior) : '?'}</span><strong><Mask show={show} text={p.senior} /></strong><span className="pair__peek"><Peek k={'p:' + p.senior} /></span></div>
           <ul className="pair__js">
             {p.juniors.map(j => (
               <li key={j.name}>
-                <span className="avatar" aria-hidden="true">{initial(j.name)}</span>
-                <span className="pair__jn">{j.name}</span>
+                <span className="avatar" aria-hidden="true">{show ? initial(j.name) : '?'}</span>
+                <span className="pair__jn"><Mask show={show} text={j.name} /></span>
                 <span className="pair__meta">
                   <span className="hint-dots" aria-label={`คำใบ้ ${j.hints} อัน`}>{Array.from({ length: Math.min(j.hints, 6) }, (_, i) => <i key={i} />)}{j.hints === 0 && <em>ยังไม่มีคำใบ้</em>}</span>
                   <span className={'pill tag' + (j.correct && revealed ? ' tag--ok' : j.guesses ? ' tag--mid' : '')}>
@@ -117,8 +125,6 @@ function Pairs({ pairs, revealed }) {
             ))}
           </ul>
         </li>
-      ))}
-    </ul>
   );
 }
 
@@ -126,6 +132,7 @@ function People({ people, matched, onDelete }) {
   const [q, setQ] = useState('');
   const [f, setF] = useState('all');
   const [open, setOpen] = useState(null);
+  const { shown } = useHide();
   const counts = { all: people.length, senior: people.filter(p => p.role === 'senior').length, junior: people.filter(p => p.role === 'junior').length, alone: people.filter(p => !p.partners.length).length };
   const list = people
     .filter(p => f === 'all' || (f === 'alone' ? !p.partners.length : p.role === f))
@@ -143,25 +150,61 @@ function People({ people, matched, onDelete }) {
       </div>
       {list.length === 0 ? <p className="muted empty">ไม่พบชื่อที่ค้นหา</p> : (
         <ul className="plist">
-          {list.map(p => (
+          {list.map(p => { const show = shown('u:' + p.id); return (
             <li key={p.id} className={open === p.id ? 'is-open' : ''}>
+              <div className="plist__row">
               <button type="button" className="plist__main" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
-                <span className={'avatar' + (p.role === 'senior' ? ' avatar--s' : '')} aria-hidden="true">{initial(p.name)}</span>
-                <span className="plist__who"><strong>{p.name}</strong><span className="t-small muted">{p.role === 'senior' ? 'พี่รหัส' : 'น้องรหัส'}{p.partners.length ? ` · คู่กับ ${p.partners.join(', ')}` : matched ? ' · ยังไม่มีคู่' : ''}</span></span>
+                <span className={'avatar' + (p.role === 'senior' ? ' avatar--s' : '')} aria-hidden="true">{show ? initial(p.name) : '?'}</span>
+                <span className="plist__who"><strong><Mask show={show} text={p.name} /></strong><span className="t-small muted">{p.role === 'senior' ? 'พี่รหัส' : 'น้องรหัส'}{p.partners.length ? <> · คู่กับ <Mask show={show} text={p.partners.join(', ')} /></> : matched ? ' · ยังไม่มีคู่' : ''}</span></span>
                 <span className="plist__stats t-small muted">{p.role === 'senior' ? `คำใบ้ ${p.hints}` : `เดา ${p.guesses.length}/3`}</span>
                 <svg className="plist__chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
               </button>
+              <Peek k={'u:' + p.id} />
+              </div>
               {open === p.id && (
                 <div className="plist__more">
-                  <p><span className="t-label">ข้อความ</span><br />{p.message || <span className="muted">ไม่ได้เขียนข้อความ</span>}</p>
-                  {p.role === 'junior' && p.guesses.length > 0 && <p><span className="t-label">เดาว่า</span><br />{p.guesses.join(', ')}</p>}
-                  <button type="button" className="btn btn--secondary btn--danger" onClick={() => onDelete(p)}>ลบ {p.name}</button>
+                  <p><span className="t-label">ข้อความ</span><br />{p.message ? <Mask show={show} text={p.message} block /> : <span className="muted">ไม่ได้เขียนข้อความ</span>}</p>
+                  {p.role === 'junior' && p.guesses.length > 0 && <p><span className="t-label">เดาว่า</span><br /><Mask show={show} text={p.guesses.join(', ')} /></p>}
+                  <button type="button" className="btn btn--secondary btn--danger" onClick={() => onDelete(p)}>{show ? `ลบ ${p.name}` : 'ลบคนนี้'}</button>
                 </div>
               )}
             </li>
-          ))}
+          ); })}
         </ul>
       )}
+    </div>
+  );
+}
+
+function HiddenShuffle(props) { return <ShuffleBoard {...props} mask={useHide().on} />; }
+
+// who can sign in as admin: add a Gmail, remove someone else (you can't remove yourself)
+function Admins({ ask, onAdd, onRemove }) {
+  const [mail, setMail] = useState('');
+  const list = api.adminAdmins(), self = api.adminSelfEmail(), sup = api.adminSupervisor();
+  const { shown } = useHide();
+  const e = mail.trim().toLowerCase();
+  const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+  return (
+    <div className="adm__admins">
+      <h3 className="t-h4">แอดมิน</h3>
+      <ul className="adm__admin-list">
+        {list.map(m => (
+          <li key={m}>
+            <span className="adm__admin-mail"><Mask show={shown('a:' + m)} text={m} /><Peek k={'a:' + m} /></span>
+            {m === sup
+              ? <span className="muted t-small">ผู้ดูแลหลัก{m === self ? ' · คุณ' : ''}</span>
+              : m === self
+              ? <span className="muted t-small">คุณ</span>
+              : <button type="button" className="link" onClick={() => ask({ q: shown('a:' + m) ? `ลบ ${m} ออกจากแอดมิน?` : 'ลบแอดมินคนนี้?', d: 'คนนี้จะเข้าหน้าแอดมินไม่ได้อีก', ok: 'ลบ', danger: true, go: () => onRemove(m) })}>ลบ</button>}
+          </li>
+        ))}
+      </ul>
+      <form className="adm__admin-add" onSubmit={ev => { ev.preventDefault(); if (!valid) return; ask({ q: `เพิ่ม ${e} เป็นแอดมิน?`, d: 'แอดมินทำได้ทุกอย่าง รวมถึงจับคู่ ดูชื่อพี่น้อง และเพิ่มหรือลบแอดมินคนอื่น เพิ่มเฉพาะคนที่ไว้ใจ', ok: 'เพิ่ม', go: () => onAdd(e, () => setMail('')) }); }}>
+        <div className="field"><label htmlFor="adm-mail">เพิ่มแอดมินด้วยอีเมล Google</label>
+          <input id="adm-mail" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="name@gmail.com" value={mail} onChange={ev => setMail(ev.target.value)} /></div>
+        <button type="submit" className="btn btn--primary" disabled={!valid}>เพิ่มแอดมิน</button>
+      </form>
     </div>
   );
 }
@@ -194,7 +237,9 @@ function ImportOld({ year, onDone, ask }) {
   );
 }
 
-export default function AdminDashboard({ go, onSignOut }) {
+export default function AdminDashboard(props) { return <HideProvider><Dashboard {...props} /></HideProvider>; }
+
+function Dashboard({ go, onSignOut }) {
   const [, force] = useState(0);
   useEffect(() => api.subscribe(() => force(n => n + 1)), []);
   const [ask, setAsk] = useState(null);
@@ -249,7 +294,10 @@ export default function AdminDashboard({ go, onSignOut }) {
               <p className="t-label adm__kicker">แผงแอดมิน</p>
               <SplitText key={s.year} as="h1" text={`Sci-Math WK ${s.year}`} className="adm__title" />
             </div>
-            <button className="btn btn--secondary adm__out" onClick={onSignOut}>ออกจากแอดมิน</button>
+            <div className="adm__top-r">
+              <HideSwitch />
+              <button className="btn btn--secondary adm__out" onClick={onSignOut}>ออกจากแอดมิน</button>
+            </div>
           </div>
           <Stepper phase={phase} />
           <div className="adm__next">
@@ -277,7 +325,7 @@ export default function AdminDashboard({ go, onSignOut }) {
               : <Balance seniors={stats.seniors} juniors={stats.juniors} />}
           </div>
 
-          {draw && <ShuffleBoard key={draw.key} pairs={draw.pairs} pool={draw.pool} onDone={() => setDraw(d => d && { ...d, done: true })} />}
+          {draw && <HiddenShuffle key={draw.key} pairs={draw.pairs} pool={draw.pool} onDone={() => setDraw(d => d && { ...d, done: true })} />}
 
           <div className="adm__tabs" role="tablist" aria-label="มุมมอง">
             <button role="tab" aria-selected={view === 'pairs'} className="adm__tab" onClick={() => setTab('pairs')}>คู่ <span>{pairs.length}</span></button>
@@ -286,6 +334,8 @@ export default function AdminDashboard({ go, onSignOut }) {
           <div role="tabpanel" className="adm__panel">
             {view === 'pairs' ? <Pairs pairs={pairs} revealed={s.revealed} /> : <People people={people} matched={s.matched} onDelete={askDelete} />}
           </div>
+
+          <Admins ask={setAsk} onAdd={(m, after) => run(async () => { const r = await api.adminAddAdmin(m); after(); return r; }, r => `เพิ่ม ${r} เป็นแอดมินแล้ว`)} onRemove={m => run(() => api.adminRemoveAdmin(m), `ลบ ${m} แล้ว`)} />
 
           <ImportOld year={s.year} ask={setAsk} onDone={(y, p, after) => run(async () => { const r = await api.adminImportHistory(y, p); after(); return r; }, r => `นำเข้าปี ${y} แล้ว` + (r.bumped ? ` · เปิดรับปี ${r.bumped}` : ''))} />
 

@@ -4,7 +4,7 @@
 import { test, before, after, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
-import { doc, getDoc, getDocs, collection, setDoc, updateDoc, writeBatch, runTransaction } from 'firebase/firestore'
+import { doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction, serverTimestamp } from 'firebase/firestore'
 
 let env
 const K = n => n.padEnd(40, '0')   // a 40-char nameKey
@@ -152,6 +152,23 @@ test('admin: reads everything and draws pairs; nobody can make themselves admin'
   // only the listed Gmail is admin: another account, or the same email unverified, gets nothing
   await assertFails(getDocs(collection(as('x9', 'someone@gmail.com'), 'matches')))
   await assertFails(getDocs(collection(as('a1', 'a1@gmail.com', false), 'matches')))
+})
+
+
+test('admins: only admins list, add and remove other admins; nobody removes themselves or adds a bad email', async () => {
+  const a = as('a1')   // a1@gmail.com is an admin
+  await assertSucceeds(getDocs(collection(a, 'admins')))
+  await assertFails(getDocs(collection(as('j1'), 'admins')))
+  await assertSucceeds(setDoc(doc(a, 'admins/new1@gmail.com'), { addedBy: 'a1@gmail.com', addedAt: serverTimestamp() }))
+  await assertFails(setDoc(doc(a, 'admins/Upper@gmail.com'), {}))                   // must be lowercase
+  await assertFails(setDoc(doc(a, 'admins/not-an-email'), {}))                      // must look like an email
+  await assertFails(setDoc(doc(a, 'admins/new2@gmail.com'), { role: 'owner' }))     // only addedBy / addedAt
+  await assertFails(setDoc(doc(as('j1'), 'admins/j1x@gmail.com'), {}))               // non-admin cannot add
+  await assertFails(deleteDoc(doc(a, 'admins/a1@gmail.com')))                       // not yourself
+  await assertSucceeds(deleteDoc(doc(a, 'admins/new1@gmail.com')))                  // someone else
+  await assertFails(deleteDoc(doc(a, 'admins/tampapaya2@gmail.com')))               // never the supervisor
+  await assertSucceeds(getDocs(collection(as('sup', 'tampapaya2@gmail.com'), 'matches')))   // supervisor is admin with no doc
+  await assertFails(deleteDoc(doc(as('j1'), 'admins/a1@gmail.com')))                // non-admin cannot remove
 })
 
 test('history: signed-in people read it, only admins write it', async () => {

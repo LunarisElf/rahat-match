@@ -1,3 +1,4 @@
+import { SUPERVISOR } from './supervisor.js';
 /*
   Mock backend. Every screen talks only to the functions exported here, so the new backend
   (auth, per-user docs, server-side matching) replaces this file and nothing else.
@@ -46,6 +47,7 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, pack(v)); } catch { mem[k] = v; } },
   del: k => { try { localStorage.removeItem(k); } catch { delete mem[k]; } },
 };
+const MOCK_ADMIN = 'admin@gmail.example'
 const load = () => { try { return JSON.parse(store.get(KEY)) || seed(); } catch { return seed(); } };
 let db = load();
 
@@ -248,13 +250,19 @@ export async function adminRemove(id) { await wait(); db.users = db.users.filter
 export async function adminResetDemo() { await wait(); db = seed(); commit(); }
 
 /* ── history: each year's pairs, saved after reveal day, kept forever ── */
+export const watchHistory = () => {};
 export const getHistory = () => Object.values(db.history || {}).sort((a, b) => b.year - a.year)
 
 export async function adminArchive() {
   await wait()
   if (!db.revealed) fail('บันทึกได้หลังวันเฉลยเท่านั้น')
   const by = id => db.users.find(u => u.id === id)?.name
-  const pairs = Object.entries(db.matches).filter(([s]) => by(s)).map(([s, js]) => ({ senior: by(s), juniors: js.map(by).filter(Boolean) }))
+  const note = id => { const u = db.users.find(x => x.id === id); const m = (u?.message || '').trim(), s = u?.song?.url ? { url: u.song.url, title: u.song.title || '' } : null; return m || s ? { message: m, song: s } : null; };
+  const pairs = Object.entries(db.matches).filter(([s]) => by(s)).map(([s, js]) => {
+    const ok = js.filter(by), notes = {};
+    for (const id of [s, ...ok]) { const n = note(id); if (n) notes[by(id)] = n; }
+    return { senior: by(s), juniors: ok.map(by), ...(Object.keys(notes).length ? { notes } : {}) };
+  });
   db.history = { ...(db.history || {}), [db.year]: { year: db.year, savedAt: Date.now(), pairs } }
   db.archived = true
   commit()
@@ -293,4 +301,25 @@ export async function adminImportHistory(year, pairs) {
   if (bump) { db.year = year + 1; db.archived = false; }
   commit();
   return { bumped: bump ? year + 1 : null };
+}
+
+/* ── admins (demo) ── */
+const mailOk = e => e.length <= 100 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+const admins = () => (db.admins ||= [MOCK_ADMIN]);
+export const adminSelfEmail = () => MOCK_ADMIN;
+export const adminSupervisor = () => SUPERVISOR;
+export const adminAdmins = () => [...new Set([SUPERVISOR, ...admins()])].sort((a, b) => (b === SUPERVISOR) - (a === SUPERVISOR) || a.localeCompare(b));
+export async function adminAddAdmin(email) {
+  await wait(120);
+  const e = String(email || '').trim().toLowerCase();
+  if (!mailOk(e)) throw new Error('อีเมลไม่ถูกต้อง');
+  if (e === SUPERVISOR || admins().includes(e)) throw new Error(`${e} เป็นแอดมินอยู่แล้ว`);
+  admins().push(e); commit(); return e;
+}
+export async function adminRemoveAdmin(email) {
+  await wait(120);
+  const e = String(email || '').trim().toLowerCase();
+  if (e === SUPERVISOR) throw new Error('ผู้ดูแลหลักลบไม่ได้');
+  if (e === MOCK_ADMIN) throw new Error('ลบตัวเองไม่ได้ ให้แอดมินคนอื่นลบให้');
+  db.admins = admins().filter(x => x !== e); commit();
 }

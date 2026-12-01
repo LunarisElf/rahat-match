@@ -52,8 +52,12 @@ async function signIn(name, key) {
 async function adminIn() {
   await go('#admin')
   await pick('admin@test.example'); await clickGoogle()
-  return waitFor(async () => !!(await page.$('.adm__next')))
+  const ok = await waitFor(async () => !!(await page.$('.adm__next')))
+  if (ok) await showAll()
+  return ok
 }
+// hide mode starts on; the checks below read names, so switch it off
+async function showAll() { if (await page.$eval('.hide-switch', b => b.getAttribute('aria-checked') === 'true').catch(() => false)) { await page.click('.hide-switch'); await sleep(150) } }
 async function adminDo(label) {
   await page.evaluate(l => [...document.querySelectorAll('.adm__next button')].find(b => b.textContent.includes(l)).click(), label)
   await waitFor(async () => !!(await page.$('.dlg')))
@@ -87,6 +91,15 @@ await page.click('.dlg .btn--primary'); await sleep(900)
 const dumpImp = await page.evaluate(() => window.__fakeDb.dump())
 ok('old data lands in history/2566 as names only', JSON.stringify(dumpImp['history/2566']?.pairs) === JSON.stringify([{ senior: 'พี่เก่า', juniors: ['น้องเก่า'] }]) && !JSON.stringify(dumpImp['history/2566']).includes('zzz'))
 ok('open year is unchanged for an older import', (await page.$eval('.adm__title', e => e.getAttribute('aria-label'))).includes('2569'))
+ok('history is not read until the history page opens', !(await page.evaluate(() => window.__fakeDb.watching('history'))))
+// the same year again is refused, even though the admin page never loaded history
+await page.evaluate(() => document.querySelector('.adm__import .link').click()); await sleep(200)
+await page.$eval('#imp-text', (el, v) => { const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })) }, JSON.stringify(oldDoc))
+await page.$eval('#imp-year', el => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, '2566'); el.dispatchEvent(new Event('input', { bubbles: true })) })
+await sleep(200)
+await page.evaluate(() => document.querySelector('.adm__import .btn--primary').click()); await sleep(250)
+await page.click('.dlg .btn--primary'); await sleep(900)
+ok('importing a year that is already saved is refused', (await text()).includes('ปี 2566 มีในประวัติแล้ว'))
 await adminOut()
 
 /* ── 2. people register ── */
@@ -189,6 +202,9 @@ await waitFor(async () => page.url().endsWith('#me'))
 await go('#history')
 await page.type('#h-q', 'ปอนด์'); await sleep(300)
 ok('signed-in student sees their line in history', (await page.$eval('.lin', e => e.innerText).catch(() => '')).includes(seniorName))
+await page.evaluate(() => document.querySelectorAll('.tl__more').forEach(b => b.click())); await sleep(300)
+const notesTxt = await page.$$eval('.tl__notes', n => n.map(x => x.innerText).join('\n'))
+ok('history shows the messages people left for their pair', notesTxt.includes('ยินดีต้อนรับนะ') && notesTxt.includes('ig ของน้อง'))
 await go('#me')
 await signOutStudent()
 
@@ -211,6 +227,37 @@ ok('the same Google account registers again in the new year', (await register('�
 await signOutStudent()
 await go('')
 ok('home shows the new year', (await page.$eval('.hero-year', e => e.getAttribute('aria-label')).catch(() => '')).includes('2570'))
+
+/* ── 11. an admin adds another admin by Gmail; the supervisor can never be removed ── */
+await adminIn()
+const adminList = () => page.$$eval('.adm__admin-list li', ls => ls.map(l => ({ t: l.innerText, rm: !!l.querySelector('.link') })))
+const row = (al, m) => al.find(a => a.t.includes(m))
+const confirmDlg = async () => { await waitFor(async () => !!(await page.$('.dlg'))); await page.click('.dlg .btn--primary'); await sleep(800) }
+let al = await adminList()
+ok('admin list: supervisor first and marked, self without remove', al.length === 2 && al[0].t.includes('tampapaya2@gmail.com') && al[0].t.includes('ผู้ดูแลหลัก') && !al[0].rm && !row(al, 'admin@test.example').rm)
+await page.type('#adm-mail', 'not-an-email')
+ok('add button stays disabled for a bad email', await page.$eval('.adm__admin-add button[type=submit]', b => b.disabled))
+await page.click('#adm-mail', { clickCount: 3 }); await page.type('#adm-mail', 'Second@gmail.test')
+await page.click('.adm__admin-add button[type=submit]'); await confirmDlg()
+al = await adminList()
+ok('a second admin is added (stored lowercase)', al.length === 3 && row(al, 'second@gmail.test')?.rm)
+ok('the stored admin doc has only who and when', JSON.stringify(Object.keys((await page.evaluate(() => window.__fakeDb.dump()))['admins/second@gmail.test'] || {}).sort()) === '["addedAt","addedBy"]')
+ok('an admin cannot delete the supervisor even directly', (await page.evaluate(() => window.__fakeDb.quiet(() => window.__fakeDb.tryDelete('admins/tampapaya2@gmail.com')))) === 'denied')
+await adminOut()
+await go('#admin'); await pick('second@gmail.test'); await clickGoogle()
+ok('the new admin can sign in', await waitFor(async () => !!(await page.$('.adm__next'))))
+ok('admin emails are masked by default', (await page.$$('.adm__admin-list .mask')).length === 3)
+await showAll()
+await page.evaluate(() => [...document.querySelectorAll('.adm__admin-list li')].find(l => l.innerText.includes('admin@test.example')).querySelector('.link').click())
+await confirmDlg()
+al = await adminList()
+ok('an admin can remove another admin', al.length === 2 && !row(al, 'admin@test.example') && !row(al, 'tampapaya2@gmail.com').rm)
+await adminOut()
+await go('#admin'); await pick('admin@test.example'); await clickGoogle(); await sleep(900)
+ok('a removed admin is turned away', (await page.$eval('.a-err', e => e.innerText).catch(() => '')).includes('ไม่อยู่ในรายชื่อแอดมิน') && !(await page.$('.adm__next')))
+await go('#admin'); await pick('tampapaya2@gmail.com'); await clickGoogle()
+ok('the supervisor gets in without an admins doc', await waitFor(async () => !!(await page.$('.adm__next'))))
+await adminOut()
 
 ok('no permission errors or crashes in the app', appErrors.length === 0)
 if (appErrors.length) console.log(appErrors.slice(0, 5))
