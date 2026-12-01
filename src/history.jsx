@@ -120,6 +120,7 @@ function Notes({ pair }) {
 export default function History({ go, me }) {
   const [, force] = useState(0)
   useEffect(() => api.subscribe(() => force(n => n + 1)), [])
+  useEffect(() => { api.watchHistory() })   // no-op once watching; retries after sign-in
   const [q, setQ] = useState('')
   const hist = api.getHistory()
   const canSee = api.IS_DEMO || me || api.isAdmin()

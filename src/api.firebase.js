@@ -46,7 +46,7 @@ export const getStatus = () => ({
 
 /* ── signed-in cache ── */
 let user = null, admin = false, authKnown = false
-let juniorWatch = false, seniorWatch = false
+let juniorWatch = false, seniorWatch = false, histWatch = false
 let meDoc, meLoaded = false
 let myReveal = null, revealLoaded = false            // junior
 let myJuniors = [], matchLoaded = false               // senior: junior uids
@@ -60,7 +60,7 @@ let subs = [], jSubs = {}
 const reset = () => {
   subs.forEach(u => u()); subs = []
   Object.values(jSubs).forEach(u => u()); jSubs = {}
-  admin = false; meDoc = undefined; meLoaded = false; juniorWatch = false; seniorWatch = false
+  admin = false; meDoc = undefined; meLoaded = false; juniorWatch = false; seniorWatch = false; histWatch = false
   aAdmins = []
   myReveal = null; revealLoaded = false; myJuniors = []; matchLoaded = false
   for (const k in jUsers) delete jUsers[k]
@@ -109,7 +109,6 @@ onAuthStateChanged(auth, async u => {
     emit()
   })
   watch(doc(db, 'directory', 'seniors'), s => { seniorList = s.exists() ? s.data().names || [] : []; emit() })
-  subs.push(onSnapshot(collection(db, 'history'), q => { history = q.docs.map(d => d.data()); emit() }, e => console.warn('history', e.code)))
   emit()
 })
 
@@ -460,6 +459,12 @@ export async function adminResetDemo() { fail('ใช้ได้เฉพาะ
 
 /* ── history: each year's pairs, saved after reveal day, kept forever ── */
 export const getHistory = () => [...history].sort((a, b) => b.year - a.year)
+// read only when the history page opens: one read per saved year, so normal visits don't pay for it as years pile up
+export function watchHistory() {
+  if (histWatch || !user) return
+  histWatch = true
+  subs.push(onSnapshot(collection(db, 'history'), q => { history = q.docs.map(d => d.data()); emit() }, e => console.warn('history', e.code)))
+}
 
 export async function adminArchive() {
   if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
@@ -487,7 +492,7 @@ export async function adminImportHistory(year, pairs) {
   if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
   checkYear(year)
   pairs = parseOld(JSON.stringify({ pairs })).pairs
-  if (history.some(h => h.year === year)) fail(`ปี ${year} มีในประวัติแล้ว`)
+  if ((await getDoc(doc(db, 'history', String(year)))).exists()) fail(`ปี ${year} มีในประวัติแล้ว`)
   const ops = [['set', doc(db, 'history', String(year)), { year, savedAt: serverTimestamp(), pairs, imported: true }]]
   const bump = !aUsers.length && !state.matched && (state.year || 2569) <= year
   if (bump) ops.push(['update', doc(db, 'state', 'main'), { year: year + 1, archived: false }])

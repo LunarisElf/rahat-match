@@ -209,6 +209,7 @@ export function onSnapshot(ref, next, err) {
 // test harness only: lets a test peek at the database the way an attacker with the console could NOT
 if (typeof window !== 'undefined') window.__fakeDb = {
   dump: () => clone(S),
+  watching: path => [...live].some(l => l.ref.path === path),
   reset: () => { S = { 'admins/admin@test.example': {} }; persist() },
   // what the signed-in person could read if they typed it in the console (goes through the rules)
   tryGet: path => (canRead(path, 'get') ? clone(S[path] ?? null) : 'denied'),

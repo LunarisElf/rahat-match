@@ -249,6 +249,7 @@ export async function adminRemove(id) { await wait(); db.users = db.users.filter
 export async function adminResetDemo() { await wait(); db = seed(); commit(); }
 
 /* ── history: each year's pairs, saved after reveal day, kept forever ── */
+export const watchHistory = () => {};
 export const getHistory = () => Object.values(db.history || {}).sort((a, b) => b.year - a.year)
 
 export async function adminArchive() {
