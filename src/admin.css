@@ -21,7 +21,7 @@ main[data-view="admin"] > .adm { display: block; }
   padding: var(--s-5) var(--s-6); border-radius: var(--r-lg); background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
 .adm__next-t { margin: 0; font: 500 var(--t-card)/1.3 var(--font-display); color: #fff; }
 .adm__next-d { margin: var(--s-1) 0 0; color: var(--p-inv-muted); }
-.adm__next .btn--secondary { background: rgba(255,255,255,.1); color: #fff; border-color: transparent; }
+.adm__next .btn--secondary { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.28); }
 .adm__next .btn--secondary:hover { background: rgba(255,255,255,.18); }
 
 /* body */
@@ -49,8 +49,8 @@ main[data-view="admin"] > .adm { display: block; }
 .empty { padding: var(--s-6) 0; }
 
 /* avatars and tags */
-.avatar { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--surface); color: var(--navy); font: 500 15px/1 var(--font-display); }
-.avatar--s { background: var(--navy); color: var(--yellow); }
+.avatar { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--navy); font: 500 15px/1 var(--font-display); }   /* white disc: shows on the grey cards */
+.avatar--s { background: var(--navy); color: var(--yellow); box-shadow: none; }
 .tag { height: 26px; font-size: 13px; }
 .tag--mid { background: var(--yellow-soft); border-color: transparent; color: var(--navy); }
 .tag--ok { background: var(--navy); border-color: var(--navy); color: #fff; }
@@ -138,3 +138,7 @@ main[data-view="admin"] > .adm { display: block; }
 
 .adm__next .btn--secondary.adm__danger { color: #f97066; }
 .adm__next .btn--secondary.adm__danger:hover { background: rgba(249,112,102,.14); }
+
+html .adm__next .btn.btn--secondary { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+html .adm__next .btn.btn--secondary:hover { background: rgba(255,255,255,.22); }
+html .adm__next .btn.btn--secondary.adm__danger { color: #ff8a80; border-color: rgba(255,138,128,.5); }
