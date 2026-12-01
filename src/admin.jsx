@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as api from './api.js';
 import { ShuffleBoard, Count, confetti } from './fun.jsx';
 import { SplitText } from './motion.jsx';
@@ -34,7 +35,8 @@ export function Confirm({ ask, onClose }) {
     const el = back.current;
     return () => { removeEventListener('keydown', key); el?.focus?.(); };
   }, [onClose]);
-  return (
+  // portal: a transformed ancestor (tilted card) would otherwise trap the fixed backdrop inside it
+  return createPortal(
     <div className="dlg" onPointerDown={e => e.target === e.currentTarget && onClose()}>
       <div className={'dlg__box' + (ask.danger ? ' is-danger' : '')} ref={box} role="dialog" aria-modal="true" aria-labelledby="dlg-q" aria-describedby="dlg-d">
         <p id="dlg-q" className="dlg__q">{ask.q}</p>
@@ -45,7 +47,7 @@ export function Confirm({ ask, onClose }) {
         </div>
       </div>
     </div>
-  );
+  , document.body);
 }
 
 function Stepper({ phase }) {
