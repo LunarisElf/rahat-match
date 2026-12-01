@@ -181,7 +181,7 @@ function HiddenShuffle(props) { return <ShuffleBoard {...props} mask={useHide().
 // who can sign in as admin: add a Gmail, remove someone else (you can't remove yourself)
 function Admins({ ask, onAdd, onRemove }) {
   const [mail, setMail] = useState('');
-  const list = api.adminAdmins(), self = api.adminSelfEmail();
+  const list = api.adminAdmins(), self = api.adminSelfEmail(), sup = api.adminSupervisor();
   const { shown } = useHide();
   const e = mail.trim().toLowerCase();
   const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
@@ -192,7 +192,9 @@ function Admins({ ask, onAdd, onRemove }) {
         {list.map(m => (
           <li key={m}>
             <span className="adm__admin-mail"><Mask show={shown('a:' + m)} text={m} /><Peek k={'a:' + m} /></span>
-            {m === self
+            {m === sup
+              ? <span className="muted t-small">ผู้ดูแลหลัก{m === self ? ' · คุณ' : ''}</span>
+              : m === self
               ? <span className="muted t-small">คุณ</span>
               : <button type="button" className="link" onClick={() => ask({ q: shown('a:' + m) ? `ลบ ${m} ออกจากแอดมิน?` : 'ลบแอดมินคนนี้?', d: 'คนนี้จะเข้าหน้าแอดมินไม่ได้อีก', ok: 'ลบ', danger: true, go: () => onRemove(m) })}>ลบ</button>}
           </li>

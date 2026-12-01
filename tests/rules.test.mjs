@@ -166,6 +166,8 @@ test('admins: only admins list, add and remove other admins; nobody removes them
   await assertFails(setDoc(doc(as('j1'), 'admins/j1x@gmail.com'), {}))               // non-admin cannot add
   await assertFails(deleteDoc(doc(a, 'admins/a1@gmail.com')))                       // not yourself
   await assertSucceeds(deleteDoc(doc(a, 'admins/new1@gmail.com')))                  // someone else
+  await assertFails(deleteDoc(doc(a, 'admins/tampapaya2@gmail.com')))               // never the supervisor
+  await assertSucceeds(getDocs(collection(as('sup', 'tampapaya2@gmail.com'), 'matches')))   // supervisor is admin with no doc
   await assertFails(deleteDoc(doc(as('j1'), 'admins/a1@gmail.com')))                // non-admin cannot remove
 })
 

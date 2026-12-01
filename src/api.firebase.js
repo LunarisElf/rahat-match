@@ -10,6 +10,7 @@
 */
 import { auth, db } from './firebase.js'
 import { parseOld, checkYear } from './oldImport.js'
+import { SUPERVISOR } from './supervisor.js'
 import { onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut as fbSignOut } from 'firebase/auth'
 import { doc, collection, getDoc, setDoc, updateDoc, onSnapshot, runTransaction, writeBatch, deleteField, serverTimestamp } from 'firebase/firestore'
 
@@ -91,7 +92,8 @@ onAuthStateChanged(auth, async u => {
   if (!u) { emit(); return }
 
   if (auth.currentUser?.uid !== u.uid) return   // already signed out again (an unlisted admin)
-  try { admin = !!u.email && (await getDoc(doc(db, 'admins', u.email.toLowerCase()))).exists() } catch { admin = false }
+  const em = (u.email || '').toLowerCase()
+  try { admin = !!em && (em === SUPERVISOR || (await getDoc(doc(db, 'admins', em))).exists()) } catch { admin = em === SUPERVISOR }
   if (user !== u) return   // signed out meanwhile
   if (admin) { await ensureBaseDocs(); watchAdmin() }
 
@@ -309,7 +311,7 @@ export async function adminSignIn() {
   await googleIn()
   const u = auth.currentUser
   const mail = (u.email || '').toLowerCase()
-  const ok = mail && (await getDoc(doc(db, 'admins', mail)).catch(() => null))?.exists()
+  const ok = mail && (mail === SUPERVISOR || (await getDoc(doc(db, 'admins', mail)).catch(() => null))?.exists())
   if (!ok) { await fbSignOut(auth); fail(`${mail || 'บัญชีนี้'} ไม่อยู่ในรายชื่อแอดมิน เจ้าของโปรเจกต์เพิ่มได้ที่ Firestore → admins → Document ID = อีเมลนี้`) }
   await new Promise((r, j) => {
     const t = setTimeout(() => { off(); j(Object.assign(new Error('เชื่อมต่อนานเกินไป ลองใหม่'), { ui: true })) }, 12000)
@@ -523,13 +525,14 @@ export const openEnvelope = key => setPref('env-' + key, true)
 /* ── admins: any admin can add or remove another admin (full trust); you cannot remove yourself ── */
 const mailOk = e => e.length <= 100 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)
 export const adminSelfEmail = () => (user?.email || '').toLowerCase()
-export const adminAdmins = () => aAdmins.map(a => a.id).sort()
+export const adminSupervisor = () => SUPERVISOR
+export const adminAdmins = () => [...new Set([SUPERVISOR, ...aAdmins.map(a => a.id)])].sort((a, b) => (b === SUPERVISOR) - (a === SUPERVISOR) || a.localeCompare(b))
 
 export async function adminAddAdmin(email) {
   if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
   const e = String(email || '').trim().toLowerCase()
   if (!mailOk(e)) fail('อีเมลไม่ถูกต้อง')
-  if (aAdmins.some(a => a.id === e)) fail(`${e} เป็นแอดมินอยู่แล้ว`)
+  if (e === SUPERVISOR || aAdmins.some(a => a.id === e)) fail(`${e} เป็นแอดมินอยู่แล้ว`)
   await setDoc(doc(db, 'admins', e), { addedBy: adminSelfEmail(), addedAt: serverTimestamp() })
   return e
 }
@@ -537,6 +540,7 @@ export async function adminAddAdmin(email) {
 export async function adminRemoveAdmin(email) {
   if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
   const e = String(email || '').trim().toLowerCase()
+  if (e === SUPERVISOR) fail('ผู้ดูแลหลักลบไม่ได้')
   if (e === adminSelfEmail()) fail('ลบตัวเองไม่ได้ ให้แอดมินคนอื่นลบให้')
   await commitOps([['delete', doc(db, 'admins', e)]])
 }

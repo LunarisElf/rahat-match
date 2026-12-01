@@ -93,3 +93,6 @@ npx vite preview --mode fbtest --outDir dist-fbtest --port 4174
 
 ## History keeps messages and songs
 Archiving a year now saves each person's message and song into `history/{year}.pairs[].notes` (keyed by nickname). The history page shows them under "ข้อความและเพลง". Years imported from the old site are names only. Anyone signed in can read history, so these messages are visible to every registered person.
+
+## Supervisor
+`tampapaya2@gmail.com` is the supervisor, set in `firestore.rules` (`supervisor()`) and `src/supervisor.js`; keep the two the same. The supervisor is always an admin, even without an `admins/` doc, and no admin can remove them: the rules refuse the delete. Only editing those two files and re-publishing the rules changes it.

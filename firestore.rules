@@ -37,9 +37,11 @@ service cloud.firestore {
     function me() { return request.auth.uid; }
     // แอดมิน = บัญชี Google ที่ยืนยันอีเมลแล้ว และอีเมลนั้นมีเอกสารใน admins/
     function myEmail() { return request.auth.token.email; }
+    // ผู้ดูแลหลัก: เป็นแอดมินเสมอ ไม่มีใครลบได้ (เปลี่ยนได้ทางไฟล์นี้เท่านั้น ต้องตรงกับ src/supervisor.js)
+    function supervisor() { return 'tampapaya2@gmail.com'; }
     function isAdmin() {
       return signedIn() && request.auth.token.email_verified == true
-        && exists(/databases/$(database)/documents/admins/$(myEmail()));
+        && (myEmail() == supervisor() || exists(/databases/$(database)/documents/admins/$(myEmail())));
     }
     function state() { return get(/databases/$(database)/documents/state/main).data; }
 
@@ -169,7 +171,7 @@ service cloud.firestore {
         && email == email.lower() && email.size() <= 100
         && email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
         && request.resource.data.keys().hasOnly(['addedBy', 'addedAt']);
-      allow delete: if isAdmin() && email != myEmail();
+      allow delete: if isAdmin() && email != myEmail() && email != supervisor();
       allow update: if false;
     }
 

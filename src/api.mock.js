@@ -1,3 +1,4 @@
+import { SUPERVISOR } from './supervisor.js';
 /*
   Mock backend. Every screen talks only to the functions exported here, so the new backend
   (auth, per-user docs, server-side matching) replaces this file and nothing else.
@@ -306,17 +307,19 @@ export async function adminImportHistory(year, pairs) {
 const mailOk = e => e.length <= 100 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 const admins = () => (db.admins ||= [MOCK_ADMIN]);
 export const adminSelfEmail = () => MOCK_ADMIN;
-export const adminAdmins = () => [...admins()].sort();
+export const adminSupervisor = () => SUPERVISOR;
+export const adminAdmins = () => [...new Set([SUPERVISOR, ...admins()])].sort((a, b) => (b === SUPERVISOR) - (a === SUPERVISOR) || a.localeCompare(b));
 export async function adminAddAdmin(email) {
   await wait(120);
   const e = String(email || '').trim().toLowerCase();
   if (!mailOk(e)) throw new Error('อีเมลไม่ถูกต้อง');
-  if (admins().includes(e)) throw new Error(`${e} เป็นแอดมินอยู่แล้ว`);
+  if (e === SUPERVISOR || admins().includes(e)) throw new Error(`${e} เป็นแอดมินอยู่แล้ว`);
   admins().push(e); commit(); return e;
 }
 export async function adminRemoveAdmin(email) {
   await wait(120);
   const e = String(email || '').trim().toLowerCase();
+  if (e === SUPERVISOR) throw new Error('ผู้ดูแลหลักลบไม่ได้');
   if (e === MOCK_ADMIN) throw new Error('ลบตัวเองไม่ได้ ให้แอดมินคนอื่นลบให้');
   db.admins = admins().filter(x => x !== e); commit();
 }
