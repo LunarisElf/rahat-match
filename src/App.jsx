@@ -91,24 +91,31 @@ function Footer() {
 
 function Nav({ view, go, me }) {
   useDb();
-  const closed = api.getStatus().matched || api.getStatus().locked;   // after the draw a visitor can only sign in, not register
+  const st = api.getStatus();
+  const closed = st.matched || st.locked;   // after the draw a visitor can only sign in, not register
+  const phase = st.revealed ? 'เฉลยแล้ว' : st.matched ? 'สุ่มคู่แล้ว' : st.locked ? 'ปิดรับ' : 'เปิดรับ';
+  // a junior away from their page sees how many hints arrived since they last looked
+  const rev = me && view !== 'me' && st.matched ? api.getMyReveal(me.id) : null;
+  const fresh = rev?.role === 'junior' && !rev.revealed ? Math.max(0, (rev.senior?.hints.length ?? 0) - api.seenHints(`${me.id}-${st.matchedAt}`)) : 0;
+  const cur = v => (view === v ? 'page' : undefined);
   return (
     <header className="nav">
       <div className="wrap nav__bar">
         <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>ข้ามไปที่เนื้อหา</a>
-        <a className="nav__logo" href="#main" onClick={e => { e.preventDefault(); go('home'); }}><Mark />คู่รหัส</a>
+        <a className="nav__logo" href="#main" onClick={e => { e.preventDefault(); go('home'); }}><Mark />คู่รหัส<span className="nav__year">{st.year}</span></a>
+        <span className={'nav__phase is-' + (st.revealed ? 'rev' : st.matched ? 'drawn' : st.locked ? 'locked' : 'open')}><span className="sr-only">สถานะรอบนี้: </span>{phase}</span>
         <nav className="nav__links" aria-label="เมนูหลัก">
           <div className="nav__item"><a className="nav__link" href="#how" onClick={() => view !== 'home' && go('home', 'how')}>วิธีจับคู่</a></div>
           <div className="nav__item"><a className="nav__link" href="#secret" onClick={() => view !== 'home' && go('home', 'secret')}>ความลับ</a></div>
-          <div className="nav__item"><a className="nav__link" href="#history">ประวัติ</a></div>
-          <div className="nav__item"><a className="nav__link" href="#admin">แอดมิน</a></div>
+          <div className="nav__item"><a className="nav__link" href="#history" aria-current={cur('history')}>ประวัติ</a></div>
+          <div className="nav__item"><a className="nav__link" href="#admin" aria-current={cur('admin')}>แอดมิน</a></div>
         </nav>
         <div className="nav__actions">
           {view === 'register' || view === 'admin' ? null
             : me && view === 'me'
             ? <button className="btn btn--secondary" onClick={() => { api.signOut(); go('home'); }}>ออกจากระบบ</button>
             : me
-            ? <button className="btn btn--primary" onClick={() => go('me')}>ดูหน้าของฉัน</button>
+            ? <button className="btn btn--primary nav__me" onClick={() => go('me')}>ดูหน้าของฉัน{fresh > 0 && <span className="nav__new" aria-label={`คำใบ้ใหม่ ${fresh} อัน`}>{fresh}</span>}</button>
             : closed
             ? <button className="btn btn--primary" onClick={() => go('home', 'signin')}>เข้าสู่ระบบ</button>
             : <button className="btn btn--primary" onClick={() => go('register')}>ลงทะเบียน</button>}
