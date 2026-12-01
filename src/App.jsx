@@ -1,11 +1,11 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import * as api from './api.js';
 import './App.css';
-import { SplitText, Rotator, Scramble, Stagger, Marquee, StickySteps, WordHighlight, ScrollBar, useInteractions } from './motion.jsx';
+import { SplitText, Rotator, Scramble, Stagger, StickySteps, WordHighlight, ScrollBar, useInteractions } from './motion.jsx';
 import AdminDashboard, { Confirm } from './admin.jsx';
 import History from './history.jsx';
 import { LineArt } from './lines.jsx';
-import { Cursor, WaveText } from './interact.jsx';
+import { WaveText } from './interact.jsx';
 import { Envelope, HintList, DemoHints, GuessBox, HintIdeas, ShuffleBoard, Count, confetti, buzz } from './fun.jsx';
 
 const useDb = () => {
@@ -40,7 +40,7 @@ function useGoogle(after) {
   const run = async () => {
     setBusy(true); setErr('');
     try { await after(await api.signInGoogle()); }
-    catch (e) { setErr(e.ui ? e.message : 'เข้าสู่ระบบไม่สำเร็จ ลองใหม่'); }
+    catch (e) { setErr(api.errText(e, 'เข้าสู่ระบบไม่สำเร็จ ลองใหม่')); }
     finally { setBusy(false); }
   };
   return { run, busy, err };
@@ -90,6 +90,8 @@ function Footer() {
 /* ── nav ── */
 
 function Nav({ view, go, me }) {
+  useDb();
+  const closed = api.getStatus().matched || api.getStatus().locked;   // after the draw a visitor can only sign in, not register
   return (
     <header className="nav">
       <div className="wrap nav__bar">
@@ -107,6 +109,8 @@ function Nav({ view, go, me }) {
             ? <button className="btn btn--secondary" onClick={() => { api.signOut(); go('home'); }}>ออกจากระบบ</button>
             : me
             ? <button className="btn btn--primary" onClick={() => go('me')}>ดูหน้าของฉัน</button>
+            : closed
+            ? <button className="btn btn--primary" onClick={() => go('home', 'signin')}>เข้าสู่ระบบ</button>
             : <button className="btn btn--primary" onClick={() => go('register')}>ลงทะเบียน</button>}
         </div>
         <button className="nav__toggle" type="button" aria-expanded="false" aria-label="เมนู">
@@ -185,11 +189,16 @@ function Home({ go, me }) {
             </div>
             {!me && (s.matched || s.locked) && <p className="hero-closed" role="status">{s.matched ? 'รอบนี้สุ่มคู่ไปแล้ว ลงทะเบียนเพิ่มไม่ได้ ถ้าตกหล่นติดต่อแอดมิน' : 'แอดมินปิดรับลงทะเบียนไว้ชั่วคราว กลับมาใหม่ภายหลัง'}</p>}
           </div>
-          <div className="span-5 start-8 hero-side ground-base">{me ? <MeCard me={me} go={go} /> : <SignIn go={go} />}</div>
+          <div id="signin" className="span-5 start-8 hero-side ground-base">{me ? <MeCard me={me} go={go} /> : <SignIn go={go} />}</div>
         </div>
       </section>
 
-      <Marquee items={['พี่ชอบชาเย็นหวานน้อย', 'พี่นั่งแถวหน้าคาบเคมี', 'ชื่อพี่มีสามพยางค์', 'พี่อยู่ชมรมดนตรี', 'พี่ใส่นาฬิกาสีดำทุกวัน', 'พี่ชอบแมวมากกว่าหมา', 'พี่เล่นบาสทุกเย็น', 'พี่สูงกว่า 175']} />
+      {/* the hint strip stays still: the home page already moves enough, and phones in class pay for every loop */}
+      <div className="marquee marquee--still">
+        <ul className="marquee__track" aria-label="ตัวอย่างคำใบ้">
+          {['พี่ชอบชาเย็นหวานน้อย', 'พี่นั่งแถวหน้าคาบเคมี', 'ชื่อพี่มีสามพยางค์', 'พี่อยู่ชมรมดนตรี', 'พี่ใส่นาฬิกาสีดำทุกวัน', 'พี่ชอบแมวมากกว่าหมา', 'พี่เล่นบาสทุกเย็น', 'พี่สูงกว่า 175'].map(t => <li key={t} className="marquee__item">{t}</li>)}
+        </ul>
+      </div>
 
       <section id="how" className="how-sec" aria-labelledby="how-h">
         <div className="wrap how-head"><SplitText as="h2" onView text="สามขั้น จากลงชื่อถึงวันเฉลย" className="" /><span id="how-h" className="sr-only">วิธีจับคู่</span></div>
@@ -274,7 +283,7 @@ function Register({ go }) {
       await api.register({ name: f.name, role: f.role, message: f.message.trim(), song: f.songUrl ? { url: f.songUrl, title: '' } : null });
       confetti();
       go('me');
-    } catch (e2) { setErrs({ form: e2.ui ? e2.message : 'บันทึกไม่สำเร็จ ลองใหม่' }); }
+    } catch (e2) { setErrs({ form: api.errText(e2, 'บันทึกไม่สำเร็จ ลองใหม่') }); }
     finally { setBusy(false); }
   };
 
@@ -384,6 +393,8 @@ function Me({ me, go }) {
   const reveal = api.getMyReveal(me.id);
   const [tab, setTab] = useState(0);
   const [drafts, setDrafts] = useState({});
+  const [hintErr, setHintErr] = useState('');
+  const [added, setAdded] = useState('');   // '<juniorId>:<index>' of the hint just sent, for its landing
   const [busy, setBusy] = useState(false);
   const out = () => { api.signOut(); go('home'); };
   const signOutRow = <div className="btn-row me-out"><button className="btn btn--secondary" onClick={out}>ออกจากระบบ</button></div>;
@@ -396,9 +407,12 @@ function Me({ me, go }) {
   const myHints = reveal?.role === 'junior' ? reveal.senior?.hints.length ?? 0 : 0;
   useEffect(() => { if (opened && reveal?.role === 'junior') api.markHintsSeen(pairKey, myHints); }, [opened, myHints, pairKey, reveal?.role]);
   const revealKey = pairKey + '-rev';
+  const [revOpened, setRevOpened] = useState(() => api.envelopeOpened(revealKey));
+  const openReveal = () => { api.openEnvelope(revealKey); setRevOpened(true); setTimeout(() => confetti(90), 400); };
+  // seniors have nothing hidden to open on reveal day: they just get the confetti once
   useEffect(() => {
-    if (opened && reveal?.revealed && !api.envelopeOpened(revealKey)) { api.openEnvelope(revealKey); setTimeout(() => confetti(90), 400); }
-  }, [opened, reveal?.revealed, revealKey]);
+    if (opened && reveal?.revealed && reveal.role !== 'junior' && !api.envelopeOpened(revealKey)) openReveal();
+  }, [opened, reveal?.revealed, reveal?.role, revealKey]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!reveal) {
     return (
@@ -408,17 +422,17 @@ function Me({ me, go }) {
             <p className="t-label">{roleName(me.role)}</p>
             <SplitText as="h1" text={`${me.name}, รอวันสุ่มคู่`} />
             <p className="t-lead measure">แก้ข้อความถึงคู่ได้จนกว่าแอดมินจะสุ่ม หลังสุ่มหน้านี้จะเปลี่ยนเป็นการ์ดคู่ของคุณ</p>
-            {signOutRow}
           </div>
           <form className="card span-6 start-7 stack-5" noValidate onSubmit={async e => {
             e.preventDefault();
-            try { await api.updateMe(me.id, { message: msg.trim() }); setNote('บันทึกข้อความแล้ว'); } catch (er) { setNote(er.message); }
+            try { await api.updateMe(me.id, { message: msg.trim() }); setNote('บันทึกข้อความแล้ว'); } catch (er) { setNote(api.errText(er, 'บันทึกไม่สำเร็จ ลองใหม่')); }
           }}>
             <div className="field"><label htmlFor="m-msg">ข้อความถึงคู่</label>
               <textarea id="m-msg" value={msg} onChange={e => { setMsg(e.target.value); setNote(''); }} maxLength={280} /></div>
             <div className="btn-row"><button className="btn btn--primary" type="submit">บันทึกข้อความ</button></div>
             <p className="form__status" role="status">{note}</p>
           </form>
+          {signOutRow}
         </div>
       </section>
     );
@@ -432,8 +446,18 @@ function Me({ me, go }) {
           <Envelope
             title={reveal.role === 'junior' ? 'มีจดหมายจากพี่รหัสถึงคุณ' : reveal.juniors.length > 1 ? `น้องของคุณ ${reveal.juniors.length} คนมาแล้ว` : 'น้องรหัสของคุณมาแล้ว'}
             from={reveal.role === 'junior' ? '???' : 'น้อง'}
-            onOpen={() => { api.openEnvelope(pairKey); setOpened(true); }}
+            onOpen={() => { api.openEnvelope(pairKey); setOpened(true); if (reveal.revealed && reveal.role === 'junior') openReveal(); }}
           />
+        </div>
+      </section>
+    );
+  }
+
+  if (reveal.role === 'junior' && reveal.revealed && reveal.senior && !revOpened) {
+    return (
+      <section className="section--hero flow" data-enter>
+        <div className="wrap">
+          <Envelope title="วันเฉลยมาแล้ว ชื่อพี่รหัสอยู่ในซองนี้" from="?" onOpen={openReveal} />
         </div>
       </section>
     );
@@ -451,12 +475,12 @@ function Me({ me, go }) {
             <p className="t-lead measure">{!s ? 'จำนวนพี่กับน้องไม่เท่ากัน ติดต่อแอดมินเพื่อจับคู่เพิ่ม'
               : reveal.revealed ? `พี่รหัสของคุณคือ${s.name} ไปทักพี่ได้เลย`
               : newCount > 0 ? `พี่เพิ่มคำใบ้ใหม่ ${newCount} อันตั้งแต่ครั้งก่อน อ่านแล้วลองเดาดู` : 'ชื่อพี่ยังเป็นความลับ อ่านคำใบ้แล้วลองเดาดู พี่เพิ่มคำใบ้ได้เรื่อยๆ'}</p>
-            {signOutRow}
           </div>
           <div className="span-6 start-7 stack-5">{s && <>
             <RevealCard label={reveal.revealed ? 'พี่รหัสของคุณคือ' : 'พี่รหัสของคุณ'} name={s.name} revealed={reveal.revealed} message={s.message} song={s.song} hints={s.hints} seen={seenAtOpen} />
             <GuessBox names={api.seniorNames()} guesses={reveal.guesses} revealed={reveal.revealed} answer={s.name} onGuess={n => api.addGuess(me.id, n)} />
           </>}</div>
+          {signOutRow}
         </div>
       </section>
     );
@@ -470,8 +494,8 @@ function Me({ me, go }) {
             <p className="t-label">พี่รหัส {me.name}</p>
             <h1>รอบนี้ยังไม่มีน้อง</h1>
             <p className="t-lead measure">พี่มีมากกว่าน้องในรอบนี้ หรือน้องของคุณถูกลบออกจากรายชื่อ ติดต่อแอดมินเพื่อจับคู่เพิ่ม</p>
-            {signOutRow}
           </div>
+          {signOutRow}
         </div>
       </section>
     );
@@ -480,7 +504,7 @@ function Me({ me, go }) {
   const j = reveal.juniors[Math.min(tab, reveal.juniors.length - 1)];
   const hint = drafts[j.id] || '';
   const setHint = v => setDrafts(d => ({ ...d, [j.id]: v }));
-  const guard = fn => async () => { if (busy) return; setBusy(true); try { await fn(); } catch (e) { /* keep the draft */ } finally { setBusy(false); } };
+  const guard = fn => async () => { if (busy) return; setBusy(true); setHintErr(''); try { await fn(); } catch (e) { setHintErr(api.errText(e)); /* the draft stays in the box */ } finally { setBusy(false); } };
   return (
     <section className="section--hero flow" data-enter>
       <div className="wrap grid">
@@ -488,13 +512,11 @@ function Me({ me, go }) {
           <p className="t-label">พี่รหัส {me.name}</p>
           <h1>{reveal.juniors.length > 1 ? `คุณได้น้อง ${reveal.juniors.length} คน` : 'น้องรหัสของคุณ'}</h1>
           <p className="t-lead measure">{reveal.revealed ? 'วันเฉลยมาแล้ว น้องเห็นชื่อคุณแล้ว ทักไปหาน้องได้เลย' : 'น้องไม่เห็นชื่อคุณ เห็นแค่ข้อความกับคำใบ้ เพิ่มคำใบ้ทีละอันให้น้องค่อยๆ เดา'}</p>
-          {reveal.juniors.length < 2 && signOutRow}
           {reveal.juniors.length > 1 && (
             <div className="tabs" role="tablist" aria-label="น้องรหัส">
               {reveal.juniors.map((x, i) => <button key={x.id} role="tab" className="tab" aria-selected={i === tab} onClick={() => setTab(i)}>{x.name}</button>)}
             </div>
           )}
-          {reveal.juniors.length > 1 && signOutRow}
         </div>
         <div className="span-6 start-7 stack-5">
           <RevealCard key={j.id} label="น้องรหัสของคุณ" name={j.name} message={j.message} song={j.song} />
@@ -508,18 +530,20 @@ function Me({ me, go }) {
             <h2 className="signin__title">คำใบ้ที่ให้{j.name}</h2>
             {j.hints.length ? (
               <ol className="rows hint-rows">{j.hints.map((h, i) => (
-                <li key={i}><p><span className="mono muted">{String(i + 1).padStart(2, '0')}</span> {h}</p>
+                <li key={i} className={added === `${j.id}:${i}` ? 'is-added' : undefined}><p><span className="mono muted">{String(i + 1).padStart(2, '0')}</span> {h}</p>
                   <button className="text-btn" aria-label={`ลบคำใบ้ที่ ${i + 1}`} disabled={busy} onClick={guard(() => api.removeHint(me.id, j.id, i))}>ลบ</button></li>
               ))}</ol>
             ) : <p className="muted">ยังไม่มีคำใบ้ เริ่มจากเรื่องง่ายๆ ก่อน</p>}
-            <HintIdeas onPick={t => { setHint(hint ? hint : t); document.getElementById('h-new')?.focus(); }} />
-            <form className="hint-add" noValidate onSubmit={e => { e.preventDefault(); const t = hint.trim(); if (!t) return; guard(async () => { await api.addHint(me.id, j.id, t); setHint(''); })(); }}>
+            <HintIdeas onPick={t => { setHint((hint.trim() ? hint.trimEnd() + ' ' + t : t).slice(0, 120)); document.getElementById('h-new')?.focus(); }} />
+            <form className="hint-add" noValidate onSubmit={e => { e.preventDefault(); const t = hint.trim(); if (!t) return; guard(async () => { const at = j.hints.length; await api.addHint(me.id, j.id, t); setHint(''); setAdded(`${j.id}:${at}`); setTimeout(() => setAdded(a => (a === `${j.id}:${at}` ? '' : a)), 1400); })(); }}>
               <div className="field"><label htmlFor="h-new">คำใบ้ใหม่</label>
                 <input id="h-new" value={hint} maxLength={120} onChange={e => setHint(e.target.value)} /></div>
-              <button className="btn btn--primary" type="submit" disabled={busy}>เพิ่มคำใบ้</button>
+              <button className="btn btn--primary" type="submit" disabled={busy}>{added.startsWith(j.id + ':') ? 'เพิ่มแล้ว' : 'เพิ่มคำใบ้'}</button>
             </form>
+            {hintErr && <p className="field__error" role="alert">{hintErr}</p>}
           </div>
         </div>
+        {signOutRow}
       </div>
     </section>
   );
@@ -549,7 +573,7 @@ function Admin({ go }) {
             <p className="muted">ใช้บัญชี Google ที่เจ้าของโปรเจกต์เพิ่มเป็นแอดมินไว้</p>
             <div className="btn-row"><GoogleButton busy={busy} onClick={async () => {
               setBusy(true); setErr('');
-              try { setAdmin(await api.adminSignIn()); } catch (x) { setErr(x.ui ? x.message : 'เข้าสู่ระบบไม่สำเร็จ ลองใหม่'); }
+              try { setAdmin(await api.adminSignIn()); } catch (x) { setErr(api.errText(x, 'เข้าสู่ระบบไม่สำเร็จ ลองใหม่')); }
               finally { setBusy(false); }
             }}>เข้าสู่ระบบแอดมินด้วย Google</GoogleButton></div>
             {err && <p className="field__error a-err" role="alert">{err}</p>}
@@ -592,7 +616,6 @@ export default function App() {
     <>
       <Nav view={view} go={go} me={me} />
       {view === 'home' && <ScrollBar />}
-      <Cursor />
       <main key={view} id="main" tabIndex={-1} data-view={view}>
         {me === undefined && view === 'me' && <section className="section--hero flow"><div className="wrap"><p className="t-lead muted" role="status">กำลังโหลด…</p></div></section>}
         {view === 'home' && <Home go={go} me={me} />}

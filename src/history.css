@@ -15,8 +15,9 @@ html main#main[data-view][data-view="history"] > section { height: auto; min-hei
   background: rgba(255,255,255,.07); color: #fff; font: 400 18px/1 var(--font-text);
   transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
 }
-.hist-search input::placeholder { color: rgba(255,255,255,.6); }
-.hist-search input:focus-visible, .hist-search input:focus { outline: none; border-color: var(--yellow); background: rgba(255,255,255,.1); }
+.hist-search input::placeholder { color: rgba(255,255,255,.66); }
+.hist-search input:focus { outline: none; border-color: var(--yellow); background: rgba(255,255,255,.1); }
+.hist-search input:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }   /* keyboard ring like the rest of the site */
 .hist-search input::-webkit-search-cancel-button { filter: invert(1); opacity: .6; }
 
 .hist-gate { margin-top: var(--s-6); display: grid; gap: var(--s-4); justify-items: start; color: rgba(255,255,255,.78); }

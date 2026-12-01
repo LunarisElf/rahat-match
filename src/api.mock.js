@@ -312,14 +312,14 @@ export const adminAdmins = () => [...new Set([SUPERVISOR, ...admins()])].sort((a
 export async function adminAddAdmin(email) {
   await wait(120);
   const e = String(email || '').trim().toLowerCase();
-  if (!mailOk(e)) throw new Error('อีเมลไม่ถูกต้อง');
-  if (e === SUPERVISOR || admins().includes(e)) throw new Error(`${e} เป็นแอดมินอยู่แล้ว`);
+  if (!mailOk(e)) fail('อีเมลไม่ถูกต้อง');
+  if (e === SUPERVISOR || admins().includes(e)) fail(`${e} เป็นแอดมินอยู่แล้ว`);
   admins().push(e); commit(); return e;
 }
 export async function adminRemoveAdmin(email) {
   await wait(120);
   const e = String(email || '').trim().toLowerCase();
-  if (e === SUPERVISOR) throw new Error('ผู้ดูแลหลักลบไม่ได้');
-  if (e === MOCK_ADMIN) throw new Error('ลบตัวเองไม่ได้ ให้แอดมินคนอื่นลบให้');
+  if (e === SUPERVISOR) fail('ผู้ดูแลหลักลบไม่ได้');
+  if (e === MOCK_ADMIN) fail('ลบตัวเองไม่ได้ ให้แอดมินคนอื่นลบให้');
   db.admins = admins().filter(x => x !== e); commit();
 }

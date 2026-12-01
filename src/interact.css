@@ -1,12 +1,3 @@
-/* cursor ring (mouse only): visible on navy and on white through difference blending */
-.cursor-ring { position: fixed; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; z-index: 9999; pointer-events: none;
-  border: 1.5px solid #fff; border-radius: 50%; mix-blend-mode: difference; opacity: 0;
-  transition: width .22s cubic-bezier(.22,1,.36,1), height .22s cubic-bezier(.22,1,.36,1), margin .22s cubic-bezier(.22,1,.36,1), background-color .2s, opacity .2s; }
-.cursor-ring.is-on { opacity: 1; }
-.cursor-ring.is-over { width: 58px; height: 58px; margin: -29px 0 0 -29px; background: rgba(255,255,255,.14); }
-.cursor-ring.is-down { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
-.cursor-ring.is-text { opacity: 0; }
-
 /* waving letters */
 .wave { display: inline-block; cursor: default; }
 .wave__c { display: inline-block; opacity: 0; transform: translateY(60%); animation: wave-in 700ms cubic-bezier(.22,1,.36,1) var(--d) forwards; }

@@ -94,7 +94,7 @@ await page.evaluate(() => document.querySelector('.adm__import .btn--primary').c
 await page.click('.dlg .btn--primary'); await sleep(900)
 const dumpImp = await page.evaluate(() => window.__fakeDb.dump())
 ok('old data lands in history/2566 as names only', JSON.stringify(dumpImp['history/2566']?.pairs) === JSON.stringify([{ senior: 'พี่เก่า', juniors: ['น้องเก่า'] }]) && !JSON.stringify(dumpImp['history/2566']).includes('zzz'))
-ok('open year is unchanged for an older import', (await page.$eval('.adm__title', e => e.getAttribute('aria-label'))).includes('2569'))
+ok('open year is unchanged for an older import', (await page.$eval('.adm__title', e => e.querySelector('.sr-only').textContent)).includes('2569'))
 ok('history is not read until the history page opens', !(await page.evaluate(() => window.__fakeDb.watching('history'))))
 // the same year again is refused, even though the admin page never loaded history
 await page.evaluate(() => document.querySelector('.adm__import .link').click()); await sleep(200)
@@ -161,7 +161,7 @@ ok('junior: cannot read another junior\'s reveal', (await tryGet(`reveals/${othe
 ok('junior: cannot list matches', (await tryList('matches')) === 'denied')
 const wrong = seniorName === 'ฟอร์ด' ? 'มายด์' : 'ฟอร์ด'
 await page.type('#g-q', wrong.slice(0, 2)); await sleep(150)
-await page.click('.guess__chips .chip'); await sleep(600)
+await page.click('.guess__chips .chip'); await sleep(100); await page.click('.guess__send'); await sleep(600)
 ok('junior guess is saved', (await text()).includes('เหลือ 2 ครั้ง'))
 await signOutStudent()
 
@@ -191,6 +191,9 @@ await adminDo('เปิดวันเฉลย')
 ok('admin opens reveal day', (await phase()).includes('วันเฉลย'))
 await adminOut()
 await signIn('ปอนด์', '333333')
+// reveal day opens with its own envelope before the name
+ok('reveal-day envelope shows first', await waitFor(async () => (await text()).includes('ชื่อพี่รหัสอยู่ในซองนี้')))
+await page.click('.env'); await sleep(1300)
 ok('junior now sees the senior name', await waitFor(async () => (await text()).includes(`พี่รหัสของคุณคือ${seniorName}`)))
 await page.screenshot({ path: process.env.SHOT || '/tmp/fb-reveal.png' })
 await signOutStudent()
@@ -244,7 +247,7 @@ await adminOut()
 ok('the same Google account registers again in the new year', (await register('ปอนด์', 'senior', '333333')) === null)
 await signOutStudent()
 await go('')
-ok('home shows the new year', (await page.$eval('.hero-year', e => e.getAttribute('aria-label')).catch(() => '')).includes('2570'))
+ok('home shows the new year', (await page.$eval('.hero-year', e => e.querySelector('.sr-only').textContent).catch(() => '')).includes('2570'))
 
 /* ── 11. an admin adds another admin by Gmail; the supervisor can never be removed ── */
 await adminIn()
