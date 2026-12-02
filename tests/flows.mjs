@@ -334,3 +334,34 @@ await browser.close();
   ok('no page errors (reveal)', errs.length === 0); if (errs.length) console.log(errs);
   await b2.close();
 }
+
+// light / dark: follows the device until the visitor picks; picking the device's own mode clears the choice;
+// the theme is set before first paint; on phones the toggle is a labelled row in the menu
+{
+  const b3 = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--user-data-dir=/tmp/flows-chrome3'] });
+  const p = await b3.newPage(); await p.setViewport({ width: 1440, height: 900 });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.evaluateOnNewDocument(() => { new MutationObserver((m, o) => { if (document.body) { window.__atBody = document.documentElement.dataset.theme; o.disconnect(); } }).observe(document, { childList: true, subtree: true }); });
+  const theme = () => p.evaluate(() => ({ t: document.documentElement.dataset.theme, tone: document.documentElement.dataset.tone, saved: localStorage.getItem('rm-theme'), meta: document.querySelector('meta[name=theme-color]').content, bg: getComputedStyle(document.body).backgroundColor }));
+  await p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
+  await p.goto(B); await p.evaluate(() => localStorage.clear()); await p.reload(); await sleep(700);
+  ok('light device: the page is light and nothing is saved', (await theme()).t === 'light' && (await theme()).saved === null);
+  await p.click('.theme-btn'); await sleep(500);
+  let s = await theme();
+  ok('the toggle turns the page dark and remembers it', s.t === 'dark' && s.tone === 'dark' && s.saved === 'dark' && s.meta === '#070f26' && s.bg === 'rgb(7, 15, 38)');
+  await p.reload(); await sleep(700);
+  ok('a reload keeps dark from the first paint', (await p.evaluate(() => window.__atBody)) === 'dark' && (await theme()).t === 'dark');
+  await p.click('.theme-btn'); await sleep(500);
+  s = await theme();
+  ok('choosing the device mode again clears the choice', s.t === 'light' && s.saved === null && s.meta === '#0b1f4b');
+  await p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]); await sleep(200);
+  ok('with no choice the page follows the device live', (await theme()).t === 'dark');
+  await p.reload(); await sleep(700);
+  ok('dark device: dark from the first paint', (await p.evaluate(() => window.__atBody)) === 'dark');
+  await p.setViewport({ width: 390, height: 844 }); await sleep(300);
+  for (let i = 0; i < 10 && !(await p.$eval('.nav', n => n.classList.contains('is-open'))); i++) { await p.click('.nav__toggle'); await sleep(250); }
+  const row = await p.$eval('.theme-btn', b => ({ h: b.getBoundingClientRect().height, text: b.innerText.trim() }));
+  ok('phone menu: the toggle is a labelled row', row.h >= 44 && row.text === 'โหมดสว่าง');
+  ok('no page errors (theme)', errs.length === 0); if (errs.length) console.log(errs);
+  await b3.close();
+}

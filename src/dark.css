@@ -20,7 +20,11 @@ html[data-theme="dark"] .env .env__seal { box-shadow: 0 2px 0 rgba(11,31,75,.25)
 
 /* the reveal card is navy like the bands: lit from one corner and edged, so it lifts off the page and off card surfaces */
 html[data-theme="dark"] .reveal { box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 24px 60px -20px rgba(0,0,0,.6); }
-html[data-theme="dark"] .reveal:not(:hover) { background-image: radial-gradient(520px 360px at 100% 0%, var(--navy-3), transparent 70%); }
+html[data-theme="dark"] .reveal { background-image: radial-gradient(420px circle at var(--mx, -400px) var(--my, -400px), rgba(255,255,255,.07), transparent 70%),
+  radial-gradient(520px 360px at 100% 0%, var(--navy-3), transparent 70%); }   /* the pointer's spotlight (motion.css) over the corner light */
+
+/* the closing band gets the hero's glow, so it reads as a band against the dark page, not a slightly bluer page */
+html[data-theme="dark"] .closer.ground-inverse { background: radial-gradient(900px 480px at 50% 0%, var(--navy-3), transparent 65%), var(--navy); }
 
 /* the sign-in card beside the hero: one step up from the hero's navy, not a white slab */
 html[data-theme="dark"] .hero-side .card { background: var(--navy-2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 24px 60px rgba(0,0,0,.45); }
@@ -45,6 +49,9 @@ html[data-theme="dark"] .chip:hover { background: var(--navy-2); }
 /* progress lines in yellow, as on the hero */
 html[data-theme="dark"] .scrollbar { background: var(--yellow); }
 html[data-theme="dark"] .sticky-steps__rail span { background: var(--yellow); }
+
+/* the new-hints count sits on the yellow "my page" button here, so it turns navy */
+html[data-theme="dark"] .nav__new { background: var(--navy); color: var(--yellow); }
 
 /* the round's status pill in the bar */
 html[data-theme="dark"] .nav__phase:not(.is-open, .is-rev)::before { background: var(--p-muted); }
