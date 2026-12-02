@@ -303,7 +303,7 @@ Each depth has a lighter tone (`--wN-light`) and a darker one (`--wN-dark`). Sho
 
 **The Navy Roles Rule.** Navy as text or a line on the page uses `--navy-ink`, and navy as a small fill on the page uses `--navy-fill`. Both equal School Navy in light mode, and the night palette and the beach remap them. Text on yellow is always literal `var(--navy)`. Bands are always `var(--navy)` in the default world.
 
-**The Text-on-Water Rule.** On the beach, text never sits on a change of tone. Shoals and holes keep to the sides of each section, and ripple marks use the water's own lighter tone so crossing text still reads.
+**The Text-on-Water Rule.** On the beach, text never sits on a change of tone. Shoals and holes keep to the sides of each section, and ripple marks and sun glints use the water's own lighter tone (one masked layer, never white) so crossing text and icons still read. Light text on the cobalt partner card is `--b-on-card` (#dfe6ff); muted text on paper that stays paper at night is `--b-paper-muted` (#46557f).
 
 **The Junior-Only Sign Rule.** The pair sign on a junior's card is derived from a hash of the junior's id only, never from the senior, because juniors can read every senior's name. Nothing is stored.
 
@@ -431,7 +431,7 @@ Kit tabs are 36px pills. The selected tab is ink with page-coloured text. A yell
 - **Do** give every beach plate, card and primary button a 3px `--b-outline` edge and a hard `--b-drop` below it. Small chips, tabs and tree nodes take 2px.
 - **Do** draw every beach object as authored SVG in `beach.jsx`, coloured only from `--b-*` and `--w-*` variables, outlined at `--sw`.
 - **Do** use `overflow: clip` (after an `overflow: hidden` fallback) on any ancestor of a scroll-timeline envelope.
-- **Do** stop every animation and transition under `prefers-reduced-motion: reduce`. Pause beach scenery off screen with the scene's `IntersectionObserver` (`.beach-scene.is-off`, 120px root margin). Skip ripples when the tab is hidden.
+- **Do** stop every animation and transition under `prefers-reduced-motion: reduce`. Pause beach scenery off screen with the scene's `IntersectionObserver` (`.beach-scene.is-off`, 120px root margin); the section's drifting ripple layer pauses with it. Skip ripples when the tab is hidden.
 - **Do** keep motion slow and ambient: characters drift (6s), floats bob (4 to 5s), shadows swim (14s, the whale 22s), gulls glide (7s), and ripples spread in two rings over 1.3s. Only the hovered control lifts.
 - **Do** put dark-only fixes for things drawn for a white page in `src/dark.css`, not in a token.
 
