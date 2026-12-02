@@ -87,34 +87,34 @@ typography:
     lineHeight: 1.2
     letterSpacing: "-0.01em"
   title:
-    fontFamily: "Anuphan, system-ui, sans-serif"
+    fontFamily: "Mitr, system-ui, sans-serif"
     fontSize: "18px"
     fontWeight: 500
     lineHeight: 1.3
     letterSpacing: "-0.01em"
   lead:
-    fontFamily: "Anuphan, system-ui, sans-serif"
+    fontFamily: "Mitr, system-ui, sans-serif"
     fontSize: "18px"
     fontWeight: 400
     lineHeight: 1.5
   body:
-    fontFamily: "Anuphan, system-ui, sans-serif"
+    fontFamily: "Mitr, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.55
   small:
-    fontFamily: "Anuphan, system-ui, sans-serif"
+    fontFamily: "Mitr, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "Anuphan, system-ui, sans-serif"
+    fontFamily: "Mitr, system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 500
     lineHeight: 1.4
     letterSpacing: "0.01em"
   mono:
-    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
+    fontFamily: "Mitr, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.9
@@ -250,7 +250,7 @@ Everything on this site serves one secret: a sealed letter from a senior that a 
 **Key Characteristics:**
 - One object, the sealed envelope, carries the product's story in both worlds.
 - Two worlds, each with day and night. Both are driven by the same `--p-*` roles, which the beach remaps under `html.beach`.
-- Thai first: Mitr for display and Anuphan for text, both bundled. Generous line height for Thai marks.
+- Thai first, one face: Mitr for everything (headings, text and numbers), bundled. Generous line height for Thai marks.
 - Default world: navy bands over a white page, yellow for action on navy, soft glows and ambient shadows.
 - Beach world: flat cartoon fills, 3px ink edges, hard drops, wavy depth contours, and authored SVG for every drawing.
 - Motion is slow and ambient, and all of it stops with reduced motion. Beach scenery also pauses off screen.
@@ -309,11 +309,9 @@ Each depth has a lighter tone (`--wN-light`) and a darker one (`--wN-dark`). Sho
 
 ## Typography
 
-**Display Font:** Mitr (with system-ui, sans-serif), weights 400 and 500, bundled via `@fontsource/mitr`
-**Body Font:** Anuphan (with system-ui, sans-serif), weights 400, 500 and 600, bundled via `@fontsource/anuphan`
-**Label/Mono Font:** IBM Plex Mono 400, for step numbers and short codes
+**One Font:** Mitr (with system-ui, sans-serif), weights 400, 500 and 600, bundled via `@fontsource/mitr`. `--font-display`, `--font-text` and `--font-mono` all point to it. The owner chose one face for the whole site on 2026-12-02 (three faces read as overwhelming); Mitr's zero is slashed by design.
 
-**Character:** Mitr is geometric and rounded, which suits both the school band and the cartoon beach. Anuphan is a calm, open Thai text face. Thai has no condensed display width, so both worlds use Mitr at the same weight (500). The beach does not override `--display-weight`.
+**Character:** Mitr is geometric and rounded, which suits both the school band and the cartoon beach, and it carries the body text too. Thai has no condensed display width, so both worlds use Mitr at the same weight (500). The beach does not override `--display-weight`.
 
 ### Hierarchy
 - **Display** (Mitr 500, `clamp(38px, 3.24vw + 25.4px, 72px)`, 1.04, -0.01em): the kit's h1.
@@ -323,10 +321,10 @@ Each depth has a lighter tone (`--wN-light`) and a darker one (`--wN-dark`). Sho
 - **Headline Page** (Mitr 500, `clamp(34px, 3vw + 18px, 60px)`, 1.14, max 20ch): the h1 on every task page head.
 - **Headline** (Mitr 500, `clamp(30px, 1.72vw + 23.3px, 48px)`, 1.1): section h2.
 - **Title Large** (Mitr 500, 24px, 28px at ≥1024px, 1.2): h3.
-- **Title** (Anuphan 500, 18px, 20px at ≥1024px, 1.3): card titles and step titles. Small titles use the text face, because Mitr at 18 to 20px reads smaller than the body.
-- **Lead** (Anuphan 400, 18px, 20px at ≥1024px, 1.5).
-- **Body** (Anuphan 400, 16px, 1.55): a 16px floor for text people read. Page-head leads run to 56ch, card text to 46 to 52ch.
-- **Small** (Anuphan 14px) and **Label** (Anuphan 500, 13px, 0.01em): helper text, pills and the nav year. Never uppercase (Thai has no case).
+- **Title** (Mitr 500, 18px, 20px at ≥1024px, 1.3): card titles and step titles.
+- **Lead** (Mitr 400, 18px, 20px at ≥1024px, 1.5).
+- **Body** (Mitr 400, 16px, 1.55): a 16px floor for text people read. Page-head leads run to 56ch, card text to 46 to 52ch.
+- **Small** (Mitr 14px) and **Label** (Mitr 500, 13px, 0.01em): helper text, pills and the nav year. Never uppercase (Thai has no case).
 
 ### Named Rules
 **The One Weight Rule.** Display text is Mitr 500 with -0.01em tracking in both worlds. Hierarchy comes from size and colour, not from a heavier cut.
@@ -382,7 +380,7 @@ The two worlds handle depth in opposite ways, and they must not be mixed.
 ## Components
 
 ### Buttons
-- **Shape:** full pill (999px), 44px tall, 24px side padding, Anuphan 500 at 16px.
+- **Shape:** full pill (999px), 44px tall, 24px side padding, Mitr 500 at 16px.
 - **Default primary:** School Navy with white text on the page in light mode. Soft Yellow with navy text on navy bands and at night. Hover mixes 14% toward the ink. A drawn 12px chevron follows the label and moves 3px on hover. Buttons that act in place take `.btn--stay` and drop the chevron.
 - **Default secondary:** an 8% ink tint with no border on the page. On navy it is a 10% white tint (18% on hover).
 - **Press:** squash to 0.95 while held, then spring past full size on release (`press-pop`, 440ms, `cubic-bezier(.2,.9,.3,1.4)`), plus a soft ripple from the tap point. Reduced motion removes both.
@@ -396,7 +394,7 @@ The two worlds handle depth in opposite ways, and they must not be mixed.
 - **Beach plate:** Beach Plate fill, 3px ink edge, 22px radius, 5px hard drop. It keeps its edge on hover, and the drop grows to 7px.
 
 ### Inputs / Fields
-- **Style:** kit fields at 44px with a 10px radius, a 1px strong-line border on the page colour, and the label above in 14px Anuphan 500. The beach does not restyle general form fields. They take the remapped palette. Only the history search becomes a sticker (3px ink edge, 16px radius, 4px drop, paper fill).
+- **Style:** kit fields at 44px with a 10px radius, a 1px strong-line border on the page colour, and the label above in 14px Mitr 500. The beach does not restyle general form fields. They take the remapped palette. Only the history search becomes a sticker (3px ink edge, 16px radius, 4px drop, paper fill).
 - **Error:** a 2px border in a red mixed 72% toward the ink, and the reason in words under the field, so colour is never the only sign. All errors are Thai messages.
 
 ### Navigation

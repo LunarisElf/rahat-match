@@ -19,8 +19,6 @@
     "deploy:site": "vite build --mode firebase && npx firebase-tools@14 deploy --only hosting"
   },
   "dependencies": {
-    "@fontsource/anuphan": "^5.3.0",
-    "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/mitr": "^5.3.0",
     "firebase": "^11.10.0",
     "react": "^19.3.1",

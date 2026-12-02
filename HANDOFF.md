@@ -84,7 +84,7 @@ npx vite preview --mode fbtest --outDir dist-fbtest --port 4174
 | `SETUP.md` / `SECURITY.md` | Owner setup steps / security explanation (Thai) |
 
 ## Design decisions the owner made
-- Navy + soft yellow, moving white line art, school emblem as logo, bundled Thai fonts. No math decoration.
+- Navy + soft yellow, moving white line art, school emblem as logo, one bundled Thai font (Mitr for headings, text and numbers, since 2026-12-02: three faces read as overwhelming). No math decoration.
 - Hero: one solid title line, then `Sci-Math WK {year}`; status as plain text, not a pill.
 - Squash-and-spring click motion; no blue focus frame on click (keyboard ring stays).
 - History as family trees; hide mode black-grey and cartoony (owner's choice over the reviewer's flatter suggestion).

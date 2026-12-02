@@ -21,11 +21,11 @@ export function springTrap() {
     <div style="max-width:30rem;display:grid;gap:16px;justify-items:center">
       <div style="font-size:72px;animation:trap-bob 1.4s ease-in-out infinite" aria-hidden="true">🕵️</div>
       <h2 style="margin:0;font-size:28px;line-height:1.2">โอ๊ะ โดนจับได้แล้ว</h2>
-      <p style="margin:0;font:400 16px/1.6 'Anuphan',system-ui,sans-serif;color:#cdd6ef">
+      <p style="margin:0;font:400 16px/1.6 'Mitr',system-ui,sans-serif;color:#cdd6ef">
         พยายามแอบดูว่าใครเป็นพี่รหัสสินะ 😏 ชื่อพี่ไม่ได้อยู่ในเครื่องหรอก รอวันเฉลยเถอะน้า
       </p>
       <a href="${RICK}" style="padding:12px 26px;border-radius:999px;background:#f9dd8f;color:#0b1f4b;font:500 16px/1 'Mitr',sans-serif;text-decoration:none">ดูของขวัญปลอบใจ →</a>
-      <button type="button" style="background:none;border:0;color:#8a97c2;font:400 14px/1 'Anuphan',sans-serif;cursor:pointer;padding:8px">ปิดแล้วเล่นต่อดีๆ</button>
+      <button type="button" style="background:none;border:0;color:#8a97c2;font:400 14px/1 'Mitr',sans-serif;cursor:pointer;padding:8px">ปิดแล้วเล่นต่อดีๆ</button>
     </div>`;
   o.querySelector('button').addEventListener('click', () => { o.remove(); sprung = false; });
   document.body.appendChild(o);

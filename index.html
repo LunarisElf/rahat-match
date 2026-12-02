@@ -32,8 +32,8 @@
   --navy-ink: var(--navy);    /* navy as text or a line on the page (light: the brand navy; dark: the page ink) */
   --navy-fill: var(--navy);   /* navy as a small fill on the page (tags, pills, toasts) */
   --font-display: "Mitr", system-ui, sans-serif;
-  --font-text: "Anuphan", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-text: "Mitr", system-ui, sans-serif;   /* one face for the whole site (owner, 2026-12-02): headings, text and numbers */
+  --font-mono: "Mitr", system-ui, sans-serif;
   --display-weight: 500;
   --display-tracking: -0.01em;
   --display-tracking-xl: -0.015em;
@@ -55,7 +55,7 @@ html[data-theme="dark"] {
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 </head>
 <!-- type: software (a web app for one school event)
-     deal: palette navy + yellow (school colours, user's choice), type Mitr (display) + Anuphan (text), Thai-first, radius round, buttons pill, mark stack
+     deal: palette navy + yellow (school colours, user's choice), type Mitr for everything (one bundled Thai face), Thai-first, radius round, buttons pill, mark stack
      moment: the reveal card develops on open (screen "reveal") -->
 <body>
   <div id="root"></div>
