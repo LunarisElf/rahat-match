@@ -159,7 +159,9 @@ export function ScrollBar() {
 }
 
 /* ── a pinned story: the visual stays while the steps scroll past ── */
-export function StickySteps({ steps, renderVisual }) {
+// renderVisual(i) draws step i's picture for the phone minis. With renderStage, the pinned column is one stage that
+// changes with the active step (one object carried through), instead of a cross-fade between separate pictures.
+export function StickySteps({ steps, renderVisual, renderStage }) {
   const ref = useRef(null);
   const p = useScrollProgress(ref);
   const n = steps.length;
@@ -182,7 +184,9 @@ export function StickySteps({ steps, renderVisual }) {
             </ol>
           </div>
           <div className="span-6 start-7 sticky-steps__visual">
-            {steps.map((s, i) => <div key={i} className={'sticky-steps__frame' + (i === active ? ' is-on' : '')} aria-hidden={i !== active}>{renderVisual(i, i === active)}</div>)}
+            {renderStage
+              ? <div className="sticky-steps__frame is-on" aria-hidden="true">{renderStage(active)}</div>
+              : steps.map((s, i) => <div key={i} className={'sticky-steps__frame' + (i === active ? ' is-on' : '')} aria-hidden={i !== active}>{renderVisual(i, i === active)}</div>)}
           </div>
         </div>
       </div>

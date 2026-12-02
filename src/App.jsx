@@ -162,6 +162,27 @@ function SignIn({ go }) {
   );
 }
 
+/* "สามขั้น": the hero's sealed letter, carried through the steps on navy.
+   1 the letter is written (open, letter up), 2 the draw seals it (???), 3 hints arrive while it stays sealed. */
+function HowScene({ step }) {
+  return (
+    <div className="hs" data-step={step}>
+      <div className="env hs__env">
+        <span className="env__back" />
+        <span className="env__letter"><span className="env__line" /><span className="env__line short" /><span className="env__line" /></span>
+        <span className="env__front" />
+        <span className="env__flap" />
+        <span className="env__seal">???</span>
+      </div>
+      <div className="hs__items">
+        <ol className="hs__form"><li>เข้าสู่ระบบด้วย Google</li><li>ชื่อเล่น: ฟอร์ด</li><li className="ghost">พี่รหัส</li></ol>
+        <div className="hs__pair"><span className="hs__s">พี่</span><i /><span>น้อง</span><i /><span>น้อง</span></div>
+        <ol className="hs__hints"><li>พี่นั่งแถวหน้าคาบเคมี</li><li>พี่ใส่นาฬิกาสีดำ</li><li className="ghost">น้องเดา: ฟอร์ด?</li></ol>
+      </div>
+    </div>
+  );
+}
+
 function Home({ go, me, begin, starting }) {
   const s = api.getStatus();
   const acct = api.getAccount();
@@ -176,11 +197,7 @@ function Home({ go, me, begin, starting }) {
     { title: 'แอดมินสุ่มคู่', text: 'พี่หนึ่งคนได้น้องหนึ่งหรือสองคน ขึ้นกับจำนวนที่ลงทะเบียน ทุกคนเปิดซองพร้อมกัน' },
     { title: 'พี่ส่งคำใบ้ น้องเดา', text: 'พี่เพิ่มคำใบ้ได้ทุกเมื่อ น้องมีสิทธิ์เดาสามครั้ง แล้วรอเฉลยวันเดียวกัน' },
   ];
-  const stepVisual = (i, on) => i === 0
-    ? <ol className={'sv-hints' + (on ? ' is-on' : '')}><li>เข้าสู่ระบบด้วย Google</li><li>ชื่อเล่น: ฟอร์ด</li><li className="ghost">พี่รหัส</li></ol>
-    : i === 1
-    ? <div className={'sv-pair' + (on ? ' is-on' : '')}><span className="sv-pair__s">พี่</span><i /><span>น้อง</span><i /><span>น้อง</span></div>
-    : <ol className={'sv-hints' + (on ? ' is-on' : '')}><li>พี่นั่งแถวหน้าคาบเคมี</li><li>พี่ใส่นาฬิกาสีดำ</li><li className="ghost">น้องเดา: ฟอร์ด?</li></ol>;
+  const stepVisual = i => <HowScene step={i} />;
 
   return (
     <>
@@ -221,7 +238,7 @@ function Home({ go, me, begin, starting }) {
 
       <section id="how" className="how-sec" aria-labelledby="how-h">
         <div className="wrap how-head"><SplitText as="h2" onView text="สามขั้น จากลงชื่อถึงวันเฉลย" className="" /><span id="how-h" className="sr-only">วิธีจับคู่</span></div>
-        <StickySteps steps={steps} renderVisual={stepVisual} />
+        <StickySteps steps={steps} renderVisual={stepVisual} renderStage={stepVisual} />
       </section>
 
       <section className="statement" aria-label="ความลับ">
