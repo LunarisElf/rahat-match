@@ -8,8 +8,8 @@ html[data-theme="dark"] .marquee--band .marquee__item { background: #fff; }
 html[data-theme="dark"] .marquee--band .marquee__item:nth-child(3n) { background: var(--navy); }
 html[data-theme="dark"] .marquee--band .marquee__item:nth-child(5n) { background: transparent; }
 
-/* the statement's marked phrase: yellow words on a navy-3 marker (light words on yellow would not read) */
-html[data-theme="dark"] .statement__text mark { color: var(--yellow); background: linear-gradient(transparent 60%, var(--navy-3) 60% 94%, transparent 94%); }
+/* the statement's marked phrase: yellow words, no marker bar (a half-height bar's top edge cut through the letters) */
+html[data-theme="dark"] .statement__text mark { color: var(--yellow); background: none; }
 
 /* the envelope on the page turns paper-coloured, as it already does on the navy hero */
 html[data-theme="dark"] .env .env__back { background: #e9e3d3; }
