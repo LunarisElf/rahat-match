@@ -316,8 +316,10 @@ html.beach .rm__mark { display: grid; left: 50%; top: 56%; z-index: 5; width: 52
 html.beach .rm__mark .sign { width: 36px; height: 36px; }
 html.beach .rm:not([data-stage="sealed"]) .rm__mark { transform: translate(12px, 180px) rotate(70deg); opacity: 0; }
 /* the burst behind the letter */
-html.beach .rm__burst { display: block; position: absolute; grid-area: 1 / 1; z-index: 0; width: calc(var(--w) * 1.5); aspect-ratio: 1; left: 50%; top: 50%;
-  margin: calc(var(--w) * -.75) 0 0 calc(var(--w) * -.75); pointer-events: none; opacity: 0; transform: scale(.3) rotate(-20deg);
+/* the burst is wider than a phone: its section clips it sideways only (see the shore rule below), so it still rises above and below the letter */
+html.beach .rm { --bw: calc(var(--w) * 1.5); }
+html.beach .rm__burst { display: block; position: absolute; grid-area: 1 / 1; z-index: 0; width: var(--bw); aspect-ratio: 1; left: 50%; top: 50%;
+  margin: calc(var(--bw) / -2) 0 0 calc(var(--bw) / -2); pointer-events: none; opacity: 0; transform: scale(.3) rotate(-20deg);
   transition: transform 900ms var(--ease), opacity 300ms ease; }
 html.beach .rm__burst .sign { width: 100%; height: 100%; display: block; --sw: 1.2; }
 html.beach .rm:is([data-stage="name"], [data-stage="stamp"], [data-stage="done"]) .rm__burst { opacity: 1; transform: none; }
@@ -367,4 +369,30 @@ html.beach .ft__node--root { background: var(--b-cobalt-2); border-color: var(--
 
 /* off screen, the scenery holds still */
 .beach-scene.is-off, .beach-scene.is-off * { animation-play-state: paused !important; }
+
+/* the envelope gate and reveal day stand at the shore too: the shore band closes the section, the letter on the sand */
+html.beach main#main[data-view] > section.section--hero.flow:has(> .beach-scene) { position: relative; padding-bottom: calc(var(--s-7) + 84px); overflow-x: clip; }
+html.beach main#main[data-view] > section.section--hero.flow > .wrap { position: relative; z-index: 1; }
+
+/* history on the sand: the search and the lineage chain in ink (they were drawn white for the navy head) */
+html.beach .hist-search input { border: 3px solid var(--b-outline); background: var(--b-paper); color: #0b1f4b; border-radius: 16px; box-shadow: 0 4px 0 var(--b-drop); }
+html.beach .hist-search input::placeholder { color: #46557f; }
+html.beach .hist-search input:focus { border-color: var(--b-outline); background: #fff; }
+html.beach .hist-search input::-webkit-search-cancel-button { filter: none; opacity: .7; }
+html.beach:not([data-theme="dark"]) .hist-search label, html.beach:not([data-theme="dark"]) .hist-gate { color: var(--b-muted); }
+html.beach:not([data-theme="dark"]) :is(.lin__none, .lin__end) { color: var(--b-muted); }
+html.beach .lin__node { border: 2px solid var(--b-outline); background: var(--b-plate); color: var(--b-ink); box-shadow: 0 3px 0 var(--b-drop); }
+html.beach button.lin__node:hover { background: var(--b-plate); border-color: var(--b-outline); }
+html.beach .lin__node span { color: var(--b-muted); }
+html.beach .lin__me .lin__node { background: var(--b-sun); color: #0b1f4b; }
+html.beach .lin__me .lin__node span { color: #46557f; }
+html.beach :is(.lin__up li + li, .lin__kids li)::before, html.beach .lin__kids li::after { background: var(--b-outline); }
+html.beach[data-theme="dark"] :is(.lin__up li + li, .lin__kids li)::before, html.beach[data-theme="dark"] .lin__kids li::after { background: var(--b-ink); }
+/* the family trees: sticker plates with ink connectors */
+html.beach .ft { background: var(--b-plate); border: 3px solid var(--b-outline); border-radius: 22px; box-shadow: 0 5px 0 var(--b-drop); }
+html.beach .ft__tree { --ln: 3px solid var(--b-outline); }
+html.beach[data-theme="dark"] .ft__tree { --ln: 3px solid var(--b-ink); }
+html.beach .ft__node.is-me { background: var(--b-sun); color: #0b1f4b; border-color: var(--b-outline); }
+html.beach .ft__node.is-me span { color: #46557f; }
+html.beach .ft.is-hit { border-color: var(--b-outline); box-shadow: 0 5px 0 var(--b-drop), 0 0 0 5px var(--b-sun); }
 

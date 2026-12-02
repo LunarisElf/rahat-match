@@ -646,6 +646,7 @@ function Me({ me, go }) {
   if (reveal.role === 'junior' && reveal.revealed && reveal.senior && !revOpened) {
     return (
       <section className="section--hero flow" data-enter>
+        <BeachScene variant="band" />
         <div className="wrap">
           <RevealMoment name={reveal.senior.name} guesses={reveal.guesses} title="วันเฉลยมาแล้ว ชื่อพี่รหัสอยู่ในซองนี้" line={verdict(reveal.guesses, reveal.senior.name)} seed={me.id}
             onDone={() => { api.openEnvelope(pairKey); setOpened(true); api.openEnvelope(revealKey); setRevOpened(true); }} />
@@ -656,6 +657,7 @@ function Me({ me, go }) {
   if (hasPartner && !opened) {
     return (
       <section className="section--hero flow" data-enter>
+        <BeachScene variant="band" />
         <div className="wrap">
           <Envelope
             title={reveal.role === 'junior' ? 'มีจดหมายจากพี่รหัสถึงคุณ' : reveal.revealed ? 'วันเฉลยมาแล้ว น้องเห็นชื่อคุณแล้ว' : reveal.juniors.length > 1 ? `น้องของคุณ ${reveal.juniors.length} คนมาแล้ว` : 'น้องรหัสของคุณมาแล้ว'}
