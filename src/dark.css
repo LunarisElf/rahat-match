@@ -1,0 +1,69 @@
+/* Dark mode ("night navy"). The palette itself is in index.html (html[data-theme="dark"]); the kit and
+   most app rules follow it through tokens. This file holds only what a token cannot carry: things drawn
+   for a white page. Rules on yellow keep navy text in both modes.
+   House rule: thin yellow tints on navy look grey, so on dark a highlight is a navy-2 fill with a yellow edge. */
+
+/* the masquerade stays the one yellow band in both modes; its white pills stay white (not the dark page colour) */
+html[data-theme="dark"] .marquee--band .marquee__item { background: #fff; }
+html[data-theme="dark"] .marquee--band .marquee__item:nth-child(3n) { background: var(--navy); }
+html[data-theme="dark"] .marquee--band .marquee__item:nth-child(5n) { background: transparent; }
+
+/* the statement's marked phrase: yellow words on a navy-3 marker (light words on yellow would not read) */
+html[data-theme="dark"] .statement__text mark { color: var(--yellow); background: linear-gradient(transparent 60%, var(--navy-3) 60% 94%, transparent 94%); }
+
+/* the envelope on the page turns paper-coloured, as it already does on the navy hero */
+html[data-theme="dark"] .env .env__back { background: #e9e3d3; }
+html[data-theme="dark"] .env .env__front { background: linear-gradient(160deg, transparent 49.6%, #fbf7ee 50%) left / 50.2% 100% no-repeat,
+  linear-gradient(200deg, transparent 49.6%, #fbf7ee 50%) right / 50.2% 100% no-repeat; }
+html[data-theme="dark"] .env .env__flap { background: #f3eddf; }
+html[data-theme="dark"] .env .env__seal { box-shadow: 0 2px 0 rgba(11,31,75,.25); }
+
+/* the reveal card is navy like the bands: lit from one corner and edged, so it lifts off the page and off card surfaces */
+html[data-theme="dark"] .reveal { box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 24px 60px -20px rgba(0,0,0,.6); }
+html[data-theme="dark"] .reveal { background-image: radial-gradient(420px circle at var(--mx, -400px) var(--my, -400px), rgba(255,255,255,.07), transparent 70%),
+  radial-gradient(520px 360px at 100% 0%, var(--navy-3), transparent 70%); }   /* the pointer's spotlight (motion.css) over the corner light */
+
+/* the closing band gets the hero's glow, so it reads as a band against the dark page, not a slightly bluer page */
+html[data-theme="dark"] .closer.ground-inverse { background: radial-gradient(900px 480px at 50% 0%, var(--navy-3), transparent 65%), var(--navy); }
+
+/* the sign-in card beside the hero: one step up from the hero's navy, not a white slab */
+html[data-theme="dark"] .hero-side .card { background: var(--navy-2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 24px 60px rgba(0,0,0,.45); }
+
+/* Google's own dark sign-in button (their brand guidance: #131314 fill, #8e918f edge, #e3e3e3 text) */
+html[data-theme="dark"] .btn-google { background: #131314; color: #e3e3e3; border-color: #8e918f; }
+html[data-theme="dark"] .btn-google:hover { background: #1e1f20; }
+
+/* switch account: outlined on the page; yellow on hover takes navy text */
+html[data-theme="dark"] .btn-switch { background: transparent; }
+html[data-theme="dark"] .btn-switch:hover { color: var(--navy); border-color: var(--yellow); }
+
+/* the ticket's check is cut out of its circle in the page colour */
+html[data-theme="dark"] .ticket__ok path { stroke: var(--p-bg); }
+
+/* highlights: navy-2 with a yellow edge instead of a greyish yellow tint */
+html[data-theme="dark"] .hintlist li.is-new { --new-bg: var(--navy-2); background: var(--new-bg); box-shadow: inset 0 0 0 1px rgba(249,221,143,.6); }
+html[data-theme="dark"] .tl__pair.is-hit { background: var(--navy-2); box-shadow: inset 0 0 0 1px rgba(249,221,143,.6); }
+html[data-theme="dark"] .role.is-on { background: var(--navy-2); }
+html[data-theme="dark"] .chip:hover { background: var(--navy-2); }
+
+/* progress lines in yellow, as on the hero */
+html[data-theme="dark"] .scrollbar { background: var(--yellow); }
+html[data-theme="dark"] .sticky-steps__rail span { background: var(--yellow); }
+
+/* the new-hints count sits on the yellow "my page" button here, so it turns navy */
+html[data-theme="dark"] .nav__new { background: var(--navy); color: var(--yellow); }
+
+/* the round's status pill in the bar */
+html[data-theme="dark"] .nav__phase:not(.is-open, .is-rev)::before { background: var(--p-muted); }
+
+/* warnings: the light-page oranges and reds are too dark here */
+html[data-theme="dark"] .balance.is-many .balance__mark, html[data-theme="dark"] .balance.is-few .balance__mark { background: #fb923c; }
+html[data-theme="dark"] .balance.is-many .balance__msg, html[data-theme="dark"] .balance.is-few .balance__msg { color: #fdba74; }
+html[data-theme="dark"] .btn--danger { color: #ffb4ab !important; }
+html[data-theme="dark"] .dlg { background: rgba(0,0,0,.6); }
+html[data-theme="dark"] .dlg__box { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 30px 80px rgba(0,0,0,.6); }
+
+/* the name mask and its switch take their on-navy look */
+html[data-theme="dark"] .mask { border-color: rgba(255,255,255,.4); box-shadow: 2px 2px 0 rgba(0,0,0,.7); }
+html[data-theme="dark"] .hide-switch__track { background: rgba(255,255,255,.22); border-color: #fff; box-shadow: 2px 2px 0 rgba(0,0,0,.45); }
+html[data-theme="dark"] .hide-switch.is-on .hide-switch__track { background: rgba(255,255,255,.12); }

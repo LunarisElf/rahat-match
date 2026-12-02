@@ -11,8 +11,11 @@ Read `HANDOFF.md` first (stack, file map, tests, owner's design decisions). `PRO
 - The owner calls the home hint marquee strip "the masquerade".
 
 ## Design notes
-- Keep the page background white (`--p-bg`); warm only card surfaces.
+- Light mode: keep the page background white (`--p-bg`); warm only card surfaces.
 - Thin yellow rgba tints on navy look grey; on dark use a navy-2 fill + yellow outline.
+- Dark mode ("night navy", owner-approved): `html[data-theme="dark"]` palette in `index.html` (page #070f26, cards #0f1c41, yellow is the button colour). Follows the device until the visitor uses the toggle (`src/theme.js`, key `rm-theme`; choosing the device's own mode clears the key). The head script in `index.html` sets the theme before first paint.
+- Navy roles: navy text or lines on the page use `--navy-ink`, small navy fills on the page use `--navy-fill` (both equal `--navy` in light). Text on yellow stays `var(--navy)`; bands (hero, page heads, closer) stay `var(--navy)` in both modes.
+- Dark-only fixes for things drawn for a white page live in `src/dark.css` (imported last in `App.jsx`). The masquerade stays yellow in both modes; envelopes on the page turn paper-coloured in dark.
 
 ## Decisions (don't re-propose)
 - No admin contact link on "ติดต่อแอดมิน" lines: the junior class leader relays to seniors.

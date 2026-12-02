@@ -29,6 +29,8 @@
   --p-inv-bg: #0b1f4b; --p-inv-surface: #14295c; --p-inv-ink: #ffffff; --p-inv-muted: #a9b4d0;
   --p-inv-accent: #f9dd8f; --p-inv-accent-ink: #0b1f4b; --p-inv-action: #f9dd8f; --p-inv-action-ink: #0b1f4b;
   --navy: #0b1f4b; --navy-2: #14295c; --navy-3: #1f3a7a; --yellow: #f9dd8f; --yellow-soft: #fff4c7;
+  --navy-ink: var(--navy);    /* navy as text or a line on the page (light: the brand navy; dark: the page ink) */
+  --navy-fill: var(--navy);   /* navy as a small fill on the page (tags, pills, toasts) */
   --font-display: "Mitr", system-ui, sans-serif;
   --font-text: "Anuphan", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -36,8 +38,20 @@
   --display-tracking: -0.01em;
   --display-tracking-xl: -0.015em;
   --ly-scale: 0.98;
+  color-scheme: light;
+}
+/* night navy: the same site after dark. The page sinks to a near-black navy, the brand navy stays on the
+   bands (hero, page heads, closing band) so they still read as bands, yellow becomes the button colour
+   as it already is on navy, and card surfaces step up a little from the page. */
+html[data-theme="dark"] {
+  --p-bg: #070f26; --p-surface: #0f1c41; --p-ink: #eef1f8; --p-muted: #a9b4d0;
+  --p-accent: #f9dd8f; --p-accent-ink: #0b1f4b; --p-action: #f9dd8f; --p-action-ink: #0b1f4b;
+  --navy-ink: #eef1f8; --navy-fill: #1f3a7a;
+  color-scheme: dark;
 }
 </style>
+<!-- theme before first paint: the visitor's own choice if they made one, else the device setting -->
+<script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('rm-theme')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t;d.dataset.tone=t;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#070f26':'#0b1f4b'})()</script>
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 </head>
 <!-- type: software (a web app for one school event)
