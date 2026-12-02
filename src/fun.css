@@ -64,19 +64,21 @@
 /* guess */
 .guess { display: grid; gap: var(--s-4); }
 .guess__head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); }
-.guess__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.guess__list li { display: inline-flex; gap: var(--s-2); align-items: center; height: 40px; padding: 0 var(--s-4); border-radius: 999px;
-  background: var(--bg); border: 1px solid var(--line-strong); font-weight: 500; animation: hint-in 300ms var(--ease) both; }
-.guess__list li.is-right { background: var(--action); color: var(--action-ink); border-color: var(--action); }
-/* only the name is struck: on a flex item the line would run through "ไม่ใช่" too */
+.guess__list { list-style: none; margin: 0; padding: 0; display: grid; }
+/* spent guesses read as a record (numbered rows), not as pills that look like the name chips below */
+.guess__list li { display: flex; align-items: baseline; gap: var(--s-3); padding: 10px 0; border-top: 1px solid var(--line); font-weight: 500; animation: hint-in 300ms var(--ease) both; }
+.guess__list li:last-child { border-bottom: 1px solid var(--line); }
+.guess__n { flex: none; width: 1.5em; font: 400 var(--t-small)/1 var(--font-mono); color: var(--muted); }
+.guess__list li.is-right { font-weight: 600; }
+.guess__list li.is-right .guess__mark { padding: 3px 10px; border-radius: 999px; background: var(--action); color: var(--action-ink); }
+/* only the name is struck, not "ไม่ใช่" */
 .guess__list li.is-wrong { color: var(--muted); }
 .guess__list li.is-wrong .guess__name { text-decoration: line-through; text-decoration-thickness: 1.5px; }
-.guess__mark { font-size: 13px; display: inline-block; }
+.guess__mark { font-size: 13px; display: inline-block; margin-left: auto; }
 .guess__chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 /* the picked name: an outline with a check. Only the confirm button below is solid, so only one thing looks like it spends the guess */
 .guess__chips .chip.is-on { display: inline-flex; align-items: center; background: var(--bg); color: var(--navy-ink); border: 2px solid var(--navy-ink); gap: 6px; }
 .chip__check { flex: none; }
-.guess__list li:not(.is-right):not(.is-wrong) { background: color-mix(in oklab, var(--ink) 7%, transparent); border-color: transparent; }
 .guess__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
 .guess__send { max-width: 100%; white-space: normal; }
 .ideas { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -134,6 +136,12 @@
 
 /* on navy a thin yellow wash turns grey: use a yellow outline and a navy-2 fill instead */
 .hintlist--dark li.is-new { --new-bg: var(--navy-2); background: var(--new-bg); box-shadow: inset 0 0 0 1px rgba(249,221,143,.6); }
+/* a new hint on navy flashes navy-3 with a yellow edge, never a thin yellow tint (that reads grey on navy and dims the number) */
+@media (prefers-reduced-motion: no-preference) {
+  .hintlist.hintlist--dark li.is-new, html[data-theme="dark"] .hintlist li.is-new { animation-name: hint-arrive-dark; }
+}
+@keyframes hint-arrive-dark { 0% { opacity: 0; transform: translateY(10px); background: var(--navy-3); box-shadow: inset 0 0 0 2px var(--yellow); }
+  40% { opacity: 1; transform: none; } 100% { background: var(--navy-2); box-shadow: inset 0 0 0 1px rgba(249,221,143,.6); } }
 /* phones: two equal name columns and a short link, so long names wrap instead of pushing the row off screen */
 @media (max-width: 639px) {
   .shuffle__rows li { grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); padding: var(--s-3); }

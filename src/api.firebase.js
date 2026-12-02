@@ -16,7 +16,7 @@ import { doc, collection, getDoc, setDoc, updateDoc, onSnapshot, runTransaction,
 
 const fail = msg => { const e = new Error(msg); e.ui = true; throw e; }
 const ms = v => (typeof v === 'number' ? v : v?.toMillis?.() ?? null)
-const MAX_HINTS = 30
+export const MAX_HINTS = 30
 
 /* ── change notification ── */
 const listeners = new Set()
@@ -285,6 +285,7 @@ export async function addGuess(juniorId, name) {
 export async function addHint(seniorId, juniorId, text) {
   text = text.trim().slice(0, 120)
   if (!text) return
+  if (getStatus().revealed) fail('วันเฉลยแล้ว เพิ่มคำใบ้ไม่ได้')   // the junior already knows: no more hints to write
   await runTransaction(db, async tx => {
     const ref = doc(db, 'reveals', juniorId)
     const r = await tx.get(ref)

@@ -58,7 +58,7 @@ npm run build && npm run build:fbtest
 npx vite preview --port 4173
 npx vite preview --mode fbtest --outDir dist-fbtest --port 4174
 ```
-- `node tests/flows.mjs` → demo UI, 120 checks (the last 8 cover light / dark). (menu race fixed 2026-12-02: main.jsx loads system.js after flushSync render).
+- `node tests/flows.mjs` → demo UI, 141 checks (including light / dark, the home letter flight, the reveal moment and the third critique's fixes on seeded data). (menu race fixed 2026-12-02: main.jsx loads system.js after flushSync render).
 - `node tests/firebase-flows.mjs` → a full year in Firebase mode against the rules mirror. All passing.
 - `node --test tests/oldimport.test.mjs` → old-data converter.
 - `npm run test:rules` → the real rules on the emulator. **Never run** (needs Java). Run it on a PC.
@@ -75,6 +75,8 @@ npx vite preview --mode fbtest --outDir dist-fbtest --port 4174
 | `src/oldImport.js` + `public/export-old.html` | Old-site migration |
 | `src/motion.jsx`, `lines.jsx`, `fun.jsx`, `interact.jsx` | Motion, moving line art, envelope/confetti/hints/shuffle, cursor/WaveText |
 | `src/theme.js` / `src/dark.css` | Light / dark: follows the device until the visitor uses the top-bar toggle (`rm-theme` in localStorage); dark palette in `index.html`, dark-only fixes in `dark.css` |
+| `src/flight.jsx` / `flight.css` | Home: the hero letter flies down and opens into the steps stage (wide screens); scroll-timeline fallbacks elsewhere |
+| `src/reveal.jsx` / `reveal.css` | Reveal day's moment: the seal cracks, the letter rises, the senior's name resolves, a stamp says how the guessing went |
 | `src/trap.js` | Console rickroll trap |
 | `firestore.rules` | All access rules (comments in Thai) |
 | `SETUP.md` / `SECURITY.md` | Owner setup steps / security explanation (Thai) |

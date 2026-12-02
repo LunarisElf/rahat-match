@@ -161,10 +161,13 @@ export async function addGuess(juniorId, name) {
   commit();
 }
 
+export const MAX_HINTS = 30;   // same limit as the Firebase backend
 export async function addHint(seniorId, juniorId, text) {
   await wait(120);
   const s = db.users.find(x => x.id === seniorId);
   if (!(db.matches[seniorId] || []).includes(juniorId)) fail('ไม่ใช่คู่ของคุณ');
+  if (db.revealed) fail('วันเฉลยแล้ว เพิ่มคำใบ้ไม่ได้');   // the junior already knows: no more hints to write
+  if ((s.hints[juniorId] || []).length >= MAX_HINTS) fail(`ให้คำใบ้ได้ไม่เกิน ${MAX_HINTS} อัน`);
   s.hints[juniorId] = [...(s.hints[juniorId] || []), text];
   commit();
 }

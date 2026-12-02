@@ -100,8 +100,13 @@ export function GuessBox({ names, guesses, revealed, answer, onGuess, revealAt }
   const [said, setSaid] = useState('');   // the moment a guess is spent: said out loud, in text, until the next one starts
   const left = 3 - guesses.length;
   const typed = q.trim();
-  // nothing typed shows no names: six arbitrary seniors read as suggestions
-  const pool = typed ? names.filter(n => !guesses.includes(n) && n.toLowerCase().includes(typed.toLowerCase())).slice(0, 6) : [];
+  // nothing typed shows no names: six arbitrary seniors read as suggestions. Names that start with what was typed come
+  // first, then names that contain it; when more than six match, the list says how many are left out
+  const t = typed.toLowerCase();
+  const matches = typed ? names.filter(n => !guesses.includes(n) && n.toLowerCase().includes(t))
+    .sort((a, b) => (b.toLowerCase().startsWith(t) - a.toLowerCase().startsWith(t)) || a.localeCompare(b, 'th')) : [];
+  const pool = matches.slice(0, 6);
+  const more = matches.length - pool.length;
   const send = async name => {
     if (busy) return;
     setBusy(true); setErr('');
@@ -119,24 +124,27 @@ export function GuessBox({ names, guesses, revealed, answer, onGuess, revealAt }
       <div className="guess__said-wrap" role="status">{said && !revealed && <p key={said} className="guess__said">{said}</p>}</div>
       {guesses.length > 0 && !revealed && <p className="t-label">เดาไปแล้ว</p>}
       {guesses.length > 0 && (
-        <ul className="guess__list">
-          {guesses.map(g => (
+        <ol className="guess__list">
+          {guesses.map((g, i) => (
             <li key={g} className={revealed ? (g === answer ? 'is-right' : 'is-wrong') : ''}>
-              <span className="guess__name">{g}</span>{revealed && (g === answer ? <span className="guess__mark">ถูก</span> : <span className="guess__mark">ไม่ใช่</span>)}
+              <span className="guess__n" aria-hidden="true">{i + 1}</span><span className="guess__name">{g}</span>{revealed && (g === answer ? <span className="guess__mark">ถูก</span> : <span className="guess__mark">ไม่ใช่</span>)}
             </li>
           ))}
-        </ul>
+        </ol>
       )}
       {!revealed && left > 0 && (
         <>
           <p className="t-small muted">พี่เห็นว่าคุณเดาใคร เดาแล้วเปลี่ยนไม่ได้</p>
-          <div className="field"><label htmlFor="g-q">พิมพ์ชื่อพี่ที่คิดว่าใช่</label>
-            <input id="g-q" value={q} onChange={e => { setQ(e.target.value); setSaid(''); }} autoComplete="off" aria-describedby="g-err" /></div>
+          {/* Enter picks the top match (it never spends a guess: the confirm button still does) */}
+          <form className="field" onSubmit={e => { e.preventDefault(); if (sel) document.querySelector('.guess__send')?.focus(); else if (pool[0]) { setSel(pool[0]); setErr(''); } }}>
+            <label htmlFor="g-q">พิมพ์ชื่อพี่ที่คิดว่าใช่</label>
+            <input id="g-q" value={q} onChange={e => { setQ(e.target.value); setSaid(''); }} autoComplete="off" enterKeyHint="go" aria-describedby="g-err" /></form>
           {pool.length > 0 && <div className="guess__chips" role="group" aria-label="ชื่อพี่ที่ตรงกัน">
             {pool.map(n => <button key={n} type="button" className={'chip' + (n === sel ? ' is-on' : '')} aria-pressed={n === sel} disabled={busy} onClick={() => { setSel(s => (s === n ? '' : n)); setErr(''); }}>
               {n === sel && <svg className="chip__check" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}{n}</button>)}
           </div>}
-          {!typed && <p className="muted t-small">พิมพ์ตัวอักษรแรกของชื่อพี่ เพื่อดูรายชื่อ (ในรายชื่อมีพี่ {names.length} คน)</p>}
+          {more > 0 && <p className="muted t-small" role="status">และอีก {more} คน พิมพ์ต่ออีกตัวเพื่อดูชื่อที่เหลือ</p>}
+          {!typed && <p className="muted t-small">พิมพ์ชื่อหรือตัวอักษรแรกของชื่อพี่ เพื่อดูรายชื่อ (ในรายชื่อมีพี่ {names.length} คน)</p>}
           {typed && pool.length === 0 && <p className="muted t-small" role="status">ไม่พบ “{typed}” ในรายชื่อพี่ ลองพิมพ์แค่ตัวอักษรแรกของชื่อ</p>}
           {sel && <div className="guess__confirm">
             <button type="button" className="btn btn--primary btn--stay guess__send" disabled={busy} onClick={() => send(sel)}>ยืนยัน: {sel}</button>

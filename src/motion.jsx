@@ -41,20 +41,6 @@ export function SplitText({ text, as: Tag = 'span', className = '', delay = 0, s
 }
 
 /* ── a word that swaps every few seconds ── */
-export function Rotator({ items, every = 2400 }) {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (reduced()) return;
-    const id = setInterval(() => setI(n => (n + 1) % items.length), every);
-    return () => clearInterval(id);
-  }, [items.length, every]);
-  return (
-    <span className="rotator" aria-live="off">
-      {items.map((t, k) => <span key={t} className={'rotator__item' + (k === i ? ' is-on' : '')} aria-hidden={k !== i}>{t}</span>)}
-      <span className="rotator__sizer" aria-hidden="true">{items[i]}</span>
-    </span>
-  );
-}
 
 /* ── letters that scramble before they settle (hover or when seen) ── */
 const GLYPHS = 'กขคงจฉชซดตถทนบปผพฟมยรลวสหอฮ';
@@ -147,16 +133,6 @@ export function Marquee({ items, label, className = '' }) {
 }
 
 /* ── the page's progress bar, under the nav ── */
-export function ScrollBar() {
-  const [p, setP] = useState(0);
-  useEffect(() => {
-    const on = () => { const h = document.documentElement.scrollHeight - innerHeight; setP(h > 0 ? scrollY / h : 0); };
-    on();
-    addEventListener('scroll', on, { passive: true });
-    return () => removeEventListener('scroll', on);
-  }, []);
-  return <div className="scrollbar" aria-hidden="true" style={{ transform: `scaleX(${p})` }} />;
-}
 
 /* ── a pinned story: the visual stays while the steps scroll past ── */
 // renderVisual(i) draws step i's picture for the phone minis. With renderStage, the pinned column is one stage that

@@ -2,10 +2,9 @@
 html main#main[data-view][data-view="history"] > section { height: auto; min-height: 0; }   /* beats the full-screen rule in App.css */
 
 /* ── navy hero: title, search, lineage ── */
-.hist-hero { position: relative; overflow: hidden; background: var(--navy); color: #fff; padding: calc(var(--s-10) + 24px) 0 var(--s-7); }
+.hist-hero { position: relative; overflow: hidden; background: var(--navy); color: #fff; padding: calc(var(--nav, 72px) + var(--s-7)) 0 var(--s-7); }   /* the same head as every Page: no label above the title, same size and spacing */
 .hist-hero > .wrap { position: relative; z-index: 1; }
-.hist-hero__label { margin: 0 0 var(--s-3); font-size: 14px; font-weight: 600; color: var(--yellow); }
-.hist-hero h1 { margin: 0; color: #fff; font: var(--display-weight) clamp(40px, 5vw + 8px, 84px)/1.08 var(--font-display); letter-spacing: var(--display-tracking); }
+.hist-hero h1 { margin: 0; color: #fff; font: var(--display-weight) clamp(34px, 3vw + 18px, 60px)/1.14 var(--font-display); letter-spacing: var(--display-tracking); text-wrap: balance; }
 .hist-hero__facts { margin: var(--s-3) 0 0; font-size: 15px; color: rgba(255,255,255,.68); }
 
 .hist-search { margin-top: var(--s-7); max-width: 480px; display: grid; gap: var(--s-2); }
@@ -107,7 +106,7 @@ button.lin__node:hover { background: rgba(255,255,255,.1); border-color: rgba(25
 .tl__name.is-me { background: var(--yellow); color: var(--navy); }
 
 @media (max-width: 639px) {
-  .hist-hero { padding: calc(var(--s-9) + 16px) 0 var(--s-8); }
+  .hist-hero { padding: calc(var(--nav, 64px) + var(--s-5)) 0 var(--s-6); }   /* as the phone Page head */
   .tl { padding-left: 36px; }
   .tl::before, .tl::after { left: 7px; }
   .tl__year::before { left: -38px; }
