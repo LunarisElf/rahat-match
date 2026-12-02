@@ -10,7 +10,10 @@ import { WaveText } from './interact.jsx';
 import { Envelope, HintList, DemoHints, GuessBox, HintIdeas, ShuffleBoard, Count, confetti, buzz, thaiDate, tabKeys } from './fun.jsx';
 import { useTheme } from './theme.js';
 import { RevealMoment } from './reveal.jsx';
-import './dark.css';   // last: dark-mode overrides sit on top of every component's styles
+import './dark.css';   // dark-mode overrides sit on top of every component's styles
+import { useWorld, syncWorld } from './world.js';
+import { BeachScene, PairSign } from './beach.jsx';
+import './beach.css';   // last: the beach world (day and night) sits on top of both modes
 
 const useDb = () => {
   const [, force] = useState(0);
@@ -111,6 +114,18 @@ function ThemeToggle() {
   );
 }
 
+// the world switch: the default navy world or "ทะเล"; in the phone menu a labelled row like the theme row
+function WorldToggle() {
+  const [world, toggle] = useWorld();
+  const on = world === 'beach';
+  return (
+    <button type="button" className="world-btn" onClick={toggle} aria-pressed={on} aria-label="ธีมทะเล" title={on ? 'ปิดธีมทะเล' : 'เปิดธีมทะเล'}>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 16c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" /><path d="M2 20c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" /><circle cx="15" cy="7" r="3" /></svg>
+      <span className="world-btn__label" aria-hidden="true">ธีมทะเล</span>
+    </button>
+  );
+}
+
 function Nav({ view, go, me, begin, starting }) {
   useDb();
   const st = api.getStatus();
@@ -154,7 +169,7 @@ function Nav({ view, go, me, begin, starting }) {
           <div className="nav__item"><a className="nav__link" href="#how" onClick={() => view !== 'home' && go('home', 'how')}>วิธีจับคู่</a></div>
           <div className="nav__item"><a className="nav__link" href="#secret" onClick={() => view !== 'home' && go('home', 'secret')}>ลองเปิดคำใบ้</a></div>
           <div className="nav__item"><a className="nav__link" href="#history" aria-current={cur('history')}>ประวัติ</a></div>
-          <div className="nav__item nav__item--theme"><ThemeToggle /></div>
+          <div className="nav__item nav__item--theme"><WorldToggle /><ThemeToggle /></div>
         </nav>
         <div className="nav__actions">
           {view === 'register' || view === 'admin' ? null
@@ -251,6 +266,7 @@ function Home({ go, me, begin, starting, startErr }) {
     <>
       <section className="section--hero hero-app ground-inverse">
         <LineArt variant="hero" />
+        <BeachScene variant="hero" />
         <div className="wrap grid grid--middle">
           <div className="span-6 hero-copy">
             <p className="hero-school"><img src="./school-96.png" srcSet="./school-96.png 1x, ./school-192.png 2x" width="44" height="44" alt="ตราโรงเรียนวังไกลกังวล" /><span>โรงเรียนวังไกลกังวล<br /><span className="hero-school__sub">ในพระบรมราชูปถัมภ์</span></span></p>
@@ -332,9 +348,10 @@ function Home({ go, me, begin, starting, startErr }) {
 
 /* ── the reveal: the page's one moment ── */
 
-function RevealCard({ name, message, song, hints = [], seen, label, demo, revealed, children }) {
+function RevealCard({ name, message, song, hints = [], seen, label, demo, revealed, sign, children }) {
   return (
     <div className={'reveal tilt' + (demo ? ' reveal--demo' : '')}>
+      {sign && !revealed && <PairSign seed={sign.seed} mine={sign.mine} />}
       <p className="t-label reveal__label">{label}</p>
       <p className={'reveal__name' + (name ? '' : ' is-secret') + (revealed ? ' is-revealed' : '')}>{name || (demo ? <Scramble text="???" trigger="hover" /> : '???')}</p>
       <p className="reveal__msg">{message || <span className="muted">ไม่ได้เขียนข้อความ</span>}</p>
@@ -351,6 +368,7 @@ function Page({ title, badge, lead, note, actions, children }) {
     <>
       <section className="page-head ground-inverse" data-enter>
         <LineArt variant="band" />
+        <BeachScene variant="band" />
         <div className="wrap">
           <h1>{title}</h1>
           {badge && <p className="name-badge">{badge}</p>}
@@ -646,7 +664,7 @@ function Me({ me, go }) {
           : newCount > 0 ? `พี่เพิ่มคำใบ้ใหม่ ${newCount} อันตั้งแต่ครั้งก่อน อ่านแล้วลองเดาดู` : 'ชื่อพี่ยังเป็นความลับ อ่านคำใบ้แล้วลองเดาดู พี่เพิ่มคำใบ้ได้เรื่อยๆ'}>
         {s && (
           <div className="grid page-grid">
-            <div className="span-6"><RevealCard label={reveal.revealed ? 'พี่รหัสของคุณคือ' : 'พี่รหัสของคุณ'} name={s.name} revealed={reveal.revealed} message={s.message} song={s.song} hints={s.hints} seen={seenAtOpen} /></div>
+            <div className="span-6"><RevealCard sign={{ seed: me.id }} label={reveal.revealed ? 'พี่รหัสของคุณคือ' : 'พี่รหัสของคุณ'} name={s.name} revealed={reveal.revealed} message={s.message} song={s.song} hints={s.hints} seen={seenAtOpen} /></div>
             <div className="span-6 start-7"><GuessBox names={api.seniorNames()} guesses={reveal.guesses} revealed={reveal.revealed} answer={s.name} revealAt={st.revealAt} onGuess={n => api.addGuess(me.id, n)} /></div>
           </div>
         )}
@@ -695,7 +713,7 @@ function Me({ me, go }) {
       <div className="grid page-grid" id="junior-panel" role={multi ? 'tabpanel' : undefined} aria-labelledby={multi ? `jt-${j.id}` : undefined}>
         <div className="span-6">
           {/* what the junior guessed lives on the junior's own card: one card fewer */}
-          <RevealCard key={j.id} label="น้องรหัสของคุณ" name={j.name} message={j.message} song={j.song}>
+          <RevealCard key={j.id} sign={reveal.revealed ? null : { seed: j.id, mine: true }} label="น้องรหัสของคุณ" name={j.name} message={j.message} song={j.song}>
             <div className="reveal__guessed">
               <h2 className="reveal__sub">{reveal.revealed ? `${j.name}เดาไว้ว่า` : `${j.name}เดาว่าเป็นใคร`}</h2>
               {j.guesses.length
@@ -799,6 +817,7 @@ export default function App() {
     return ['register', 'me', 'admin', 'history'].includes(h) ? h : 'home';
   };
   const [view, setView] = useState(fromHash);
+  useEffect(() => { syncWorld(); }, [view]);   // admin pages always show the default world
   const [me, setMe] = useState(undefined);   // undefined = still restoring the session
   useEffect(() => api.onSession(setMe), []);
   useEffect(() => { const f = () => setView(fromHash()); addEventListener('hashchange', f); addEventListener('popstate', f); return () => { removeEventListener('hashchange', f); removeEventListener('popstate', f); }; }, []);

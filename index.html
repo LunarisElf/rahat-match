@@ -51,7 +51,7 @@ html[data-theme="dark"] {
 }
 </style>
 <!-- theme before first paint: the visitor's own choice if they made one, else the device setting -->
-<script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('rm-theme')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t;d.dataset.tone=t;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#070f26':'#0b1f4b'})()</script>
+<script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('rm-theme')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t;d.dataset.tone=t;var w;try{w=localStorage.getItem('rm-world')}catch(e){}if(w==='beach'&&!/^#(demo-)?admin/.test(location.hash)&&!/[?&]demo=admin/.test(location.search))d.classList.add('beach');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#070f26':'#0b1f4b'})()</script>
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 </head>
 <!-- type: software (a web app for one school event)
