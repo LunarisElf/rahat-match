@@ -4,7 +4,8 @@
 // A secret senior signs their junior's card with one sign (PairSign) until reveal day.
 import { useId } from 'react';
 
-const C = { cobalt: 'var(--b-cobalt)', coral: 'var(--b-coral)', sun: 'var(--b-sun)', ink: 'var(--b-ink)', plate: 'var(--b-plate)', sand: 'var(--b-sand)', cheek: 'var(--b-cheek)', out: 'var(--b-outline)', water: 'var(--b-shallow)', lens: 'var(--b-lens)' };
+const C = { cobalt: 'var(--b-cobalt)', coral: 'var(--b-coral)', sun: 'var(--b-sun)', ink: 'var(--b-ink)', plate: 'var(--b-plate)', sand: 'var(--b-sand)', cheek: 'var(--b-cheek)', out: 'var(--b-outline)', water: 'var(--b-shallow)', lens: 'var(--b-lens)',
+  leaf: 'var(--b-leaf)', leaf2: 'var(--b-leaf-2)', wood: 'var(--b-wood)', jelly: 'var(--b-jelly)', print: 'var(--b-print)', wet: 'var(--b-wet)', wdark: 'var(--w-dark)', wlight: 'var(--w-light)' };
 const col = c => C[c] || c;
 // an outlined shape: the fill, then the cartoon line around it
 const o = (c, w) => ({ fill: col(c), stroke: C.out, strokeWidth: w || 'var(--sw, 4.5)', strokeLinejoin: 'round', strokeLinecap: 'round' });
@@ -102,6 +103,70 @@ const SIGNS = {
     <rect x="14" y="22" width="72" height="56" rx="5" style={{ fill: C.plate }} />
     <rect x="14" y="30" width="72" height="9" style={{ fill: col(a) }} /><rect x="14" y="45" width="72" height="9" style={{ fill: col(b) }} /><rect x="14" y="60" width="72" height="9" style={{ fill: col(a) }} />
     <rect x="14" y="22" width="72" height="56" rx="5" style={line()} /></g>,
+  // more of the beach: a palm seen from above, flip-flops, a bucket and spade, a coconut to drink, footprints, gulls
+  palm: () => <g>
+    {[0, 60, 120, 180, 240, 300].map((d, i) => <g key={d} transform={`rotate(${d + 15} 50 50)`}>
+      <path d="M50 50 Q34 36 38 14 L43 20 L42 8 L48 14 L50 1 L52 14 L58 8 L57 20 L62 14 Q66 36 50 50 Z" style={o(i % 2 ? 'leaf2' : 'leaf', 3.5)} />
+      <path d="M50 48 L50 10" style={line(2.5)} /></g>)}
+    <circle cx="45" cy="46" r="6.5" style={o('wood', 3)} /><circle cx="56" cy="47" r="6.5" style={o('wood', 3)} /><circle cx="50" cy="56" r="6.5" style={o('wood', 3)} /></g>,
+  flipflops: () => <g>
+    {[['coral', 'rotate(-10 30 52)'], ['sun', 'translate(38 0) rotate(10 30 52)']].map(([c, t]) => <g key={c} transform={t}>
+      <path d="M30 10 Q44 10 44 34 Q44 52 40 70 Q38 92 28 92 Q16 92 16 70 Q14 50 16 34 Q16 10 30 10 Z" style={o(c)} />
+      <path d="M18 46 L30 28 L42 46" style={line(7)} /><path d="M18 46 L30 28 L42 46" style={{ ...line(3), stroke: C.plate }} /></g>)}</g>,
+  bucket: () => <g>
+    <path d="M60 52 L88 8" style={line(7)} /><path d="M60 52 L88 8" style={{ ...line(3), stroke: C.wood }} />
+    <path d="M80 4 Q96 2 96 12 L90 22 Q82 22 78 14 Z" style={o('cobalt', 3.5)} />
+    <path d="M22 42 H78 L70 92 H30 Z" style={o('coral')} /><path d="M26 58 H74" style={line(3)} />
+    <ellipse cx="50" cy="42" rx="28" ry="8" style={o('sand', 3.5)} />
+    <path d="M24 44 Q50 4 76 44" style={line(3.5)} /></g>,
+  drink: () => <g>
+    <path d="M56 40 L72 8" style={line(8)} /><path d="M56 40 L72 8" style={{ ...line(4), stroke: C.coral }} />
+    <circle cx="50" cy="62" r="32" style={o('wood')} /><ellipse cx="50" cy="44" rx="20" ry="8" style={o('plate', 3.5)} />
+    <path d="M26 30 Q36 10 48 30 Z" style={o('sun', 3)} /><path d="M37 26 V44" style={line(2.5)} />
+    <circle cx="40" cy="70" r="3" style={{ fill: C.out }} /><circle cx="60" cy="70" r="3" style={{ fill: C.out }} /><circle cx="50" cy="80" r="3" style={{ fill: C.out }} /></g>,
+  steps: () => <g style={{ fill: C.print }}>
+    {[[22, 80, -24], [40, 62, -12], [52, 40, -24], [70, 22, -12]].map(([x, y, r], i) => <g key={i} transform={`rotate(${r} ${x} ${y})`}>
+      <ellipse cx={x} cy={y} rx="6" ry="9" /><circle cx={x - 4} cy={y - 12} r="2" /><circle cx={x} cy={y - 13} r="2" /><circle cx={x + 4} cy={y - 12} r="2" /></g>)}</g>,
+  gull: () => <g><path d="M6 44 Q26 26 50 46 Q74 26 94 44 Q74 38 58 54 Q50 62 42 54 Q26 38 6 44 Z" style={o('plate', 3.5)} />
+    <path d="M47 56 L50 64 L53 56 Z" style={o('sun', 2.5)} /></g>,
+  // and of the water: a rubber duck, a surfboard, a turtle swimming, a kayak, a jellyfish, fish and a whale in the deep
+  duck: () => <g>
+    <path d="M14 60 Q12 86 48 88 Q84 88 86 66 Q86 56 76 56 L70 58 Q66 46 52 50 Q28 50 20 56 L8 50 Q8 58 14 60 Z" style={o('sun')} />
+    <circle cx="66" cy="34" r="17" style={o('sun')} /><path d="M80 32 Q96 30 94 38 Q90 44 80 42 Z" style={o('coral', 3.5)} />
+    <circle cx="70" cy="30" r="3.4" style={{ fill: C.out }} /><circle cx="71" cy="29" r="1.2" style={{ fill: '#fff' }} />
+    <path d="M34 66 Q46 76 58 66" style={line(3)} /></g>,
+  surfboard: () => <g transform="rotate(62 50 50)">
+    <path d="M50 2 Q74 30 68 68 Q64 98 50 98 Q36 98 32 68 Q26 30 50 2 Z" style={o('sun')} />
+    <path d="M50 8 V94" style={{ ...line(6), stroke: C.coral }} /></g>,
+  turtle: () => <g>
+    <ellipse cx="26" cy="36" rx="11" ry="7" transform="rotate(-35 26 36)" style={o('leaf')} /><ellipse cx="74" cy="36" rx="11" ry="7" transform="rotate(35 74 36)" style={o('leaf')} />
+    <ellipse cx="30" cy="74" rx="9" ry="6" transform="rotate(35 30 74)" style={o('leaf')} /><ellipse cx="70" cy="74" rx="9" ry="6" transform="rotate(-35 70 74)" style={o('leaf')} />
+    <path d="M50 84 L46 94 L54 94 Z" style={o('leaf', 3)} />
+    <circle cx="50" cy="18" r="10" style={o('leaf')} /><circle cx="46" cy="16" r="2.2" style={{ fill: C.out }} /><circle cx="54" cy="16" r="2.2" style={{ fill: C.out }} />
+    <ellipse cx="50" cy="55" rx="25" ry="29" style={o('leaf2')} />
+    <path d="M50 40 L60 47 L60 61 L50 68 L40 61 L40 47 Z M50 26 V40 M60 47 L73 42 M60 61 L73 67 M50 68 V84 M40 61 L27 67 M40 47 L27 42" style={line(2.6)} /></g>,
+  kayak: () => <g transform="rotate(-58 50 50)">
+    <path d="M50 0 Q68 30 66 60 Q64 90 50 100 Q36 90 34 60 Q32 30 50 0 Z" style={o('coral')} />
+    <ellipse cx="50" cy="54" rx="8" ry="13" style={o('cobalt', 3.5)} />
+    <path d="M14 44 L86 64" style={line(7)} /><path d="M14 44 L86 64" style={{ ...line(3), stroke: C.wood }} />
+    <ellipse cx="12" cy="43" rx="6" ry="9" transform="rotate(16 12 43)" style={o('sun', 3)} /><ellipse cx="88" cy="65" rx="6" ry="9" transform="rotate(16 88 65)" style={o('sun', 3)} /></g>,
+  jelly: () => <g>
+    <path d="M30 56 q-7 10 0 20 q7 10 0 20 M50 56 q-7 10 0 20 q7 10 0 20 M70 56 q-7 10 0 20 q7 10 0 20" style={line(4)} />
+    <path d="M30 56 q-7 10 0 20 q7 10 0 20 M50 56 q-7 10 0 20 q7 10 0 20 M70 56 q-7 10 0 20 q7 10 0 20" style={{ ...line(1.8), stroke: C.jelly }} />
+    <path d="M16 56 Q16 12 50 12 Q84 12 84 56 Q76 50 67 56 Q58 50 50 56 Q42 50 33 56 Q24 50 16 56 Z" style={o('jelly')} />
+    <Face y={36} s={0.8} gap={8} /></g>,
+  // a sandbar in the shallows with its own little palm
+  island: () => <g>
+    <path d="M8 60 Q4 40 26 36 Q40 22 60 30 Q86 28 92 52 Q98 74 72 78 Q50 90 28 80 Q10 78 8 60 Z" style={o('wet', 4)} />
+    <path d="M14 58 Q12 44 30 42 Q42 30 58 36 Q80 34 84 52 Q88 68 68 70 Q50 80 32 72 Q16 70 14 58 Z" style={{ fill: 'var(--b-ground)' }} />
+    <g transform="translate(22 10) scale(.56)">{SIGNS.palm()}</g></g>,
+  // shadows under the water: no outline, just the water's darker tone
+  fish: () => <g style={{ fill: C.wdark }}>
+    <path d="M4 30 Q16 20 32 26 L42 18 L40 30 L42 42 L32 34 Q16 40 4 30 Z" /><path d="M40 56 Q56 44 76 52 L90 42 L86 56 L90 70 L76 60 Q56 68 40 56 Z" />
+    <path d="M14 78 Q24 70 36 75 L44 69 L42 78 L44 87 L36 81 Q24 86 14 78 Z" /></g>,
+  whale: () => <g style={{ fill: C.wlight }}>
+    <path d="M4 56 Q8 28 44 28 Q78 28 84 50 L98 36 Q100 54 94 60 L100 74 L84 66 Q70 82 40 80 Q6 78 4 56 Z" />
+    <path d="M30 66 Q38 72 46 66" style={{ fill: 'none', stroke: C.wdark, strokeWidth: 3, strokeLinecap: 'round' }} /><circle cx="26" cy="50" r="3" style={{ fill: C.wdark }} /></g>,
   spark: ({ a = 'sun' }) => <path d="M50 6 Q55 42 94 50 Q55 58 50 94 Q45 58 6 50 Q45 42 50 6 Z" style={o(a, 'var(--sw, 5)')} />,
 };
 
@@ -161,8 +226,9 @@ const Patch = ({ k = 0, tone = 'light', className }) => (
   </svg>
 );
 
-// scenery: the beach seen from above along the bottom of the hero (a towel, parasol and sunglasses on the sand, a
-// rubber ring and a ball on the water), the sun in sunglasses up top; one composition, day and night share it
+// scenery: the beach seen from above along the bottom of the hero (towel, parasol, sunglasses, flip-flops, a bucket,
+// a coconut, footprints and a palm on the sand; a ring, ball, duck and surfboard on the water), the sun in sunglasses
+// and gulls up top; then the water sections' own things (fish, a turtle, a kayak, jellyfish, a whale in the deep)
 export function BeachScene({ variant = 'hero' }) {
   return (
     <div className={'beach-scene beach-scene--' + variant} aria-hidden="true">
@@ -175,12 +241,18 @@ export function BeachScene({ variant = 'hero' }) {
       </>}
       {(variant === 'hero' || variant === 'band') && <Shore />}
       {/* out on the water in the middle of the landing page: rings and a ball drifting */}
-      {variant === 'sea-0' && <><Patch className="bs-p01" /><Patch k={1} tone="dark" className="bs-p02" /><Patch k={1} className="bs-p03" /><Patch tone="dark" className="bs-p04" /></>}
-      {variant === 'deep' && <><Patch k={1} className="bs-pd1" /><Patch tone="dark" className="bs-pd2" /><Patch className="bs-pd3" /></>}
-      {variant === 'sea-a' && <><Patch k={1} className="bs-pa1" /><Patch tone="dark" className="bs-pa2" />
-        <Sign name="ring" className="bs-bob bs-ring-a" /><Sign name="ball" className="bs-bob bs-ball-a" /></>}
-      {variant === 'sea-b' && <><Patch tone="dark" className="bs-pb1" /><Patch k={1} className="bs-pb2" />
-        <Sign name="ring" a="sun" className="bs-bob bs-ring-b" /><Sign name="ball" className="bs-bob bs-ball-b" /></>}
+      {variant === 'sea-0' && <><Patch className="bs-p01" /><Patch k={1} tone="dark" className="bs-p02" /><Patch k={1} className="bs-p03" /><Patch tone="dark" className="bs-p04" />
+        <Sign name="fish" className="bs-swim bs-fish-01" /><Sign name="fish" className="bs-swim bs-fish-02" />
+        <Sign name="duck" className="bs-bob bs-duck-0" /><Sign name="turtle" className="bs-swim bs-turtle-0" />
+        <Sign name="island" className="bs-island" /><Sign name="fish" className="bs-swim bs-fish-03" />
+        <Sign name="ball" className="bs-bob bs-ball-0" /><Sign name="surfboard" className="bs-bob bs-surf-0" /></>}
+      {variant === 'deep' && <><Patch k={1} className="bs-pd1" /><Patch tone="dark" className="bs-pd2" /><Patch className="bs-pd3" />
+        <Sign name="whale" className="bs-swim bs-whale" /><Sign name="fish" className="bs-swim bs-fish-d" /><Sign name="jelly" className="bs-bob bs-jelly-d" /></>}
+      {variant === 'sea-a' && <><Patch k={1} className="bs-pa1" /><Patch tone="dark" className="bs-pa2" /><Sign name="fish" className="bs-swim bs-fish-a" />
+        <Sign name="ring" className="bs-bob bs-ring-a" /><Sign name="ball" className="bs-bob bs-ball-a" /><Sign name="kayak" className="bs-bob bs-kayak-a" /></>}
+      {variant === 'sea-b' && <><Patch tone="dark" className="bs-pb1" /><Patch k={1} className="bs-pb2" /><Sign name="fish" className="bs-swim bs-fish-b" />
+        <Sign name="ring" a="sun" className="bs-bob bs-ring-b" /><Sign name="ball" className="bs-bob bs-ball-b" />
+        <Sign name="jelly" className="bs-bob bs-jelly-b" /><Sign name="turtle" className="bs-swim bs-turtle-b" /></>}
       {variant === 'hero' && <>
         <Sign name="towel" className="bs-lie bs-towel" />
         <Sign name="parasol" className="bs-lie bs-parasol" />
@@ -188,8 +260,17 @@ export function BeachScene({ variant = 'hero' }) {
         <Sign name="starfish" className="bs-lie bs-star" />
         <Sign name="shell" className="bs-lie bs-shell" />
         <Sign name="crab" className="bs-float bs-crab" />
+        <Sign name="drink" className="bs-lie bs-drink" />
+        <Sign name="flipflops" className="bs-lie bs-flops" />
+        <Sign name="steps" className="bs-lie bs-steps" />
+        <Sign name="bucket" className="bs-lie bs-bucket" />
+        <Sign name="palm" className="bs-lie bs-palm" />
+        <Sign name="gull" className="bs-float bs-gull bs-gull--1 is-day" />
+        <Sign name="gull" className="bs-float bs-gull bs-gull--2 is-day" />
         <Sign name="ring" className="bs-bob bs-ring" />
         <Sign name="ball" className="bs-bob bs-ball" />
+        <Sign name="duck" className="bs-bob bs-duck" />
+        <Sign name="surfboard" className="bs-bob bs-surf" />
       </>}
     </div>
   );
