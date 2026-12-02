@@ -122,7 +122,7 @@ html.beach[data-theme="dark"] .beach-scene .is-day { display: none; }
   .bs-crab { right: 6%; bottom: 70px; width: 56px; height: 56px; }
   .bs-ring { left: 8%; bottom: 10px; width: 62px; height: 62px; } .bs-ball { left: 52%; right: auto; bottom: 16px; width: 40px; height: 40px; }
 }
-/* the signs drift slowly; nothing else on the page moves for decoration */
+/* the characters drift slowly (the water's own motion: swim, bob, ripples and drift, further down) */
 @media (prefers-reduced-motion: no-preference) {
   .bs-float, .bs-spark, .pair-sign__disc { animation: sign-drift 6s ease-in-out infinite alternate; }
   .bs-crab { animation-duration: 5s; animation-delay: -1s; }
@@ -395,4 +395,6 @@ html.beach[data-theme="dark"] .ft__tree { --ln: 3px solid var(--b-ink); }
 html.beach .ft__node.is-me { background: var(--b-sun); color: #0b1f4b; border-color: var(--b-outline); }
 html.beach .ft__node.is-me span { color: #46557f; }
 html.beach .ft.is-hit { border-color: var(--b-outline); box-shadow: 0 5px 0 var(--b-drop), 0 0 0 5px var(--b-sun); }
+/* the signed-in home's side card keeps the sticker edge at night too (dark.css's soft shadow outranks .card) */
+html.beach .hero-side .card { background: var(--b-plate); border: 3px solid var(--b-outline); box-shadow: 0 5px 0 var(--b-drop); }
 
