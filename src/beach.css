@@ -398,3 +398,28 @@ html.beach .ft.is-hit { border-color: var(--b-outline); box-shadow: 0 5px 0 var(
 /* the signed-in home's side card keeps the sticker edge at night too (dark.css's soft shadow outranks .card) */
 html.beach .hero-side .card { background: var(--b-plate); border: 3px solid var(--b-outline); box-shadow: 0 5px 0 var(--b-drop); }
 
+/* ── phones and tablets: the letter has washed up at the water's edge, so the sea is on the first screen. The letter
+   is a little smaller, the shore rises behind its lower edge, the caption sits on the shallows in ink, and the ring
+   and ball float either side of it. Only where the hero shows the letter (logged out). ── */
+@media (max-width: 1023px) {
+  html.beach main#main[data-view] > section.hero-app:has(.hero-letter) { padding-bottom: 76px; }
+  html.beach .hero-app:has(.hero-letter) .beach-scene--hero { --b-shore: 184px; }
+  html.beach .hero-app .hero-letter { margin-top: var(--s-4); gap: var(--s-4); }
+  html.beach .hero-app .hero-letter .env { width: min(56%, 214px); }
+  html.beach .hero-app:has(.hero-letter) .hero-letter__cap { position: relative; color: #0b1f4b; font-weight: 500; max-width: 62%; text-align: center; }
+  html.beach[data-theme="dark"] .hero-app:has(.hero-letter) .hero-letter__cap { color: var(--b-ink); }
+  html.beach .hero-app:has(.hero-letter) .bs-ring { left: 3%; bottom: 58px; width: 58px; height: 58px; }
+  html.beach .hero-app:has(.hero-letter) .bs-ball { left: auto; right: 5%; bottom: 66px; width: 40px; height: 40px; }
+  html.beach .hero-app:has(.hero-letter) .bs-duck { left: 46%; right: auto; bottom: 8px; width: 40px; height: 40px; }
+  html.beach .hero-app:has(.hero-letter) .bs-crab { right: 3%; bottom: 176px; width: 50px; height: 50px; }
+  html.beach .hero-app:has(.hero-letter) .bs-glasses { bottom: 214px; width: 46px; height: 46px; } html.beach .hero-app:has(.hero-letter) .bs-star { bottom: 226px; width: 40px; height: 40px; }
+}
+/* short phones: a smaller letter still lets the shore in */
+@media (max-width: 1023px) and (max-height: 720px) {
+  html.beach .hero-app .hero-letter { margin-top: var(--s-3); gap: var(--s-3); }
+  html.beach .hero-app .hero-letter .env { width: min(46%, 176px); }
+}
+@media (max-width: 1023px) and (max-height: 720px) {
+  html.beach .hero-app:has(.hero-letter) .bs-glasses { bottom: 184px; } html.beach .hero-app:has(.hero-letter) .bs-star { bottom: 196px; }
+}
+
