@@ -162,6 +162,8 @@ function Nav({ view, go, me, begin, starting }) {
             ? <button className="btn btn--secondary" onClick={() => { api.signOut(); go('home'); }}>ออกจากระบบ</button>
             : me
             ? <button className="btn btn--primary nav__me" onClick={() => go('me')}>ดูหน้าของฉัน{fresh > 0 && <span className="nav__new" aria-label={`คำใบ้ใหม่ ${fresh} อัน`}>{fresh}</span>}</button>
+            : closed && api.getAccount()
+            ? null   // signed in but not in this round: the home card says why, no button to press
             : closed
             ? <button className="btn btn--primary" disabled={starting} onClick={begin}>{starting ? 'กำลังเชื่อมต่อ…' : 'เข้าสู่ระบบ'}</button>
             : <button className="btn btn--primary" disabled={starting} onClick={begin}>{starting ? 'กำลังเชื่อมต่อ…' : 'ลงทะเบียน'}</button>}
@@ -259,12 +261,12 @@ function Home({ go, me, begin, starting, startErr }) {
             </h1>
             <p className="t-lead measure hero-lead">น้องได้ข้อความ คำใบ้ และเพลงจากพี่ ส่วนชื่อพี่เก็บไว้จนถึงวันเฉลย</p>
             <div className="btn-row hero-actions">
-              {!me && <button className="btn btn--primary" disabled={starting} onClick={begin}>{starting ? 'กำลังเชื่อมต่อ…' : closed ? signInLabel : 'ลงทะเบียนเป็นพี่หรือน้อง'}</button>}
+              {!me && !(closed && acct) && <button className="btn btn--primary" disabled={starting} onClick={begin}>{starting ? 'กำลังเชื่อมต่อ…' : closed ? signInLabel : 'ลงทะเบียนเป็นพี่หรือน้อง'}</button>}
               <a className="btn btn--secondary" href="#how">ดูวิธีจับคู่</a>
             </div>
             {!me && !closed && <p className="hero-note">ใช้บัญชี Google ไม่ต้องตั้งรหัส ลงทะเบียนไว้แล้วก็กดปุ่มนี้ ระบบจะพาไปหน้าของคุณ</p>}
             {!me && closed && startErr && <p className="hero-note is-error" role="alert">{startErr}</p>}
-            {!me && closed && <p className="hero-closed" role="status">{s.matched ? 'สุ่มคู่แล้ว ลงทะเบียนเพิ่มไม่ได้ ใครลงทะเบียนไว้ กดปุ่มนี้ด้วยบัญชี Google เดิมเพื่อเปิดซอง ถ้าตกหล่นติดต่อแอดมิน' : 'แอดมินปิดรับลงทะเบียนไว้ชั่วคราว ใครลงทะเบียนไว้แล้วเข้าสู่ระบบดูหน้าของตัวเองได้'}</p>}
+            {!me && closed && !acct && <p className="hero-closed" role="status">{s.matched ? 'สุ่มคู่แล้ว ลงทะเบียนเพิ่มไม่ได้ ใครลงทะเบียนไว้ กดปุ่มนี้ด้วยบัญชี Google เดิมเพื่อเปิดซอง ถ้าตกหล่นติดต่อแอดมิน' : 'แอดมินปิดรับลงทะเบียนไว้ชั่วคราว ใครลงทะเบียนไว้แล้วเข้าสู่ระบบดูหน้าของตัวเองได้'}</p>}
           </div>
           {(me || acct)
             ? <div id="signin" className="span-5 start-8 hero-side ground-base">{me ? <MeCard me={me} go={go} /> : <SignIn go={go} />}</div>
@@ -302,6 +304,7 @@ function Home({ go, me, begin, starting, startErr }) {
               <li>เข้าด้วย Google ไม่มีรหัสให้ใครแอบดู</li>
               <li>แต่ละคนแก้ได้แค่ข้อมูลของตัวเอง</li>
               <li>สุ่มคู่และเฉลยได้เฉพาะแอดมิน</li>
+              <li>ชื่อพี่ไม่ได้ส่งมาที่เครื่องน้องเลย จะเปิดดูโค้ดก็ไม่เจอ</li>
             </Stagger>
           </div>
           <div className="span-6 start-7">
@@ -318,7 +321,7 @@ function Home({ go, me, begin, starting, startErr }) {
           <p className="closer__line">ใครคือพี่รหัสของคุณ?</p>
           <div className="btn-row">
             {me ? <button className="btn btn--primary" onClick={() => go('me')}>ไปหน้าของฉัน</button>
-              : <button className="btn btn--primary" disabled={starting} onClick={begin}>{closed ? signInLabel : 'ลงทะเบียนเลย'}</button>}
+              : closed && acct ? null : <button className="btn btn--primary" disabled={starting} onClick={begin}>{closed ? signInLabel : 'ลงทะเบียนเลย'}</button>}
           </div>
         </div>
       </section>
@@ -705,7 +708,16 @@ function Me({ me, go }) {
           {/* reveal day: no more hints to write; the junior's card and guesses lead, the hints stay as a record */}
           {!reveal.revealed && <div className="card stack-4 hint-new-card">
             <h2 className="signin__title">เพิ่มคำใบ้ให้{j.name}</h2>
-            <form className="hint-add" noValidate onSubmit={e => { e.preventDefault(); const t = hint.trim(); if (!t) return; guard(async () => { const at = j.hints.length; for (const x of multi && toAll ? reveal.juniors : [j]) await api.addHint(me.id, x.id, t); setHint(''); setAdded(`${j.id}:${at}`); setTimeout(() => setAdded(a => (a === `${j.id}:${at}` ? '' : a)), 1400); })(); }}>
+            <form className="hint-add" noValidate onSubmit={e => { e.preventDefault(); const t = hint.trim(); if (!t) return; guard(async () => {
+              const at = j.hints.length;
+              const targets = multi && toAll ? reveal.juniors : [j];
+              const res = await Promise.allSettled(targets.map(x => api.addHint(me.id, x.id, t)));
+              const failed = targets.filter((x, k) => res[k].status === 'rejected');
+              if (failed.length === targets.length) throw res[0].reason;   // nothing went out: the draft stays and the error shows
+              setHint(''); setAdded(`${j.id}:${at}`); setTimeout(() => setAdded(a => (a === `${j.id}:${at}` ? '' : a)), 1400);
+              // some went out: retry only the ones that failed, never the ones that already have it
+              if (failed.length) { const f0 = failed[0]; setToAll(false); setDrafts(d => ({ ...d, [f0.id]: t })); setTab(reveal.juniors.indexOf(f0)); setHintErr(`ส่งให้${failed.map(x => x.name).join(' ')}ไม่สำเร็จ กดเพิ่มคำใบ้อีกครั้งเพื่อส่งเฉพาะ${f0.name}`); }
+            })(); }}>
               <div className="field"><label htmlFor="h-new">คำใบ้ใหม่</label>
                 <input id="h-new" value={hint} maxLength={120} onChange={e => setHint(e.target.value)} /></div>
               {multi && <label className="check-row"><input type="checkbox" checked={toAll} onChange={e => setToAll(e.target.checked)} /> ส่งให้น้องทุกคน ({reveal.juniors.length} คน)</label>}

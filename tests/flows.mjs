@@ -398,3 +398,54 @@ await browser.close();
   ok('no page errors (flight)', errs.length === 0); if (errs.length) console.log(errs);
   await b4.close();
 }
+
+// third critique: the new behaviour, driven with seeded data (the demo alone has too few people to show it)
+{
+  const b5 = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--user-data-dir=/tmp/flows-chrome5'] });
+  const p = await b5.newPage(); await p.setViewport({ width: 1440, height: 900 });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const getDb = async () => JSON.parse(decv(await p.evaluate(() => localStorage.getItem('rm2-s'))));
+  const setDb = async db => p.evaluate(v => localStorage.setItem('rm2-s', v), encv(JSON.stringify(db)));
+
+  // senior with two juniors: a dot on the tab of a junior who guessed; one hint can go to both (F11, F10)
+  await p.goto(B + '?demo=senior#me'); await p.reload(); await sleep(600);
+  { const db = await getDb(); db.guesses.u7 = ['ฟอร์ด']; await setDb(db); }
+  await p.goto(B + '#me'); await p.reload(); await sleep(600);
+  if (await p.$('.env')) { await p.click('.env'); await sleep(1200); }
+  const dots = () => p.$$eval('.tab', ts => ts.map(t => !!t.querySelector('.tab__dot')));
+  ok('a junior who guessed gets a dot on their tab', JSON.stringify(await dots()) === '[false,true]');
+  await p.click('.tab:nth-child(2)'); await sleep(300); await p.click('.tab:nth-child(1)'); await sleep(300);
+  ok('the dot goes once that junior has been looked at', JSON.stringify(await dots()) === '[false,false]');
+  await p.click('.check-row input'); await p.type('#h-new', 'ส่งให้ทั้งสองคน'); await p.click('.hint-add button[type=submit]'); await sleep(700);
+  { const db = await getDb(); const h = db.users.find(u => u.id === 'u1').hints; ok('one hint goes to every junior when asked', (h.u4 || []).includes('ส่งให้ทั้งสองคน') && (h.u7 || []).includes('ส่งให้ทั้งสองคน')); }
+
+  // junior with many seniors: names that start with the letter first, and the cut list says how many are left (F3); Enter picks, never spends (F24)
+  await p.goto(B + '?demo=junior#me'); await p.reload(); await sleep(600);
+  { const db = await getDb(); ['ฟ้า', 'ฟาง', 'ฟลุ๊ค', 'ฟิล์ม', 'ฟักทอง', 'ฟีฟ่า', 'ฟ้าใส', 'ฟาร์ม', 'กอฟ'].forEach((n, i) => db.users.push({ id: 'x' + i, name: n, role: 'senior', message: '', song: null, hints: {} })); await setDb(db); }
+  await p.goto(B + '#me'); await p.reload(); await sleep(600);
+  if (await p.$('.env')) { await p.click('.env'); await sleep(1200); }
+  await p.type('#g-q', 'ฟ'); await sleep(200);
+  const chips = await p.$$eval('.guess__chips .chip', c => c.map(x => x.innerText.trim()));
+  ok('six names show, the ones starting with the letter first', chips.length === 6 && chips.every(n => n.startsWith('ฟ')));
+  ok('the cut list says how many are left out', (await p.evaluate(() => document.querySelector('main').innerText)).includes('และอีก 4 คน'));
+  const before = (await getDb()).guesses.u4.length;
+  await p.click('#g-q', { clickCount: 3 }); await p.type('#g-q', 'ฟอร์'); await p.keyboard.press('Enter'); await sleep(300);
+  ok('Enter in the guess field picks the top name without spending a guess', (await p.$eval('.guess__chips .chip[aria-pressed=true]', c => c.innerText.trim()).catch(() => '')).includes('ฟอร์ด') && (await getDb()).guesses.u4.length === before);
+
+  // reveal day with a name that has a space ("ฟอร์ด ก." is what the duplicate-name error suggests): the space survives
+  { const db = await getDb(); db.revealed = true; db.users.find(u => u.id === 'u1').name = 'ฟอร์ด ก.'; await setDb(db); }
+  await p.goto(B + '#me'); await p.reload(); await sleep(600);
+  await p.click('.rm__env'); await sleep(3300);
+  ok('a senior name with a space keeps it on the reveal letter', await p.evaluate(() => { const sp = [...document.querySelectorAll('.rm__name span')].find(s => s.textContent === ' '); return !!sp && sp.getBoundingClientRect().width > 4; }));
+
+  // register: cancel with something written asks first (F17)
+  await p.evaluate(() => localStorage.clear()); await p.goto(B + '#register'); await p.reload(); await sleep(600);
+  await p.click('.btn-google'); await sleep(600);
+  await p.type('#r-name', 'ยังไม่อยากทิ้ง');
+  await p.evaluate(() => [...document.querySelectorAll('form button')].find(b => b.textContent.trim() === 'ยกเลิก').click()); await sleep(300);
+  ok('cancel with text asks before throwing it away', !!(await p.$('.dlg')) && p.url().endsWith('#register'));
+  await p.click('.dlg [data-cancel]'); await sleep(200);
+  ok('keeping it leaves the text where it was', (await p.$eval('#r-name', i => i.value)) === 'ยังไม่อยากทิ้ง');
+  ok('no page errors (third critique)', errs.length === 0); if (errs.length) console.log(errs);
+  await b5.close();
+}

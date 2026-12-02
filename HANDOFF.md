@@ -58,7 +58,7 @@ npm run build && npm run build:fbtest
 npx vite preview --port 4173
 npx vite preview --mode fbtest --outDir dist-fbtest --port 4174
 ```
-- `node tests/flows.mjs` → demo UI, 131 checks (including light / dark, the home letter flight and the reveal moment). (menu race fixed 2026-12-02: main.jsx loads system.js after flushSync render).
+- `node tests/flows.mjs` → demo UI, 141 checks (including light / dark, the home letter flight, the reveal moment and the third critique's fixes on seeded data). (menu race fixed 2026-12-02: main.jsx loads system.js after flushSync render).
 - `node tests/firebase-flows.mjs` → a full year in Firebase mode against the rules mirror. All passing.
 - `node --test tests/oldimport.test.mjs` → old-data converter.
 - `npm run test:rules` → the real rules on the emulator. **Never run** (needs Java). Run it on a PC.

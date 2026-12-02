@@ -36,6 +36,7 @@ html[data-theme="dark"] .btn-google:hover { background: #1e1f20; }
 /* switch account: outlined on the page; yellow on hover takes navy text */
 html[data-theme="dark"] .btn-switch { background: transparent; }
 html[data-theme="dark"] .btn-switch:hover { color: var(--navy); border-color: var(--yellow); }
+html[data-theme="dark"] .btn-switch.btn-switch--link:hover { color: var(--ink); background: none; border-color: transparent; }   /* the text-link variant stays a link on hover */
 
 /* the ticket's check is cut out of its circle in the page colour */
 html[data-theme="dark"] .ticket__ok path { stroke: var(--p-bg); }
@@ -66,3 +67,9 @@ html[data-theme="dark"] .dlg__box { box-shadow: inset 0 0 0 1px rgba(255,255,255
 html[data-theme="dark"] .mask { border-color: rgba(255,255,255,.4); box-shadow: 2px 2px 0 rgba(0,0,0,.7); }
 html[data-theme="dark"] .hide-switch__track { background: rgba(255,255,255,.22); border-color: #fff; box-shadow: 2px 2px 0 rgba(0,0,0,.45); }
 html[data-theme="dark"] .hide-switch.is-on .hide-switch__track { background: rgba(255,255,255,.12); }
+
+/* a hint just added on the senior page lands with a navy-3 flash and a yellow edge, not a thin yellow tint (grey on navy) */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="dark"] .hint-rows li.is-added { animation-name: hint-landed-dark; }
+}
+@keyframes hint-landed-dark { 0% { opacity: 0; transform: translateY(8px); background: var(--navy-3); box-shadow: inset 0 0 0 1px var(--yellow); } 35% { opacity: 1; transform: none; } 100% { background: transparent; box-shadow: none; } }
