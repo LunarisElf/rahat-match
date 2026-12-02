@@ -1,38 +1,85 @@
-// The beach world's shared sign set: hard-edged geometric beach signs in one fixed palette, never blended.
-// Every sign is drawn on a 100×100 box in flat fills; colours come from the world's CSS variables.
+// The beach world's shared sign set: cartoon beach characters in one fixed palette, each with a thick ink outline.
+// Every sign is drawn on a 100×100 box; colours come from the world's CSS variables (--b-*), the outline from
+// --b-outline and its width from --sw (big signs set a thinner --sw so the outline stays the same weight on screen).
 // A secret senior signs their junior's card with one sign (PairSign) until reveal day.
-const C = { cobalt: 'var(--b-cobalt)', coral: 'var(--b-coral)', sun: 'var(--b-sun)', ink: 'var(--b-ink)', plate: 'var(--b-plate)' };
-const f = c => ({ fill: C[c] || c });
+import { useId } from 'react';
 
-// a 12-point burst: the sun, and the seal on the beach envelope
-const burst = (n = 12, r1 = 50, r2 = 34) => Array.from({ length: n * 2 }, (_, i) => {
+const C = { cobalt: 'var(--b-cobalt)', coral: 'var(--b-coral)', sun: 'var(--b-sun)', ink: 'var(--b-ink)', plate: 'var(--b-plate)', sand: 'var(--b-sand)', cheek: 'var(--b-cheek)', out: 'var(--b-outline)' };
+const col = c => C[c] || c;
+// an outlined shape: the fill, then the cartoon line around it
+const o = (c, w) => ({ fill: col(c), stroke: C.out, strokeWidth: w || 'var(--sw, 4.5)', strokeLinejoin: 'round', strokeLinecap: 'round' });
+const line = w => ({ fill: 'none', stroke: C.out, strokeWidth: w || 'var(--sw, 4.5)', strokeLinejoin: 'round', strokeLinecap: 'round' });
+
+// a face: two shiny eyes, a smile and round cheeks (s scales it, gap is the distance between the eyes)
+function Face({ x = 50, y = 50, s = 1, gap = 9, cheeks = true, sleepy = false }) {
+  const e = 3.6 * s, g = gap * s;
+  return (
+    <g>
+      {cheeks && <><ellipse cx={x - g - 5 * s} cy={y + 7 * s} rx={4.6 * s} ry={3 * s} style={{ fill: C.cheek }} />
+        <ellipse cx={x + g + 5 * s} cy={y + 7 * s} rx={4.6 * s} ry={3 * s} style={{ fill: C.cheek }} /></>}
+      {sleepy
+        ? <><path d={`M${x - g - e} ${y} q${e} ${e * 1.2} ${e * 2} 0`} style={line(2.6 * s)} /><path d={`M${x + g - e} ${y} q${e} ${e * 1.2} ${e * 2} 0`} style={line(2.6 * s)} /></>
+        : <><circle cx={x - g} cy={y} r={e} style={{ fill: C.out }} /><circle cx={x + g} cy={y} r={e} style={{ fill: C.out }} />
+          <circle cx={x - g + 1.2 * s} cy={y - 1.3 * s} r={1.3 * s} style={{ fill: '#fff' }} /><circle cx={x + g + 1.2 * s} cy={y - 1.3 * s} r={1.3 * s} style={{ fill: '#fff' }} /></>}
+      <path d={`M${x - 5 * s} ${y + 6 * s} q${5 * s} ${5.5 * s} ${10 * s} 0`} style={line(2.6 * s)} />
+    </g>
+  );
+}
+
+// a 12-point burst: the sun's rays (the seal on the beach envelope uses the same burst, see beach.css)
+const burst = (n = 12, r1 = 48, r2 = 33) => Array.from({ length: n * 2 }, (_, i) => {
   const a = (Math.PI * i) / n - Math.PI / 2, r = i % 2 ? r2 : r1;
   return `${(50 + r * Math.cos(a)).toFixed(1)},${(50 + r * Math.sin(a)).toFixed(1)}`;
 }).join(' ');
-const star5 = (r1 = 48, r2 = 20) => Array.from({ length: 10 }, (_, i) => {
+const star5 = (r1 = 46, r2 = 22) => Array.from({ length: 10 }, (_, i) => {
   const a = (Math.PI * i) / 5 - Math.PI / 2, r = i % 2 ? r2 : r1;
-  return `${(50 + r * Math.cos(a)).toFixed(1)},${(54 + r * Math.sin(a)).toFixed(1)}`;
+  return `${(50 + r * Math.cos(a)).toFixed(1)},${(55 + r * Math.sin(a)).toFixed(1)}`;
 }).join(' ');
 
 const SIGNS = {
-  sun: ({ a = 'sun' }) => <polygon points={burst()} style={f(a)} />,
-  wave: ({ a = 'cobalt' }) => <path d="M0 56 A12.5 12.5 0 0 1 25 56 A12.5 12.5 0 0 1 50 56 A12.5 12.5 0 0 1 75 56 A12.5 12.5 0 0 1 100 56 V86 H0 Z" style={f(a)} />,
-  // a scallop shell: a fan of five ribs meeting at the hinge, with the hinge ears
-  shell: ({ a = 'coral' }) => <g style={f(a)}>{[-56, -28, 0, 28, 56].map(d => <path key={d} d="M50 84 L39 22 A12 12 0 0 1 61 22 Z" transform={`rotate(${d} 50 84)`} />)}<path d="M34 78 H66 V92 H34 Z" /></g>,
-  umbrella: ({ a = 'coral', b = 'plate' }) => <g><path d="M6 52 A44 44 0 0 1 94 52 Z" style={f(a)} /><path d="M50 8 L38 52 H62 Z" style={f(b)} /><rect x="47" y="52" width="6" height="40" style={f('ink')} /></g>,
-  castle: ({ a = 'cobalt', b = 'coral' }) => <g><path d="M8 92 V58 H26 V40 H44 V24 H56 V40 H74 V58 H92 V92 Z" style={f(a)} /><path d="M56 8 L76 14 L56 20 Z" style={f(b)} /><rect x="54" y="8" width="3" height="16" style={f('ink')} /></g>,
-  starfish: ({ a = 'sun' }) => <polygon points={star5()} style={f(a)} />,
-  boat: ({ a = 'cobalt', b = 'coral' }) => <g><path d="M10 64 H90 L76 86 H24 Z" style={f(a)} /><path d="M52 10 V60 H18 Z" style={f(b)} /><rect x="51" y="10" width="4" height="54" style={f('ink')} /></g>,
-  ball: ({ a = 'coral', b = 'sun' }) => <g><path d="M50 6 A44 44 0 0 1 50 94 Z" style={f(a)} /><path d="M50 6 A44 44 0 0 0 50 94 Z" style={f(b)} /></g>,
-  crab: ({ a = 'coral' }) => <g style={f(a)}><path d="M18 74 A32 26 0 0 1 82 74 Z" /><path d="M14 30 A13 13 0 1 0 27 43 L14 43 Z" /><path d="M86 30 A13 13 0 1 1 73 43 L86 43 Z" /><rect x="24" y="44" width="5" height="18" /><rect x="71" y="44" width="5" height="18" /><rect x="12" y="74" width="14" height="5" /><rect x="74" y="74" width="14" height="5" /><circle cx="40" cy="44" r="5" style={f('ink')} /><circle cx="60" cy="44" r="5" style={f('ink')} /></g>,
-  moon: ({ a = 'sun' }) => <path d="M62 8 A42 42 0 1 0 92 70 A34 34 0 0 1 62 8 Z" style={f(a)} />,
-  spark: ({ a = 'sun' }) => <path d="M50 4 L58 42 L96 50 L58 58 L50 96 L42 58 L4 50 L42 42 Z" style={f(a)} />,
+  sun: ({ a = 'sun' }) => <g><polygon points={burst()} style={o(a)} /><circle cx="50" cy="50" r="27" style={o(a)} /><Face y={48} s={1.05} /></g>,
+  moon: ({ a = 'sun' }) => <g><path d="M60 8 A43 43 0 1 0 93 66 A33 33 0 0 1 60 8 Z" style={o(a)} /><Face x={33} y={52} s={0.9} gap={7} sleepy /></g>,
+  wave: ({ a = 'cobalt' }) => <path d="M2 60 Q14 44 26 56 Q38 68 50 54 Q62 40 74 54 Q86 68 98 56 V92 H2 Z" style={o(a)} />,
+  // a scallop shell: a fan with a wavy rim, ribs running to the hinge
+  shell: ({ a = 'coral' }) => <g>
+    <path d="M50 86 L13 44 Q10 22 28 16 Q38 8 50 12 Q62 8 72 16 Q90 22 87 44 Z" style={o(a)} />
+    <path d="M50 84 L28 22 M50 84 L40 14 M50 84 L60 14 M50 84 L72 22" style={line(3)} />
+    <rect x="36" y="80" width="28" height="12" rx="5" style={o(a)} /></g>,
+  umbrella: ({ a = 'coral', b = 'plate' }) => <g>
+    <path d="M50 54 V88 Q50 95 43 95 Q37 95 37 89" style={line(7)} /><path d="M50 54 V88 Q50 95 43 95 Q37 95 37 89" style={{ ...line(3), stroke: C.plate }} />
+    <path d="M6 54 A44 44 0 0 1 94 54 Q83 45 72 54 Q61 45 50 54 Q39 45 28 54 Q17 45 6 54 Z" style={o(a)} />
+    <path d="M50 10 Q38 30 39 50 Q44 46 50 54 Q56 46 61 50 Q62 30 50 10 Z" style={o(b)} /></g>,
+  castle: ({ a = 'sand', b = 'coral' }) => <g>
+    <path d="M58 6 V24" style={line(3.5)} /><path d="M59 7 L78 13 L59 19 Z" style={o(b, 3.5)} />
+    <path d="M10 92 V56 H18 V50 H26 V56 H34 V36 H40 V30 H46 V36 H54 V30 H60 V36 H66 V56 H74 V50 H82 V56 H90 V92 Z" style={o(a)} />
+    <path d="M40 92 V76 A10 10 0 0 1 60 76 V92 Z" style={o('cobalt', 3.5)} />
+    <circle cx="22" cy="68" r="3.4" style={{ fill: C.out }} /><circle cx="78" cy="68" r="3.4" style={{ fill: C.out }} /></g>,
+  starfish: ({ a = 'sun' }) => <g><polygon points={star5()} style={o(a, 'var(--sw, 5.5)')} /><Face y={54} s={0.85} gap={8} /></g>,
+  boat: ({ a = 'cobalt', b = 'coral' }) => <g>
+    <path d="M54 10 V64" style={line(4)} /><path d="M52 14 Q30 38 20 60 H52 Z" style={o(b)} />
+    <path d="M8 62 H92 Q86 86 72 88 H28 Q14 86 8 62 Z" style={o(a)} /><circle cx="50" cy="74" r="5" style={o('plate', 3)} /></g>,
+  ball: ({ a = 'coral', b = 'sun' }) => <g>
+    <circle cx="50" cy="50" r="42" style={o('plate')} />
+    <path d="M50 8 Q30 30 30 50 Q30 70 50 92 A42 42 0 0 1 50 8 Z" style={o(a, 3.5)} />
+    <path d="M50 8 Q70 30 70 50 Q70 70 50 92 A42 42 0 0 0 50 8 Z" style={o(b, 3.5)} />
+    <circle cx="50" cy="50" r="42" style={line()} /><circle cx="50" cy="50" r="6" style={o('plate', 3)} /></g>,
+  crab: ({ a = 'coral' }) => <g>
+    <path d="M24 80 L14 88 M32 84 L26 93 M76 80 L86 88 M68 84 L74 93" style={line(4.5)} />
+    <path d="M28 56 L20 44 M72 56 L80 44" style={line(4.5)} />
+    <path d="M10 24 A12 12 0 1 0 30 34 L19 34 Z" style={o(a)} /><path d="M90 24 A12 12 0 1 1 70 34 L81 34 Z" style={o(a)} />
+    <path d="M40 50 V36 M60 50 V36" style={line(3.5)} />
+    <ellipse cx="50" cy="68" rx="34" ry="22" style={o(a)} />
+    <circle cx="40" cy="32" r="7" style={o('plate', 3.5)} /><circle cx="60" cy="32" r="7" style={o('plate', 3.5)} />
+    <circle cx="41" cy="33" r="3.4" style={{ fill: C.out }} /><circle cx="61" cy="33" r="3.4" style={{ fill: C.out }} />
+    <ellipse cx="31" cy="72" rx="4.6" ry="3" style={{ fill: C.cheek }} /><ellipse cx="69" cy="72" rx="4.6" ry="3" style={{ fill: C.cheek }} />
+    <path d="M42 66 q8 8 16 0" style={line(3)} /></g>,
+  spark: ({ a = 'sun' }) => <path d="M50 6 Q55 42 94 50 Q55 58 50 94 Q45 58 6 50 Q45 42 50 6 Z" style={o(a, 'var(--sw, 5)')} />,
 };
 
 export function Sign({ name, a, b, className = '', style, title }) {
   const S = SIGNS[name];
   return (
-    <svg className={'sign sign--' + name + (className ? ' ' + className : '')} viewBox="0 0 100 100" style={style} aria-hidden={title ? undefined : 'true'} role={title ? 'img' : undefined} aria-label={title}>
+    <svg className={'sign sign--' + name + (className ? ' ' + className : '')} viewBox="-4 -4 108 108" style={style} aria-hidden={title ? undefined : 'true'} role={title ? 'img' : undefined} aria-label={title}>
       <S a={a} b={b} />
     </svg>
   );
@@ -40,20 +87,36 @@ export function Sign({ name, a, b, className = '', style, title }) {
 
 // the pseudonym: computed in the browser from the JUNIOR's id only, never from the senior (a junior can read every
 // senior's name, so a sign derived from the senior could be matched back to them). Nothing is stored.
-const PSEUDO = [['sun', 'sun'], ['shell', 'coral'], ['umbrella', 'coral'], ['castle', 'cobalt'], ['starfish', 'sun'], ['boat', 'cobalt'], ['ball', 'coral'], ['crab', 'coral']];
+const PSEUDO = [['sun', 'sun'], ['shell', 'coral'], ['umbrella', 'coral'], ['castle', 'sand'], ['starfish', 'sun'], ['boat', 'cobalt'], ['ball', 'coral'], ['crab', 'coral']];
 const hash = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 export const pairSignOf = seed => PSEUDO[hash(seed) % PSEUDO.length][0];
 export function PairSign({ seed, mine }) {
   const [name, a] = PSEUDO[hash(seed) % PSEUDO.length];
   return (
     <span className="pair-sign" data-sign={name}>
-      <Sign name={name} a={a} className="pair-sign__mark" />
+      <span className="pair-sign__disc"><Sign name={name} a={a} className="pair-sign__mark" /></span>
       <span className="pair-sign__label">{mine ? 'ลายเซ็นลับของคุณ' : 'ลายเซ็นลับของพี่'}</span>
     </span>
   );
 }
 
-// scenery: the hero's sea band with signs hovering above it; one composition, day and night share it
+// the sea: a wavy outlined crest tiled along the bottom of a band, with a line of foam under it
+function Sea() {
+  const id = 'sea' + useId().replace(/:/g, '');
+  return (
+    <svg className="bs-sea" aria-hidden="true" preserveAspectRatio="none">
+      <defs>
+        <pattern id={id} width="96" height="72" patternUnits="userSpaceOnUse">
+          <path d="M-2 18 Q10 4 24 14 Q38 24 48 14 Q58 4 72 14 Q86 24 98 14 V80 H-2 Z" style={{ fill: C.cobalt, stroke: C.out, strokeWidth: 3.5, strokeLinejoin: 'round' }} />
+          <path d="M14 40 q8 -6 16 0 M62 50 q8 -6 16 0" style={{ fill: 'none', stroke: 'var(--b-foam)', strokeWidth: 3.5, strokeLinecap: 'round' }} />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${id})`} />
+    </svg>
+  );
+}
+
+// scenery: the hero's sea band with the characters playing above it; one composition, day and night share it
 export function BeachScene({ variant = 'hero' }) {
   return (
     <div className={'beach-scene beach-scene--' + variant} aria-hidden="true">
@@ -70,7 +133,7 @@ export function BeachScene({ variant = 'hero' }) {
         <Sign name="crab" className="bs-float bs-crab" />
         <Sign name="ball" className="bs-float bs-ball" />
       </>}
-      <div className="bs-sea" />
+      <Sea />
     </div>
   );
 }

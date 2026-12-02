@@ -1,6 +1,7 @@
-/* ทะเล: the beach world. A collective's shared sign set on a flat ground: hard-edged beach signs in one fixed palette
-   (cobalt sea, coral, sun lemon, school-navy ink), no gradients, no glows, no blending. Day is a sand plate; night is
-   the school navy. Everything here is keyed on <html class="beach"> (world.js); admin pages never get the class. */
+/* ทะเล: the beach world. A cartoon seaside: round beach characters with faces and thick ink outlines in one fixed
+   palette (cobalt sea, coral, sun lemon, school-navy ink), flat fills, no gradients, no glows. Plates and buttons are
+   round, outlined and sit on a hard drop. Day is a sand plate; night is the school navy. Everything here is keyed on
+   <html class="beach"> (world.js); admin pages never get the class. */
 
 /* outside the beach world the scenery and signs do not exist */
 .beach-scene, .pair-sign, .world-only { display: none; }
@@ -8,6 +9,7 @@
 html.beach {
   --b-ground: #f5ecd7; --b-plate: #fffaf0; --b-ink: #0b1f4b; --b-muted: #46557f;
   --b-cobalt: #1d3fd6; --b-cobalt-2: #1532a8; --b-coral: #ff5468; --b-sun: #ffcf2e; --b-line: #1d3fd6; --b-card: #1d3fd6; --b-shadow: #e3d3ad;
+  --b-outline: #0b1f4b; --b-drop: #0b1f4b; --b-sand: #f3c97a; --b-paper: #fffaf0; --b-cheek: #ff9aa6; --b-foam: #ffffff;
   --p-bg: var(--b-ground); --p-surface: var(--b-plate); --p-ink: var(--b-ink); --p-muted: var(--b-muted);
   --p-accent: var(--b-sun); --p-accent-ink: var(--b-ink); --p-action: var(--b-cobalt); --p-action-ink: #fff;
   --navy-ink: var(--b-ink); --navy-fill: var(--b-cobalt);
@@ -16,6 +18,7 @@ html.beach {
 html.beach[data-theme="dark"] {
   --b-ground: #0b1f4b; --b-plate: #132a63; --b-ink: #f5ecd7; --b-muted: #b9c4e4;
   --b-cobalt: #4a6cff; --b-cobalt-2: #1d3fd6; --b-coral: #ff6b7d; --b-sun: #ffd23f; --b-line: #6f8cff; --b-card: #2747d8; --b-shadow: #071536;
+  --b-outline: #030a1f; --b-drop: #030a1f; --b-sand: #e8b965; --b-paper: #f5ecd7; --b-cheek: #ff8a9a; --b-foam: #9fb4ff;
   --p-action: var(--b-sun); --p-action-ink: #0b1f4b;
   color-scheme: dark;
 }
@@ -35,12 +38,14 @@ html.beach[data-theme="dark"] .world-btn[aria-pressed="true"] { background: var(
   .nav.is-open .world-btn__label { display: inline; }
 }
 
-/* ── atoms in the world's vocabulary: square plates, arrow-ended primary buttons, outlined secondary ones ── */
-html.beach .btn { border-radius: 3px; }
-html.beach .btn.btn--primary { padding-right: calc(var(--s-5) + 10px); clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); }
-html.beach .btn.btn--secondary { background: transparent; color: var(--b-ink); border: 2px solid var(--b-ink); }
+/* ── atoms in the world's vocabulary: round outlined buttons and plates on a hard drop, like stickers ── */
+html.beach .btn { border-radius: 999px; border: 3px solid var(--b-outline); box-shadow: 0 4px 0 var(--b-drop);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease; }
+html.beach .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--b-drop); }
+html.beach .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--b-drop); }
+html.beach .btn.btn--secondary { background: var(--b-plate); color: var(--b-ink); }
 html.beach .btn.btn--secondary:hover { background: var(--b-plate); }
-html.beach .card { background: var(--b-plate); border: 2px solid var(--b-line); border-radius: 4px; box-shadow: none; }
+html.beach .card { background: var(--b-plate); border: 3px solid var(--b-outline); border-radius: 22px; box-shadow: 0 5px 0 var(--b-drop); }
 
 /* ── the hero on the sand plate (night: on the school navy) ── */
 html.beach .hero-app.ground-inverse { --bg: var(--b-ground); --ink: var(--b-ink); --muted: var(--b-muted); --action: var(--p-action); --action-ink: var(--p-action-ink);
@@ -52,51 +57,54 @@ html.beach .hero-year { color: var(--b-cobalt); }
 html.beach[data-theme="dark"] .hero-year { color: var(--b-sun); }
 html.beach .hero-status { color: var(--b-muted); }
 html.beach .hero-status strong { color: var(--b-ink); border-right-color: var(--b-line); }
-html.beach .hero-school img { box-shadow: 0 0 0 2px var(--b-line); }
-html.beach .hero-app .hero-copy .btn--secondary { background: transparent; color: var(--b-ink); border: 2px solid var(--b-ink); }
-html.beach .hero-app .hero-copy .btn--secondary:hover { background: var(--b-plate); }
+html.beach .hero-school img { box-shadow: 0 0 0 3px var(--b-outline); }
+html.beach .hero-app .hero-copy .btn--secondary, html.beach .hero-app .hero-copy .btn--secondary:hover { background: var(--b-plate); color: var(--b-ink); border-color: var(--b-outline); }
 html.beach .hero-note, html.beach .hero-closed, html.beach .hero-letter__cap { color: var(--b-muted); }
 html.beach .hero-note.is-error { color: var(--error); }
 
-/* the sealed letter as flat plates: cobalt inside, sand-white pocket, coral flap, the seal a sun burst */
+/* the sealed letter as a cartoon: cobalt inside, sand-white pocket, coral flap, ink lines on every edge and seam,
+   the seal a sun burst with its own outline */
 html.beach .env .env__back { background: var(--b-cobalt); }
-html.beach .env .env__front { background: linear-gradient(160deg, transparent 49.6%, var(--b-plate) 50%) left / 50.2% 100% no-repeat,
-  linear-gradient(200deg, transparent 49.6%, var(--b-plate) 50%) right / 50.2% 100% no-repeat; }
-html.beach .env .env__flap { background: var(--b-coral); }
-html.beach .env .env__seal { width: 30%; height: auto; aspect-ratio: 1; border-radius: 0; box-shadow: none; color: #0b1f4b; font-weight: 500;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon fill='%23ffcf2e' points='50,0 59.3,15.2 75,6.7 75.5,24.5 93.3,25 84.8,40.7 100,50 84.8,59.3 93.3,75 75.5,75.5 75,93.3 59.3,84.8 50,100 40.7,84.8 25,93.3 24.5,75.5 6.7,75 15.2,59.3 0,50 15.2,40.7 6.7,25 24.5,24.5 25,6.7 40.7,15.2'/%3E%3C/svg%3E") center / contain no-repeat; }
-html.beach .hero-letter .env { filter: none; }
-html.beach .hero-letter .env::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: -18px; height: 12px; border-radius: 50%; background: var(--b-shadow); z-index: -1; }
-html.beach .hero-letter { gap: var(--s-7); }   /* the caption sits clear of the hover shadow */
+html.beach .env .env__front { background:
+  linear-gradient(160deg, transparent 48.9%, var(--b-outline) 49.1%, var(--b-outline) 50.5%, var(--b-paper) 50.7%) left / 50.2% 100% no-repeat,
+  linear-gradient(200deg, transparent 48.9%, var(--b-outline) 49.1%, var(--b-outline) 50.5%, var(--b-paper) 50.7%) right / 50.2% 100% no-repeat; }
+html.beach .env .env__flap { background: var(--b-outline); }
+html.beach .env .env__flap::after { content: ""; position: absolute; inset: 0; background: var(--b-coral);
+  clip-path: polygon(0 0, 100% 0, 50% calc(100% - 5px)); }
+html.beach .env .env__seal { width: 32%; height: auto; aspect-ratio: 1; border-radius: 0; box-shadow: none; color: #0b1f4b; font-weight: 600;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 110 110'%3E%3Cpolygon fill='%23ffcf2e' stroke='%230b1f4b' stroke-width='5' stroke-linejoin='round' points='50,0 59.3,15.2 75,6.7 75.5,24.5 93.3,25 84.8,40.7 100,50 84.8,59.3 93.3,75 75.5,75.5 75,93.3 59.3,84.8 50,100 40.7,84.8 25,93.3 24.5,75.5 6.7,75 15.2,59.3 0,50 15.2,40.7 6.7,25 24.5,24.5 25,6.7 40.7,15.2'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* the outline around the whole letter: four hard drops trace its silhouette, a fifth is its hard shadow */
+html.beach .hero-letter .env, html.beach .reveal .env { filter: drop-shadow(3px 0 0 var(--b-outline)) drop-shadow(-3px 0 0 var(--b-outline))
+  drop-shadow(0 3px 0 var(--b-outline)) drop-shadow(0 -3px 0 var(--b-outline)) drop-shadow(0 6px 0 var(--b-drop)); }
+html.beach .hero-letter { gap: var(--s-6); }
 
 /* scenery: signs hovering over the plate, a cobalt sea band with a hard scalloped edge closing the hero */
 html.beach .beach-scene { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: clip; }
 .beach-scene .sign { position: absolute; display: block; }
-.bs-sea { position: absolute; left: 0; right: 0; bottom: 0; height: 64px;
-  background: radial-gradient(circle at 24px 24px, var(--b-cobalt) 23.5px, transparent 24px) 0 0 / 48px 48px repeat-x,
-    linear-gradient(var(--b-cobalt), var(--b-cobalt)) 0 24px / 100% calc(100% - 24px) no-repeat; }
+.bs-sea { position: absolute; left: 0; bottom: 0; width: 100%; height: 72px; display: block; }
 .beach-scene .is-night { display: none; }
 html.beach[data-theme="dark"] .beach-scene .is-night { display: block; }
 html.beach[data-theme="dark"] .beach-scene .is-day { display: none; }
-.bs-sun, .bs-moon { width: 230px; height: 230px; right: 4%; top: calc(var(--nav, 72px) + 4%); }
+.bs-sun, .bs-moon { --sw: 3.5; width: 150px; height: 150px; left: 50%; top: calc(var(--nav, 72px) + 24px); }
 .bs-spark { width: 26px; height: 26px; }
-.bs-spark--1 { right: 30%; top: calc(var(--nav, 72px) + 6%); } .bs-spark--2 { right: 2%; top: 52%; width: 18px; height: 18px; } .bs-spark--3 { left: 50%; top: 18%; width: 16px; height: 16px; }
-.bs-float { width: 72px; height: 72px; }
-.bs-shell { right: 37%; bottom: 120px; } .bs-star { right: 31%; top: 26%; width: 54px; height: 54px; }
-.bs-umbrella { left: 46%; bottom: 52px; width: 96px; height: 96px; } .bs-castle { right: 6%; bottom: 52px; width: 104px; height: 104px; }
-.bs-crab { right: 23%; bottom: 46px; width: 64px; height: 64px; } .bs-ball { left: 8%; bottom: 58px; width: 48px; height: 48px; }
+.bs-spark--1 { left: 47%; top: calc(var(--nav, 72px) + 190px); } .bs-spark--2 { right: 2%; top: 52%; width: 18px; height: 18px; } .bs-spark--3 { left: 50%; top: 18%; width: 16px; height: 16px; }
+.bs-float { width: 88px; height: 88px; }
+/* the shore: the characters stand along the sea band, the sun keeps the sky between the title and the letter */
+.bs-ball { left: 6%; bottom: 50px; width: 70px; height: 70px; } .bs-star { left: 28%; bottom: 46px; width: 76px; height: 76px; }
+.bs-umbrella { left: 45%; bottom: 44px; width: 132px; height: 132px; } .bs-crab { right: 30%; bottom: 40px; width: 104px; height: 104px; }
+.bs-shell { right: 19%; bottom: 50px; width: 72px; height: 72px; } .bs-castle { right: 4%; bottom: 44px; width: 136px; height: 136px; }
 @media (max-width: 1023px) {
-  .bs-sun, .bs-moon { width: 96px; height: 96px; right: -14px; top: calc(var(--nav, 64px) + 8px); }
-  .bs-spark--1 { right: 26%; top: calc(var(--nav, 64px) + 6px); width: 18px; height: 18px; } .bs-spark--2, .bs-spark--3 { display: none; }
+  .bs-sun, .bs-moon { width: 96px; height: 96px; left: auto; right: -14px; top: calc(var(--nav, 64px) + 8px); }
+  .bs-spark--1 { left: auto; right: 26%; top: calc(var(--nav, 64px) + 6px); width: 18px; height: 18px; } .bs-spark--2, .bs-spark--3 { display: none; }
   .bs-float { width: 48px; height: 48px; }
   /* phones: the signs keep to the letter's sides and the shore, clear of the text */
-  .bs-star { right: 5%; top: auto; bottom: 250px; width: 36px; height: 36px; } .bs-shell { right: auto; left: 5%; bottom: 210px; width: 40px; height: 40px; }
-  .bs-umbrella { left: 4%; bottom: 46px; width: 60px; height: 60px; } .bs-castle { right: 4%; bottom: 46px; width: 64px; height: 64px; }
-  .bs-crab { right: 30%; bottom: 40px; width: 44px; height: 44px; } .bs-ball { left: 34%; bottom: 52px; width: 32px; height: 32px; }
+  .bs-star { left: auto; right: 4%; bottom: 250px; width: 44px; height: 44px; } .bs-shell { right: auto; left: 4%; bottom: 210px; width: 44px; height: 44px; }
+  .bs-umbrella { left: 3%; bottom: 46px; width: 72px; height: 72px; } .bs-castle { right: 3%; bottom: 46px; width: 76px; height: 76px; }
+  .bs-crab { right: 28%; bottom: 40px; width: 60px; height: 60px; } .bs-ball { left: 30%; bottom: 50px; width: 40px; height: 40px; }
 }
 /* the signs drift slowly; nothing else on the page moves for decoration */
 @media (prefers-reduced-motion: no-preference) {
-  .bs-float, .bs-spark, .pair-sign__mark { animation: sign-drift 6s ease-in-out infinite alternate; }
+  .bs-float, .bs-spark, .pair-sign__disc { animation: sign-drift 6s ease-in-out infinite alternate; }
   .bs-star { animation-duration: 7s; animation-delay: -2s; } .bs-umbrella { animation-duration: 8s; animation-delay: -3s; }
   .bs-castle { animation-duration: 9s; } .bs-crab { animation-duration: 5s; animation-delay: -1s; } .bs-ball { animation-delay: -4s; }
 }
@@ -111,18 +119,22 @@ html.beach main#main[data-view] > section.hero-app { padding-bottom: calc(var(--
 html.beach .page-head h1 { color: var(--b-ink); }
 html.beach .page-head__lead { color: var(--b-muted); }
 html.beach .page-head__note, html.beach .page-head__note strong { color: var(--b-muted); }
-html.beach .name-badge { background: var(--b-sun); color: #0b1f4b; border-radius: 3px; }
-html.beach .page-head .btn--secondary { background: transparent; color: var(--b-ink); border: 2px solid var(--b-ink); }
+html.beach .name-badge { background: var(--b-sun); color: #0b1f4b; border-radius: 999px; border: 3px solid var(--b-outline); box-shadow: 0 3px 0 var(--b-drop); }
+html.beach .page-head .btn--secondary { background: var(--b-plate); color: var(--b-ink); }
 
 /* ── the partner's card: a flat cobalt plate; the secret senior's sign sits in its corner ── */
-html.beach .reveal, html.beach[data-theme="dark"] .reveal { background: var(--b-card); background-image: none; box-shadow: none; border-radius: 6px; color: #fff; }
+html.beach .reveal, html.beach[data-theme="dark"] .reveal { background: var(--b-card); background-image: none; border: 3px solid var(--b-outline);
+  box-shadow: 0 6px 0 var(--b-drop); border-radius: 26px; color: #fff; }
 html.beach .reveal .reveal__name { color: var(--b-sun); }
 html.beach .reveal .reveal__label { color: #dfe6ff; }
-html.beach .reveal .hintlist--dark li { background: var(--b-cobalt-2); box-shadow: none; }
-html.beach .reveal .hintlist--dark li.is-new { background: var(--b-cobalt-2); box-shadow: inset 0 0 0 2px var(--b-sun); }
+html.beach .reveal .hintlist--dark li { background: var(--b-cobalt-2); box-shadow: none; border-radius: 16px; }
+html.beach .reveal .hintlist--dark li.is-new { background: var(--b-cobalt-2); box-shadow: inset 0 0 0 3px var(--b-sun); }
 html.beach .reveal .hintlist--dark .mono { color: #dfe6ff; }
 html.beach .pair-sign { position: absolute; top: var(--s-5); right: var(--s-5); display: grid; justify-items: center; gap: 4px; }
 html.beach .reveal { position: relative; }
-.pair-sign__mark { width: 56px; height: 56px; }
+/* the sign sits on a round sand-white sticker so any character reads on the cobalt card */
+.pair-sign__disc { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--b-plate);
+  border: 3px solid var(--b-outline); box-shadow: 0 4px 0 var(--b-drop); }
+.pair-sign__mark { width: 50px; height: 50px; }
 .pair-sign__label { font: 500 12px/1.2 var(--font-text); color: #dfe6ff; }
-@media (max-width: 639px) { .pair-sign__mark { width: 44px; height: 44px; } }
+@media (max-width: 639px) { .pair-sign__disc { width: 54px; height: 54px; } .pair-sign__mark { width: 40px; height: 40px; } }
