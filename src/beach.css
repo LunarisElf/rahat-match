@@ -1,5 +1,6 @@
 /* ทะเล: the beach world. A cartoon seaside: round beach characters with faces and thick ink outlines in one fixed
-   palette (cobalt sea, coral, sun lemon, school-navy ink), flat fills, no gradients, no glows. Plates and buttons are
+   palette (cobalt sea, coral, sun lemon, school-navy ink), flat fills, no soft gradients (hard-stop ones only, for drawn
+   seams), no glows. Plates and buttons are
    round, outlined and sit on a hard drop. Day is a sand plate; night is the school navy. Everything here is keyed on
    <html class="beach"> (world.js); admin pages never get the class. */
 
