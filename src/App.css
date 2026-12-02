@@ -139,17 +139,17 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 .how-sec .hs .env__letter { z-index: 1; opacity: 0; transition: transform 550ms var(--ease-out), opacity 200ms ease 500ms; }   /* sealed: nothing shows through */
 .how-sec .hs .env__front { z-index: 2; background: linear-gradient(160deg, transparent 49.6%, #fbf7ee 50%) left / 50.2% 100% no-repeat,
   linear-gradient(200deg, transparent 49.6%, #fbf7ee 50%) right / 50.2% 100% no-repeat; }
-.how-sec .hs .env__flap { z-index: 3; background: #f3eddf; transition: transform 500ms var(--ease-out) 260ms; }
+.how-sec .hs .env__flap { z-index: 3; background: #f3eddf; transition: transform 500ms var(--ease-out) 260ms, z-index 0s linear 400ms; }   /* the flap changes layer mid-turn, not before it moves */
 .how-sec .hs .env__seal { z-index: 4; width: calc(var(--env-w) * .26); height: calc(var(--env-w) * .26); font-size: calc(var(--env-w) * .07); letter-spacing: .04em;
   box-shadow: 0 2px 0 rgba(11,31,75,.25); transition: opacity 200ms ease 640ms, transform 420ms cubic-bezier(.16,1,.3,1) 640ms; }   /* stamps once the flap has closed */
 /* 1 written: flap open, the letter stands up out of the envelope */
-.how-sec .hs[data-step="0"] .env__flap { transform: rotateX(180deg); z-index: 0; transition-delay: 0s; }
+.how-sec .hs[data-step="0"] .env__flap { transform: rotateX(180deg); z-index: 0; transition-delay: 0s, 140ms; }
 .how-sec .hs[data-step="0"] .env__letter { opacity: 1; transform: translateY(-38%); transition-delay: 300ms, 0s; }
 .how-sec .hs[data-step="0"] .env__seal { opacity: 0; transform: scale(1.6); transition-delay: 0s; }
 /* 3 hints arrive: the letter stays sealed, set aside */
 .how-sec .hs[data-step="2"] .hs__env { rotate: -5deg; scale: .9; }
 
-.how-sec .hs__items { display: grid; width: 100%; }
+.how-sec .hs__items { position: relative; z-index: 1; display: grid; width: 100%; }   /* above the envelope's shadow */
 .how-sec .hs__items > * { grid-area: 1 / 1; align-self: start; opacity: 0; visibility: hidden; transform: translateY(12px);
   transition: opacity 300ms ease, transform 500ms var(--ease-out), visibility 0s linear 300ms; }
 .how-sec .hs[data-step="0"] .hs__form, .how-sec .hs[data-step="1"] .hs__pair, .how-sec .hs[data-step="2"] .hs__hints {
@@ -158,7 +158,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 .how-sec .hs li { display: block; padding: 12px 18px; border-radius: var(--r-md); font: 400 17px/1.35 var(--font-text); transform: none; }
 .how-sec .hs__form li { background: #fbf7ee; color: var(--navy); }
 .how-sec .hs__form li.ghost { background: none; border: 1px dashed rgba(251,247,238,.55); color: #fbf7ee; }
-.how-sec .hs__hints li { background: var(--navy-2); border: 1px solid rgba(249,221,143,.6); color: #fff; }
+.how-sec .hs__hints li { background: var(--navy-2); border: 1px solid var(--yellow); color: #fff; }
 .how-sec .hs__hints li.ghost { background: none; border: 1.5px dashed var(--yellow); color: var(--yellow); }
 .how-sec .hs__pair { align-self: center; display: flex; align-items: center; justify-content: center; gap: 10px; font: 500 19px/1 var(--font-display); }
 .how-sec .hs__pair span { padding: 12px 20px; border-radius: 999px; background: var(--navy-2); border: 1px solid var(--yellow); color: #fff; }
@@ -168,6 +168,10 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 @media (max-width: 1023px) {
   .how-sec .sticky-steps__mini { padding: var(--s-6) var(--s-3) var(--s-4); }
   .how-sec .sticky-steps__mini .hs { --env-w: 148px; gap: var(--s-5); width: 100%; }
+  .how-sec .sticky-steps__mini .hs:not([data-step="0"]) { padding-top: calc(var(--env-w) * .1); }   /* only the open letter needs headroom */
+  .how-sec .sticky-steps__mini .hs__items > * { display: none; }   /* static: only this step's group takes room */
+  .how-sec .sticky-steps__mini .hs[data-step="0"] .hs__form, .how-sec .sticky-steps__mini .hs[data-step="2"] .hs__hints { display: grid; }
+  .how-sec .sticky-steps__mini .hs[data-step="1"] .hs__pair { display: flex; }
   .how-sec .sticky-steps__mini .hs__env { filter: drop-shadow(0 10px 18px rgba(3,10,35,.4)); }
   .how-sec .sticky-steps__mini .hs li { padding: 10px 14px; font-size: 15px; }
   .how-sec .sticky-steps__mini .hs__pair { gap: 6px; font-size: 15px; }
