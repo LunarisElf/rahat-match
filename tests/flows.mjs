@@ -365,3 +365,25 @@ await browser.close();
   ok('no page errors (theme)', errs.length === 0); if (errs.length) console.log(errs);
   await b3.close();
 }
+
+// home's flight: on wide screens the hero letter flies down while the page scrolls toward the steps stage,
+// not at the top, not once the stage is pinned, never with reduced motion; the hero letter keeps its ??? text
+{
+  const b4 = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--user-data-dir=/tmp/flows-chrome4'] });
+  const p = await b4.newPage(); await p.setViewport({ width: 1440, height: 900 });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(B); await p.evaluate(() => localStorage.clear()); await p.reload(); await sleep(900);
+  const state = () => p.evaluate(() => ({ on: document.documentElement.classList.contains('flight-on'), vis: getComputedStyle(document.querySelector('.flight')).visibility }));
+  const endY = await p.evaluate(() => document.querySelector('.how-sec .sticky-steps').getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(document.querySelector('.how-sec .sticky-steps__pin')).top));
+  ok('flight: resting at the top of the page', !(await state()).on);
+  await p.evaluate(y => scrollTo(0, y), Math.round(endY / 2)); await sleep(300);
+  ok('flight: the letter is in the air halfway down', (await state()).on && (await state()).vis === 'visible');
+  ok('flight: the hero letter still reads ??? while it steps aside', await p.$eval('.hero-letter', e => e.innerText.includes('???')));
+  await p.evaluate(y => scrollTo(0, y), Math.round(endY + 200)); await sleep(300);
+  ok('flight: landed once the stage pins', !(await state()).on && (await state()).vis === 'hidden');
+  await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await p.evaluate(y => scrollTo(0, y), Math.round(endY / 2)); await sleep(300);
+  ok('flight: nothing flies with reduced motion', !(await state()).on);
+  ok('no page errors (flight)', errs.length === 0); if (errs.length) console.log(errs);
+  await b4.close();
+}

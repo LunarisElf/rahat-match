@@ -2,7 +2,7 @@
 .flight { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; visibility: hidden; will-change: transform;
   transform: translate(calc(var(--x, 0px) - 50%), calc(var(--y, 0px) - 50%)) rotate(var(--r, 0deg)) scale(var(--s, 1)); }
 .flight .env { display: block; width: var(--w0, 400px); cursor: default; transition: none;
-  filter: drop-shadow(0 var(--sh-y, 28px) var(--sh-b, 44px) rgb(3 10 35 / var(--sh-a, .45))); }
+  filter: drop-shadow(0 0 1px rgb(11 31 75 / .45)) drop-shadow(0 var(--sh-y, 28px) var(--sh-b, 44px) rgb(3 10 35 / var(--sh-a, .45))); }   /* a navy hairline: it holds the paper's edge on white and yellow and disappears on navy, where the flight starts and ends */
 .flight .env:active { scale: 1; }
 .flight .env__back { z-index: 0; background: #e9e3d3; }
 .flight .env__letter { z-index: 1; transition: none; transform: translateY(calc(-14% - var(--lift, 0) * 24%)); }
@@ -25,13 +25,19 @@ html.flight-on .hero-letter .env, html.flight-on .how-sec .sticky-steps__frame .
       .hero-letter .env__flap { animation: env-flap-open linear both; animation-timeline: --hero-env; animation-range: cover 52% cover 72%; }
       .hero-letter .env__letter { animation: env-letter-up linear both; animation-timeline: --hero-env; animation-range: cover 64% cover 86%; }
     }
-    /* the stage's own envelope (desktop pin, phone mini): sealed as it comes into view, open soon after. The range is short
-       and early because a view timeline measures the pinned stage as if it kept scrolling (sticky offset ignored).
+    /* the stage's own envelope (desktop pin, phone mini): sealed as it comes into view, open soon after. On desktop the range is
+       short and early: the pin stretches the stage's view timeline (its cover range spans the whole pinned distance).
        fill backwards: once the range is passed the step styles take over (step 1 is the open letter, the same frame) */
     .how-sec .hs[data-step="0"] .hs__env { view-timeline: --stage-env block; }
     .how-sec .hs[data-step="0"] .env__seal { animation: env-seal-off linear backwards; animation-timeline: --stage-env; animation-range: cover 6% cover 12%; }
     .how-sec .hs[data-step="0"] .env__flap { animation: env-flap-open linear backwards; animation-timeline: --stage-env; animation-range: cover 9% cover 17%; }
     .how-sec .hs[data-step="0"] .env__letter { animation: env-letter-up-stage linear backwards; animation-timeline: --stage-env; animation-range: cover 9% cover 22%; }
+    /* phones: the step picture is not pinned, so its range sits later, opening as it rises through the middle of the screen */
+    @media (max-width: 1023px) {
+      .how-sec .sticky-steps__mini .hs[data-step="0"] .env__seal { animation-range: cover 24% cover 32%; }
+      .how-sec .sticky-steps__mini .hs[data-step="0"] .env__flap { animation-range: cover 28% cover 40%; }
+      .how-sec .sticky-steps__mini .hs[data-step="0"] .env__letter { animation-range: cover 28% cover 46%; }
+    }
   }
 }
 @keyframes env-seal-off { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.5); } }
