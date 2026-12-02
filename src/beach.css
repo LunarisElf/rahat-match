@@ -10,6 +10,7 @@ html.beach {
   --b-ground: #f5ecd7; --b-plate: #fffaf0; --b-ink: #0b1f4b; --b-muted: #46557f;
   --b-cobalt: #1d3fd6; --b-cobalt-2: #1532a8; --b-coral: #ff5468; --b-sun: #ffcf2e; --b-line: #1d3fd6; --b-card: #1d3fd6; --b-shadow: #e3d3ad;
   --b-outline: #0b1f4b; --b-drop: #0b1f4b; --b-sand: #f3c97a; --b-paper: #fffaf0; --b-cheek: #ff9aa6; --b-foam: #ffffff;
+  --b-wet: #eadab4; --b-shallow: #4b8bff; --b-deep: #1d3fd6; --b-ripple: #ffffff; --b-ripple-2: #7fa8ff; --b-lens: #0b1f4b; --b-shore: 128px;
   --p-bg: var(--b-ground); --p-surface: var(--b-plate); --p-ink: var(--b-ink); --p-muted: var(--b-muted);
   --p-accent: var(--b-sun); --p-accent-ink: var(--b-ink); --p-action: var(--b-cobalt); --p-action-ink: #fff;
   --navy-ink: var(--b-ink); --navy-fill: var(--b-cobalt);
@@ -18,7 +19,8 @@ html.beach {
 html.beach[data-theme="dark"] {
   --b-ground: #0b1f4b; --b-plate: #132a63; --b-ink: #f5ecd7; --b-muted: #b9c4e4;
   --b-cobalt: #4a6cff; --b-cobalt-2: #1d3fd6; --b-coral: #ff6b7d; --b-sun: #ffd23f; --b-line: #6f8cff; --b-card: #2747d8; --b-shadow: #071536;
-  --b-outline: #030a1f; --b-drop: #030a1f; --b-sand: #e8b965; --b-paper: #f5ecd7; --b-cheek: #ff8a9a; --b-foam: #9fb4ff;
+  --b-outline: #030a1f; --b-drop: #030a1f; --b-sand: #e8b965; --b-paper: #f5ecd7; --b-cheek: #ff8a9a; --b-foam: #dfe7ff;
+  --b-wet: #10285c; --b-shallow: #3557e6; --b-deep: #1a2f9c; --b-ripple: #b9c9ff; --b-ripple-2: #4f6cf0; --b-lens: #2a3f8f;
   --p-action: var(--b-sun); --p-action-ink: #0b1f4b;
   color-scheme: dark;
 }
@@ -81,41 +83,46 @@ html.beach .hero-letter { gap: var(--s-6); }
 /* scenery: signs hovering over the plate, a cobalt sea band with a hard scalloped edge closing the hero */
 html.beach .beach-scene { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: clip; }
 .beach-scene .sign { position: absolute; display: block; }
-.bs-sea { position: absolute; left: 0; bottom: 0; width: 100%; height: 72px; display: block; }
+.bs-sea { position: absolute; left: 0; bottom: 0; width: 100%; height: var(--b-shore, 128px); display: block; }
+.beach-scene--band { --b-shore: 84px; }
 .beach-scene .is-night { display: none; }
 html.beach[data-theme="dark"] .beach-scene .is-night { display: block; }
 html.beach[data-theme="dark"] .beach-scene .is-day { display: none; }
 .bs-sun, .bs-moon { --sw: 3.5; width: 150px; height: 150px; left: 50%; top: calc(var(--nav, 72px) + 24px); }
 .bs-spark { width: 26px; height: 26px; }
-.bs-spark--1 { left: 47%; top: calc(var(--nav, 72px) + 190px); } .bs-spark--2 { right: 2%; top: 52%; width: 18px; height: 18px; } .bs-spark--3 { left: 50%; top: 18%; width: 16px; height: 16px; }
-.bs-float { width: 88px; height: 88px; }
-/* the shore: the characters stand along the sea band, the sun keeps the sky between the title and the letter */
-.bs-ball { left: 6%; bottom: 50px; width: 70px; height: 70px; } .bs-star { left: 28%; bottom: 46px; width: 76px; height: 76px; }
-.bs-umbrella { left: 45%; bottom: 44px; width: 132px; height: 132px; } .bs-crab { right: 30%; bottom: 40px; width: 104px; height: 104px; }
-.bs-shell { right: 19%; bottom: 50px; width: 72px; height: 72px; } .bs-castle { right: 4%; bottom: 44px; width: 136px; height: 136px; }
+.bs-spark--1 { left: 57%; top: calc(var(--nav, 72px) + 236px); } .bs-spark--2 { right: 2%; top: 52%; width: 18px; height: 18px; } .bs-spark--3 { left: 50%; top: 18%; width: 16px; height: 16px; }
+.bs-float, .bs-lie, .bs-bob { width: 88px; height: 88px; }
+/* the beach from above: things lie on the sand just above the foam, the ring and the ball float on the water */
+.bs-towel { left: 3%; bottom: 112px; width: 170px; height: 170px; } .bs-parasol { left: 13%; bottom: 168px; width: 120px; height: 120px; }
+.bs-glasses { left: 27%; bottom: 128px; width: 86px; height: 86px; rotate: 12deg; } .bs-star { left: 39%; bottom: 120px; width: 64px; height: 64px; }
+.bs-shell { right: 37%; bottom: 128px; width: 56px; height: 56px; } .bs-crab { right: 22%; bottom: 112px; width: 96px; height: 96px; }
+.bs-ring { left: 53%; bottom: 14px; width: 92px; height: 92px; } .bs-ball { right: 9%; bottom: 22px; width: 62px; height: 62px; }
 @media (max-width: 1023px) {
+  html.beach { --b-shore: 92px; }
   .bs-sun, .bs-moon { width: 96px; height: 96px; left: auto; right: -14px; top: calc(var(--nav, 64px) + 8px); }
-  .bs-spark--1 { left: auto; right: 26%; top: calc(var(--nav, 64px) + 6px); width: 18px; height: 18px; } .bs-spark--2, .bs-spark--3 { display: none; }
-  .bs-float { width: 48px; height: 48px; }
-  /* phones: the signs keep to the letter's sides and the shore, clear of the text */
-  .bs-star { left: auto; right: 4%; bottom: 250px; width: 44px; height: 44px; } .bs-shell { right: auto; left: 4%; bottom: 210px; width: 44px; height: 44px; }
-  .bs-umbrella { left: 3%; bottom: 46px; width: 72px; height: 72px; } .bs-castle { right: 3%; bottom: 46px; width: 76px; height: 76px; }
-  .bs-crab { right: 28%; bottom: 40px; width: 60px; height: 60px; } .bs-ball { left: 30%; bottom: 50px; width: 40px; height: 40px; }
+  .bs-spark--1 { left: auto; right: 26%; top: calc(var(--nav, 64px) + 6px); width: 18px; height: 18px; }
+  html.beach .beach-scene .sign.bs-spark--2, html.beach .beach-scene .sign.bs-spark--3 { display: none; }
+  /* phones: sunglasses and a starfish beside the letter, the crab on the wet sand, ring and ball on the water */
+  html.beach .beach-scene .sign:is(.bs-towel, .bs-parasol, .bs-shell) { display: none; }
+  .bs-glasses { left: 3%; bottom: 236px; width: 52px; height: 52px; } .bs-star { left: auto; right: 4%; bottom: 250px; width: 44px; height: 44px; }
+  .bs-crab { right: 6%; bottom: 70px; width: 56px; height: 56px; }
+  .bs-ring { left: 8%; bottom: 10px; width: 62px; height: 62px; } .bs-ball { left: 52%; right: auto; bottom: 16px; width: 40px; height: 40px; }
 }
 /* the signs drift slowly; nothing else on the page moves for decoration */
 @media (prefers-reduced-motion: no-preference) {
   .bs-float, .bs-spark, .pair-sign__disc { animation: sign-drift 6s ease-in-out infinite alternate; }
-  .bs-star { animation-duration: 7s; animation-delay: -2s; } .bs-umbrella { animation-duration: 8s; animation-delay: -3s; }
-  .bs-castle { animation-duration: 9s; } .bs-crab { animation-duration: 5s; animation-delay: -1s; } .bs-ball { animation-delay: -4s; }
+  .bs-crab { animation-duration: 5s; animation-delay: -1s; }
+  .bs-bob { animation: sign-bob 5s ease-in-out infinite alternate; } .bs-ball { animation-duration: 4s; animation-delay: -2s; }
 }
+@keyframes sign-bob { from { transform: translate(0, 0) rotate(-6deg); } to { transform: translate(6px, -4px) rotate(8deg); } }
 @keyframes sign-drift { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-8px) rotate(3deg); } }
 
 /* ── page heads: the title on the plate, a sea band under it instead of the navy band ── */
 html.beach .page-head.ground-inverse { --bg: var(--b-ground); --ink: var(--b-ink); --muted: var(--b-muted); --action: var(--p-action); --action-ink: var(--p-action-ink);
   background: var(--b-ground); color: var(--b-ink); }
 /* the sea band takes the bottom of the head: the text keeps clear of it at every width */
-html.beach main#main[data-view] > section.page-head { padding-bottom: calc(var(--s-7) + 64px); }
-html.beach main#main[data-view] > section.hero-app { padding-bottom: calc(var(--s-6) + 72px); }
+html.beach main#main[data-view] > section.page-head { padding-bottom: calc(var(--s-7) + 84px); }
+html.beach main#main[data-view] > section.hero-app { padding-bottom: calc(var(--s-6) + var(--b-shore) + 40px); }
 html.beach .page-head h1 { color: var(--b-ink); }
 html.beach .page-head__lead { color: var(--b-muted); }
 html.beach .page-head__note, html.beach .page-head__note strong { color: var(--b-muted); }
