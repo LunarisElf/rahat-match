@@ -293,3 +293,17 @@ main#main[data-view] > .section--hero.flow > .wrap { height: auto; grid-template
 @media (prefers-reduced-motion: reduce) { .hero-note { animation: none; } }
 /* F7: the junior picker says what it picks */
 .tabs-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+
+/* F8: logged-out visitors see the product's own object beside the headline, the sealed letter they will open after the draw.
+   On navy the envelope turns paper-coloured; the seal keeps the yellow. Desktop only: on phones the button stays above the fold. */
+.hero-letter { display: grid; justify-items: center; gap: var(--s-4); }
+.hero-letter .env { cursor: default; width: min(100%, 400px); rotate: -4deg; filter: drop-shadow(0 28px 44px rgba(3,10,35,.45)); }
+.hero-letter .env__back { background: #e9e3d3; }
+.hero-letter .env__front { background: linear-gradient(160deg, transparent 49.6%, #fbf7ee 50%) left / 50.2% 100% no-repeat,
+  linear-gradient(200deg, transparent 49.6%, #fbf7ee 50%) right / 50.2% 100% no-repeat; }
+.hero-letter .env__flap { background: #f3eddf; }
+.hero-letter .env__seal { width: 64px; height: 64px; font-size: 17px; letter-spacing: .04em; box-shadow: 0 2px 0 rgba(11,31,75,.25); }
+.hero-letter .env__letter { transform: translateY(-14%); }   /* the letter peeks out: something is waiting inside */
+.hero-letter__cap { margin: 0; font-size: 15px; color: var(--p-inv-muted, rgba(255,255,255,.72)); }
+@media (max-width: 1023px) { .hero-letter { display: none; } }
+.reg-final { margin: 0; }

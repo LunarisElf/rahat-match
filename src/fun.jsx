@@ -4,6 +4,21 @@ import './fun.css';
 import { errText } from './api.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// the admin's reveal date (YYYY-MM-DD) in Thai: "วันพฤหัสบดีที่ 12 กุมภาพันธ์"
+export const thaiDate = iso => {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const d = new Date(iso + 'T00:00:00');
+  return isNaN(d) ? '' : d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
+};
+// arrow keys, Home and End move between tabs (WAI-ARIA tabs pattern); the selected tab is the only tab stop
+export function tabKeys(e, i, n, select) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  const to = step ? (i + step + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null;
+  if (to === null) return;
+  e.preventDefault();
+  select(to);
+  e.currentTarget.parentElement.querySelectorAll('[role=tab]')[to]?.focus();
+}
 export const buzz = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* not allowed here */ } };
 
 /* ── confetti: one burst, DOM only, nothing under reduced motion ── */
@@ -77,7 +92,7 @@ export function DemoHints({ hints }) {
 }
 
 /* ── guess the senior: three tries, the answer waits for reveal day ── */
-export function GuessBox({ names, guesses, revealed, answer, onGuess }) {
+export function GuessBox({ names, guesses, revealed, answer, onGuess, revealAt }) {
   const [q, setQ] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -107,7 +122,7 @@ export function GuessBox({ names, guesses, revealed, answer, onGuess }) {
         <ul className="guess__list">
           {guesses.map(g => (
             <li key={g} className={revealed ? (g === answer ? 'is-right' : 'is-wrong') : ''}>
-              {g}{revealed && (g === answer ? <span className="guess__mark">ถูก</span> : <span className="guess__mark">ไม่ใช่</span>)}
+              <span className="guess__name">{g}</span>{revealed && (g === answer ? <span className="guess__mark">ถูก</span> : <span className="guess__mark">ไม่ใช่</span>)}
             </li>
           ))}
         </ul>
@@ -118,10 +133,11 @@ export function GuessBox({ names, guesses, revealed, answer, onGuess }) {
           <div className="field"><label htmlFor="g-q">พิมพ์ชื่อพี่ที่คิดว่าใช่</label>
             <input id="g-q" value={q} onChange={e => { setQ(e.target.value); setSaid(''); }} autoComplete="off" aria-describedby="g-err" /></div>
           {pool.length > 0 && <div className="guess__chips" role="group" aria-label="ชื่อพี่ที่ตรงกัน">
-            {pool.map(n => <button key={n} type="button" className={'chip' + (n === sel ? ' is-on' : '')} aria-pressed={n === sel} disabled={busy} onClick={() => { setSel(s => (s === n ? '' : n)); setErr(''); }}>{n}</button>)}
+            {pool.map(n => <button key={n} type="button" className={'chip' + (n === sel ? ' is-on' : '')} aria-pressed={n === sel} disabled={busy} onClick={() => { setSel(s => (s === n ? '' : n)); setErr(''); }}>
+              {n === sel && <svg className="chip__check" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}{n}</button>)}
           </div>}
           {!typed && <p className="muted t-small">พิมพ์ตัวอักษรแรกของชื่อพี่ เพื่อดูรายชื่อ (ในรายชื่อมีพี่ {names.length} คน)</p>}
-          {typed && pool.length === 0 && <p className="muted t-small" role="status">ไม่พบ “{typed}” ในรายชื่อพี่ ลองสะกดใหม่ หรือพี่คนนั้นอาจยังไม่ได้ลงทะเบียน</p>}
+          {typed && pool.length === 0 && <p className="muted t-small" role="status">ไม่พบ “{typed}” ในรายชื่อพี่ ลองพิมพ์แค่ตัวอักษรแรกของชื่อ</p>}
           {sel && <div className="guess__confirm">
             <button type="button" className="btn btn--primary guess__send" disabled={busy} onClick={() => send(sel)}>ยืนยัน: {sel}</button>
             <p className="t-small muted">{left > 1 ? `หลังจากนี้เหลือ ${left - 1} ครั้ง` : 'นี่คือครั้งสุดท้าย'}</p>
@@ -129,7 +145,7 @@ export function GuessBox({ names, guesses, revealed, answer, onGuess }) {
           {err && <p className="field__error" id="g-err" role="alert">{err}</p>}
         </>
       )}
-      {!revealed && <p className="t-small muted">คำตอบจะเปิดในวันเฉลย</p>}
+      {!revealed && <p className="t-small muted">{revealAt ? `คำตอบจะเปิด${thaiDate(revealAt)}` : 'คำตอบจะเปิดในวันเฉลย'}</p>}
       {revealed && guesses.length === 0 && <p className="muted">คุณไม่ได้เดาไว้</p>}
     </div>
   );

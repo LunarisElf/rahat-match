@@ -42,7 +42,7 @@ export const getStatus = () => ({
   seniors: state.counts?.seniors || 0,
   juniors: state.counts?.juniors || 0,
   matched: !!state.matched, matchedAt: ms(state.matchedAt), locked: !!state.locked, revealed: !!state.revealed,
-  year: state.year || 2569, archived: !!state.archived,
+  year: state.year || 2569, archived: !!state.archived, revealAt: state.revealAt || null,
 })
 
 /* ── signed-in cache ── */
@@ -424,6 +424,12 @@ export async function adminToggleLock() {
   await updateDoc(doc(db, 'state', 'main'), { locked: !state.locked })
 }
 
+export async function adminSetRevealDate(d) {
+  if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
+  if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) fail('วันที่ไม่ถูกต้อง')
+  await updateDoc(doc(db, 'state', 'main'), { revealAt: d || null })
+}
+
 export async function adminToggleReveal() {
   if (!admin) fail('ต้องเข้าสู่ระบบแอดมินก่อน')
   if (!state.matched) fail('ยังไม่ได้สุ่มคู่')
@@ -514,7 +520,7 @@ export async function adminNewYear() {
     ...clearPairOps(),
     ...aUsers.flatMap(u => [['delete', doc(db, 'users', u.id)], ...(u.nameKey ? [['delete', doc(db, 'names', u.nameKey)]] : [])]),
     ['set', doc(db, 'directory', 'seniors'), { names: [] }],
-    ['update', doc(db, 'state', 'main'), { year: (state.year || 2569) + 1, archived: false, locked: false, matched: false, matchedAt: null, revealed: false, counts: { seniors: 0, juniors: 0 } }],
+    ['update', doc(db, 'state', 'main'), { year: (state.year || 2569) + 1, archived: false, locked: false, matched: false, matchedAt: null, revealed: false, revealAt: null, counts: { seniors: 0, juniors: 0 } }],
   ])
 }
 

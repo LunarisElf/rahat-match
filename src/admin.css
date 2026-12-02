@@ -155,3 +155,9 @@ html .adm__next .btn.btn--secondary.adm__danger { color: #ffb4ab; border-color: 
 .adm__more > summary::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform var(--dur, 200ms) var(--ease, ease); }
 .adm__more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
 .adm__draw { scroll-margin-top: calc(var(--nav, 64px) + var(--s-4)); }
+
+/* reveal date: one compact row under the stats */
+.adm__date { margin-top: var(--s-5); display: grid; grid-template-columns: minmax(0, 260px) auto; justify-content: start; align-items: end; gap: var(--s-2) var(--s-3); }
+.adm__date .field { margin: 0; }
+.adm__date p { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 479px) { .adm__date { grid-template-columns: 1fr; } .adm__date .btn { justify-self: start; } }

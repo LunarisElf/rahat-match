@@ -27,7 +27,13 @@ await page.goto(B); await page.evaluate(() => localStorage.clear()); await page.
   ok('the pin fits its panel instead of the whole screen', m.pin <= 640 && m.pin - m.vis < 220);
 }
 // F4: logged out with registration open, the hero has one sign-in entry (its button), not a second Google card beside it
-ok('logged-out home has no second Google card', !(await page.$('.hero-side')) && !(await page.$('.btn-google')));
+ok('logged-out home has no second Google card', !(await page.$('#signin')) && !(await page.$('.btn-google')));
+// F8: the empty half is the sealed letter (decorative, desktop only)
+ok('logged-out desktop hero shows the sealed letter', await page.$eval('.hero-letter', e => e.getAttribute('aria-hidden') === 'true' && e.getBoundingClientRect().width > 300 && e.innerText.includes('???')));
+// F2: the nav register button takes the same one-tap path as the hero
+await page.click('.nav__actions .btn--primary'); await sleep(900);
+ok('nav register button also reaches the form in one tap', page.url().endsWith('#register') && !!(await page.$('#r-name')));
+await page.evaluate(() => { localStorage.clear(); }); await page.goto(B); await page.reload(); await sleep(900);
 // F6: one tap on the hero button signs in and lands on the form (step 2), not on a page whose only job is another Google button
 ok('hero button explains it signs in', (await text()).includes('ลงทะเบียนไว้แล้วก็กดปุ่มนี้'));
 await page.click('.hero-actions .btn--primary'); await sleep(900);
@@ -59,7 +65,10 @@ ok('reload on #me stays on my page', page.url().endsWith('#me') && (await text()
 
 // hint drafts per junior + busy guard
 await page.type('#h-new', 'ร่างของปอนด์');
-await page.click('[role=tab]:nth-child(2)'); await sleep(100);
+ok('junior tabs sit beside the cards they switch', await page.evaluate(() => document.querySelector('[role=tablist]').closest('.stack-5') === document.querySelector('#junior-panel').parentElement));
+await page.focus('[role=tab][aria-selected=true]'); await page.keyboard.press('ArrowRight'); await sleep(150);
+ok('arrow key moves to the next junior and focuses it', await page.evaluate(() => document.activeElement.getAttribute('role') === 'tab' && document.activeElement.getAttribute('aria-selected') === 'true' && document.activeElement.textContent === 'มีน'));
+ok('the panel is labelled by its tab', await page.evaluate(() => document.querySelector('#junior-panel').getAttribute('aria-labelledby') === document.activeElement.id));
 ok('hint draft does not leak to other junior', await page.$eval('#h-new', i => i.value) === '');
 await page.type('#h-new', 'คำใบ้มีน');
 await page.click('.hint-add button'); await page.click('.hint-add button').catch(() => {}); await sleep(500);
@@ -103,6 +112,7 @@ ok('role error is red, not body text colour', await isRed('.roles__err'));
 await page.click('.role input[value=senior]'); await sleep(100);
 await page.click('form button[type=submit]'); await sleep(300);   // role chosen, name empty
 ok('name error is red with a 2px border and a red badge', (await isRed('#r-name-err')) && (await isRed('#r-name-err', '::before')) && await page.$eval('#r-name', i => getComputedStyle(i).borderTopWidth === '2px'));
+ok('register warns that nickname and role are permanent, and the button names the role', (await text()).includes('ชื่อเล่นและบทบาทแก้เองไม่ได้หลังลงทะเบียน') && (await page.$eval('form button[type=submit]', b => b.innerText)).includes('ลงทะเบียนเป็นพี่รหัส'));
 const senCopy = await text();
 ok('senior is told not to reveal identity', senCopy.includes('อย่าใส่ชื่อ'));
 await shot('register-senior');
@@ -116,7 +126,7 @@ ok('a bad song link shows an error and keeps focus on it', !!(await page.$('#m-s
 await page.click('#m-song', { clickCount: 3 }); await page.type('#m-song', 'https://open.spotify.com/track/abc123');
 await page.click('form button[type=submit]'); await sleep(500);
 ok('the song link is saved before the draw', (await text()).includes('บันทึกแล้ว') && JSON.parse(decv(await page.evaluate(() => localStorage.getItem('rm2-s')))).users.find(u => u.name === 'ทดสอบ')?.song?.url === 'https://open.spotify.com/track/abc123');
-ok('the page says the nickname is the admin\'s to fix', (await text()).includes('ชื่อเล่นแก้เองไม่ได้'));
+ok('the page says nickname and role are the admin\'s to fix', (await text()).includes('ชื่อเล่นกับบทบาทแก้เองไม่ได้'));
 
 // back gesture goes to previous screen, not out of the app
 await page.goBack(); await sleep(400);
@@ -145,10 +155,15 @@ ok('junior sees new hint badges on first open', (await page.$$('.hint-new')).len
 ok('junior already guessed once', (await text()).includes('เหลือ 2 ครั้ง'));
 ok('guess list shows no names until something is typed', !(await page.$('.guess__chips .chip')) && (await text()).includes('พิมพ์ตัวอักษรแรกของชื่อพี่'));
 await page.type('#g-q', 'zzz'); await sleep(100);
-ok('a name that is not there says why', (await text()).includes('ไม่พบ “zzz” ในรายชื่อพี่') && (await text()).includes('ยังไม่ได้ลงทะเบียน'));
+ok('a name that is not there says what to try', (await text()).includes('ไม่พบ “zzz” ในรายชื่อพี่') && (await text()).includes('ลองพิมพ์แค่ตัวอักษรแรก') && !(await text()).includes('ยังไม่ได้ลงทะเบียน'));
 await page.click('#g-q', { clickCount: 3 }); await page.type('#g-q', 'ฟอ'); await sleep(100);
 ok('guess chips are plain buttons in a group', await page.$eval('.guess__chips', g => g.getAttribute('role') === 'group' && ![...g.querySelectorAll('[role=listitem]')].length));
-await page.click('.guess__chips .chip'); await sleep(100); await page.click('.guess__send'); await sleep(400);
+await page.click('.guess__chips .chip'); await sleep(100);
+ok('the picked name is an outline with a check, unlike the solid confirm', await page.evaluate(() => {
+  const c = document.querySelector('.guess__chips .chip.is-on'), s = document.querySelector('.guess__send');
+  return !!c.querySelector('.chip__check') && getComputedStyle(c).backgroundColor !== getComputedStyle(s).backgroundColor;
+}));
+await page.click('.guess__send'); await sleep(400);
 ok('guess is recorded', (await text()).includes('เหลือ 1 ครั้ง'));
 ok('a spent guess is said in text, in a live region', await page.$eval('.guess__said', e => e.innerText.includes('เดาแล้ว: ฟอร์ด เหลืออีก 1 ครั้ง') && !!e.closest('[role=status]')));
 await shot('junior');
@@ -160,6 +175,10 @@ await page.setViewport({ width: 1440, height: 900 });
 await page.goto(B + '?demo=admin#admin'); await sleep(700);
 ok('stepper shows the current phase', (await page.$eval('.stepper .is-now', e => e.innerText)).includes('สุ่มคู่แล้ว'));
 ok('pairs tab opens first after a match', !!(await page.$('.pairs .pair')));
+// F4: the admin sets the reveal date; it is stored and said back
+await page.$eval('#adm-date', el => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '2027-02-12'); el.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(100);
+await page.click('.adm__date button[type=submit]'); await sleep(500);
+ok('admin can set the reveal date', JSON.parse(decv(await page.evaluate(() => localStorage.getItem('rm2-s')))).revealAt === '2027-02-12' && (await page.$eval('#adm-date-note', e => e.innerText)).includes('12 กุมภาพันธ์'));
 // hide mode: on by default, no real names in the page until revealed
 const pairsTxt = () => page.$eval('.pairs', e => e.innerText);
 ok('hide mode is on by default', await page.$eval('.hide-switch', b => b.getAttribute('aria-checked') === 'true'));
@@ -238,6 +257,16 @@ await page.type('#h-q', 'ฟอร์ด'); await sleep(300);
 const line = await page.$eval('.lin', e => e.innerText).catch(() => '');
 ok('lineage goes up two years and down to this year', line.includes('โอ๊ต') && line.includes('บีม') && line.includes('ปอนด์') && line.includes('มีน'));
 ok('search keeps only the matching line and highlights the name', (await page.$$('.ft')).length === 1 && (await page.$$('.ft__node.is-me')).length === 1);
+// F19: the matching tree is visible right after the search, without scrolling
+ok('the matching tree is visible right after a search', await page.waitForFunction(() => getComputedStyle(document.querySelector('.ft')).opacity === '1', { timeout: 2000 }).then(() => true, () => false));
+// F1: part of a name lists the matches as choices instead of "ไม่พบ"
+await page.click('#h-q', { clickCount: 3 }); await page.type('#h-q', 'ฟอ'); await sleep(300);
+ok('a partial name lists matching names', !(await text()).includes('ไม่พบ') && (await page.$$eval('.hist-picks .lin__node', b => b.map(x => x.innerText))).includes('ฟอร์ด'));
+await page.click('.hist-picks .lin__node'); await sleep(300);
+ok('picking a match opens its line', (await page.$eval('.lin', e => e.innerText).catch(() => '')).includes('ปอนด์'));
+await page.$eval('#h-q', el => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ''); el.dispatchEvent(new Event('input', { bubbles: true })); });
+await page.type('#h-q', 'zzz'); await sleep(200);
+ok('nothing matching still says so', (await text()).includes('ไม่พบ "zzz" ในประวัติ'));
 await shot('history');
 await page.goto(B + '#admin'); await page.reload(); await sleep(700);
 await page.click('.btn-google'); await sleep(900);
@@ -275,7 +304,12 @@ await browser.close();
   await p.goto(B + '#me'); await p.reload(); await sleep(600);
   if (await p.$('.env')) { await p.click('.env'); await sleep(1100); }
   const t = await p.evaluate(() => document.querySelector('main').innerText);
-  ok('reveal day shows the senior name', t.includes('พี่รหัสของคุณคือฟอร์ด'));
+  // F5: the card gives the name; the lead says how the guessing went instead of spoiling the card
+  const lead = await p.$eval('.hero-copy .t-lead', e => e.innerText);
+  ok('reveal day shows the senior name in the card', (await p.$eval('.reveal__name', e => e.innerText)) === 'ฟอร์ด');
+  ok('reveal lead does not spoil the name and says how the guessing went', !lead.includes('ฟอร์ด') && lead.includes('เดาถูกในครั้งที่ 2'));
+  // F13: a wrong guess strikes only the name, not "ไม่ใช่"
+  ok('a wrong guess strikes only the name', await p.$eval('.guess__list .is-wrong', li => getComputedStyle(li).textDecorationLine === 'none' && getComputedStyle(li.querySelector('.guess__name')).textDecorationLine === 'line-through' && li.innerText.includes('ไม่ใช่')));
   ok('right guess is marked', !!(await p.$('.guess__list .is-right')));
   await p.screenshot({ path: `${SHOTS}/fix-reveal-390.png`, fullPage: true });
   ok('no page errors (reveal)', errs.length === 0); if (errs.length) console.log(errs);

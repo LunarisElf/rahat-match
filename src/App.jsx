@@ -6,7 +6,7 @@ import AdminDashboard, { Confirm } from './admin.jsx';
 import History from './history.jsx';
 import { LineArt } from './lines.jsx';
 import { WaveText } from './interact.jsx';
-import { Envelope, HintList, DemoHints, GuessBox, HintIdeas, ShuffleBoard, Count, confetti, buzz } from './fun.jsx';
+import { Envelope, HintList, DemoHints, GuessBox, HintIdeas, ShuffleBoard, Count, confetti, buzz, thaiDate, tabKeys } from './fun.jsx';
 
 const useDb = () => {
   const [, force] = useState(0);
@@ -91,7 +91,7 @@ function Footer() {
 
 /* ── nav ── */
 
-function Nav({ view, go, me }) {
+function Nav({ view, go, me, begin, starting }) {
   useDb();
   const st = api.getStatus();
   const closed = st.matched || st.locked;   // after the draw a visitor can only sign in, not register
@@ -120,7 +120,7 @@ function Nav({ view, go, me }) {
             ? <button className="btn btn--primary nav__me" onClick={() => go('me')}>ดูหน้าของฉัน{fresh > 0 && <span className="nav__new" aria-label={`คำใบ้ใหม่ ${fresh} อัน`}>{fresh}</span>}</button>
             : closed
             ? <button className="btn btn--primary" onClick={() => go('home', 'signin')}>เข้าสู่ระบบ</button>
-            : <button className="btn btn--primary" onClick={() => go('register')}>ลงทะเบียน</button>}
+            : <button className="btn btn--primary" disabled={starting} onClick={begin}>{starting ? 'กำลังเชื่อมต่อ…' : 'ลงทะเบียน'}</button>}
         </div>
         <button className="nav__toggle" type="button" aria-expanded="false" aria-label="เมนู">
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
@@ -162,15 +162,13 @@ function SignIn({ go }) {
   );
 }
 
-function Home({ go, me }) {
+function Home({ go, me, begin, starting }) {
   const s = api.getStatus();
   const acct = api.getAccount();
   const closed = s.matched || s.locked;
-  // the primary button signs in itself: a visitor taps Google once, not "register" and then Google again
-  const g = useGoogle(m => go(m ? 'me' : 'register'));
-  const begin = () => (acct ? go('register') : g.run());
   const phase = s.revealed ? 'เฉลยแล้ว' : s.matched ? 'สุ่มคู่แล้ว' : s.locked ? 'ปิดรับลงทะเบียน' : 'เปิดรับลงทะเบียน';
-  const fact = s.matched ? 'เข้าสู่ระบบเพื่อเปิดซอง'
+  const day = !s.revealed && thaiDate(s.revealAt);
+  const fact = s.matched ? (day ? `เข้าสู่ระบบเพื่อเปิดซอง · เฉลย${day}` : 'เข้าสู่ระบบเพื่อเปิดซอง')
     : <>พี่ <Count value={s.seniors} /> คน น้อง <Count value={s.juniors} /> คน</>;
 
   const steps = [
@@ -198,13 +196,24 @@ function Home({ go, me }) {
             </h1>
             <p className="t-lead measure hero-lead">น้องได้<Rotator items={['ข้อความ', 'คำใบ้', 'เพลง']} />จากพี่ ส่วนชื่อพี่เก็บไว้จนถึงวันเฉลย</p>
             <div className="btn-row hero-actions">
-              {!me && <button className="btn btn--primary" disabled={closed || g.busy} onClick={begin}>{g.busy ? 'กำลังเชื่อมต่อ…' : 'ลงทะเบียนเป็นพี่หรือน้อง'}</button>}
+              {!me && <button className="btn btn--primary" disabled={closed || starting} onClick={begin}>{starting ? 'กำลังเชื่อมต่อ…' : 'ลงทะเบียนเป็นพี่หรือน้อง'}</button>}
               <a className="btn btn--secondary" href="#how">ดูวิธีจับคู่</a>
             </div>
-            {!me && !closed && <p className={'hero-note' + (g.err ? ' is-error' : '')} role={g.err ? 'alert' : undefined}>{g.err || 'ใช้บัญชี Google ไม่ต้องตั้งรหัส ลงทะเบียนไว้แล้วก็กดปุ่มนี้ ระบบจะพาไปหน้าของคุณ'}</p>}
+            {!me && !closed && <p className="hero-note">ใช้บัญชี Google ไม่ต้องตั้งรหัส ลงทะเบียนไว้แล้วก็กดปุ่มนี้ ระบบจะพาไปหน้าของคุณ</p>}
             {!me && (s.matched || s.locked) && <p className="hero-closed" role="status">{s.matched ? 'รอบนี้สุ่มคู่ไปแล้ว ลงทะเบียนเพิ่มไม่ได้ ถ้าตกหล่นติดต่อแอดมิน' : 'แอดมินปิดรับลงทะเบียนไว้ชั่วคราว กลับมาใหม่ภายหลัง'}</p>}
           </div>
-          {(me || acct || closed) && <div id="signin" className="span-5 start-8 hero-side ground-base">{me ? <MeCard me={me} go={go} /> : <SignIn go={go} />}</div>}
+          {(me || acct || closed)
+            ? <div id="signin" className="span-5 start-8 hero-side ground-base">{me ? <MeCard me={me} go={go} /> : <SignIn go={go} />}</div>
+            : <div className="span-5 start-8 hero-side hero-letter" aria-hidden="true">
+                <div className="env env--hero">
+                  <span className="env__back" />
+                  <span className="env__letter"><span className="env__line" /><span className="env__line short" /><span className="env__line" /></span>
+                  <span className="env__front" />
+                  <span className="env__flap" />
+                  <span className="env__seal">???</span>
+                </div>
+                <p className="hero-letter__cap">จดหมายจากพี่รหัส เปิดได้หลังวันสุ่มคู่</p>
+              </div>}
         </div>
       </section>
 
@@ -244,7 +253,7 @@ function Home({ go, me }) {
           <p className="closer__line"><Scramble text="ใครคือพี่รหัสของคุณ?" /></p>
           <div className="btn-row">
             {me ? <button className="btn btn--primary" onClick={() => go('me')}>ไปหน้าของฉัน</button>
-              : <button className="btn btn--primary" disabled={closed} onClick={() => go('register')}>ลงทะเบียนเลย</button>}
+              : <button className="btn btn--primary" disabled={closed || starting} onClick={begin}>ลงทะเบียนเลย</button>}
           </div>
         </div>
       </section>
@@ -270,7 +279,7 @@ function RevealCard({ name, message, song, hints = [], seen, label, demo, reveal
 
 /* ── register ── */
 
-function Register({ go }) {
+function Register({ go, startErr }) {
   useDb();
   const acct = api.getAccount();
   const [f, setF] = useState({ role: '', name: '', message: '', songUrl: '' })   // no default role: a junior who skims must not land as a senior;
@@ -350,7 +359,7 @@ function Register({ go }) {
           {!acct ? (
             <div className="card stack-5">
               <div className="btn-row"><GoogleButton onClick={g.run} busy={g.busy} /></div>
-              {g.err && <p className="field__error" role="alert">{g.err}</p>}
+              {(g.err || startErr) && <p className="field__error" role="alert">{g.err || startErr}</p>}
               <p className="t-small muted">ลงทะเบียนไว้แล้ว? กดปุ่มเดียวกันนี้ ระบบจะพาไปหน้าของคุณ</p>
             </div>
           ) : (
@@ -377,8 +386,9 @@ function Register({ go }) {
                 <input id="r-song" type="url" inputMode="url" value={f.songUrl} onChange={set('songUrl')} aria-invalid={!!errs.songUrl} aria-describedby="r-song-err" />
                 {errs.songUrl && <p className="field__error" id="r-song-err">{errs.songUrl}</p>}</div>
               {errs.form && <p className="field__error" role="alert">{errs.form}</p>}
+              <p className="t-small muted reg-final">ชื่อเล่นและบทบาทแก้เองไม่ได้หลังลงทะเบียน ตรวจให้ถูกก่อนกด</p>
               <div className="btn-row">
-                <button className="btn btn--primary" type="submit" disabled={busy}>{busy ? 'กำลังบันทึก…' : 'ลงทะเบียน'}</button>
+                <button className="btn btn--primary" type="submit" disabled={busy}>{busy ? 'กำลังบันทึก…' : f.role ? `ลงทะเบียนเป็น${roleName(f.role)}` : 'ลงทะเบียน'}</button>
                 <button className="btn btn--secondary" type="button" onClick={() => go('home')}>ยกเลิก</button>
               </div>
             </form>
@@ -390,6 +400,15 @@ function Register({ go }) {
 }
 
 /* ── signed-in ── */
+
+// reveal day: the card says who; this line says how the guessing went
+const verdict = (guesses, name) => {
+  const k = guesses.indexOf(name);
+  if (k === 0) return 'เดาถูกตั้งแต่ครั้งแรก เก่งมาก ไปทักพี่ได้เลย';
+  if (k > 0) return `เดาถูกในครั้งที่ ${k + 1} ไปทักพี่ได้เลย`;
+  if (guesses.length) return `เดาไป ${guesses.length} ครั้ง พี่หลบเก่ง ไปทักพี่ได้เลย`;
+  return 'ชื่อพี่อยู่ในการ์ดแล้ว ไปทักพี่ได้เลย';
+};
 
 function MeCard({ me, go }) {
   return (
@@ -473,7 +492,7 @@ function Me({ me, go }) {
             <div className="field"><label htmlFor="m-song">ลิงก์เพลงที่ฝากให้คู่ (ไม่ใส่ก็ได้)</label>
               <input id="m-song" type="url" inputMode="url" value={song} onChange={e => { setSong(e.target.value); setSongErr(''); setNote(''); }} aria-invalid={!!songErr} aria-describedby="m-song-err" />
               {songErr && <p className="field__error" id="m-song-err">{songErr}</p>}</div>
-            <p className="t-small muted">ชื่อเล่นแก้เองไม่ได้ ถ้าพิมพ์ผิด ให้ติดต่อแอดมินลบรายชื่อ แล้วลงทะเบียนใหม่ก่อนวันสุ่มคู่</p>
+            <p className="t-small muted">ชื่อเล่นกับบทบาทแก้เองไม่ได้ ถ้าผิด ให้ติดต่อแอดมินลบรายชื่อ แล้วลงทะเบียนใหม่ก่อนวันสุ่มคู่</p>
             <div className="btn-row"><button className="btn btn--primary" type="submit">บันทึก</button></div>
             <p className="form__status" role="status">{note}</p>
           </form>
@@ -518,12 +537,12 @@ function Me({ me, go }) {
             <p className="t-label">น้องรหัส {me.name}</p>
             <h1>{!s ? 'รอบนี้ยังไม่มีพี่' : reveal.revealed ? 'วันเฉลยมาแล้ว' : 'พี่รหัสของคุณฝากข้อความไว้'}</h1>
             <p className="t-lead measure">{!s ? 'จำนวนพี่กับน้องไม่เท่ากัน ติดต่อแอดมินเพื่อจับคู่เพิ่ม'
-              : reveal.revealed ? `พี่รหัสของคุณคือ${s.name} ไปทักพี่ได้เลย`
+              : reveal.revealed ? verdict(reveal.guesses, s.name)
               : newCount > 0 ? `พี่เพิ่มคำใบ้ใหม่ ${newCount} อันตั้งแต่ครั้งก่อน อ่านแล้วลองเดาดู` : 'ชื่อพี่ยังเป็นความลับ อ่านคำใบ้แล้วลองเดาดู พี่เพิ่มคำใบ้ได้เรื่อยๆ'}</p>
           </div>
           <div className="span-6 start-7 stack-5">{s && <>
             <RevealCard label={reveal.revealed ? 'พี่รหัสของคุณคือ' : 'พี่รหัสของคุณ'} name={s.name} revealed={reveal.revealed} message={s.message} song={s.song} hints={s.hints} seen={seenAtOpen} />
-            <GuessBox names={api.seniorNames()} guesses={reveal.guesses} revealed={reveal.revealed} answer={s.name} onGuess={n => api.addGuess(me.id, n)} />
+            <GuessBox names={api.seniorNames()} guesses={reveal.guesses} revealed={reveal.revealed} answer={s.name} revealAt={st.revealAt} onGuess={n => api.addGuess(me.id, n)} />
           </>}</div>
           {signOutRow}
         </div>
@@ -551,6 +570,7 @@ function Me({ me, go }) {
   const setHint = v => setDrafts(d => ({ ...d, [j.id]: v }));
   const guard = fn => async () => { if (busy) return; setBusy(true); setHintErr(''); try { await fn(); } catch (e) { setHintErr(api.errText(e)); /* the draft stays in the box */ } finally { setBusy(false); } };
   const shown = j.hints.map((h, i) => ({ h, i })).filter(x => !(pending?.jid === j.id && pending.i === x.i));
+  const multi = reveal.juniors.length > 1;
   return (
     <section className="section--hero flow" data-enter>
       <div className="wrap grid">
@@ -558,16 +578,17 @@ function Me({ me, go }) {
           <p className="t-label">พี่รหัส {me.name}</p>
           <h1>{reveal.juniors.length > 1 ? `คุณได้น้อง ${reveal.juniors.length} คน` : 'น้องรหัสของคุณ'}</h1>
           <p className="t-lead measure">{reveal.revealed ? 'วันเฉลยมาแล้ว น้องเห็นชื่อคุณแล้ว ทักไปหาน้องได้เลย' : 'น้องไม่เห็นชื่อคุณ เห็นแค่ข้อความกับคำใบ้ เพิ่มคำใบ้ทีละอันให้น้องค่อยๆ เดา'}</p>
-          {reveal.juniors.length > 1 && (
+        </div>
+        <div className="span-6 start-7 stack-5">
+          {multi && (
             <div className="tabs-row">
               <span className="t-small muted" id="juniors-l">เลือกดูทีละคน</span>
               <div className="tabs" role="tablist" aria-labelledby="juniors-l">
-                {reveal.juniors.map((x, i) => <button key={x.id} role="tab" className="tab" aria-selected={i === tab} onClick={() => setTab(i)}>{x.name}</button>)}
+                {reveal.juniors.map((x, i) => <button key={x.id} id={`jt-${x.id}`} role="tab" className="tab" aria-selected={x.id === j.id} tabIndex={x.id === j.id ? 0 : -1} onClick={() => setTab(i)} onKeyDown={e => tabKeys(e, i, reveal.juniors.length, setTab)}>{x.name}</button>)}
               </div>
             </div>
           )}
-        </div>
-        <div className="span-6 start-7 stack-5">
+          <div className="stack-5" id="junior-panel" role={multi ? 'tabpanel' : undefined} aria-labelledby={multi ? `jt-${j.id}` : undefined}>
           <RevealCard key={j.id} label="น้องรหัสของคุณ" name={j.name} message={j.message} song={j.song} />
           <div className="card guessed">
             <h2 className="signin__title">{reveal.revealed ? `${j.name}เดาไว้ว่า` : `${j.name}เดาว่าเป็นใคร`}</h2>
@@ -599,6 +620,7 @@ function Me({ me, go }) {
             <div className="hint-undo-slot" role="status">{pending?.jid === j.id && (
               <div className="hint-undo"><span>ลบคำใบ้แล้ว</span><button type="button" className="text-btn hint-undo__btn" onClick={undoRemove}>เลิกทำ</button></div>
             )}</div>
+          </div>
           </div>
         </div>
         {signOutRow}
@@ -669,15 +691,26 @@ export default function App() {
     requestAnimationFrame(() => anchor ? document.getElementById(anchor)?.scrollIntoView() : window.scrollTo(0, 0));
   }, []);
   useEffect(() => { if (view === 'me' && me === null) go('home'); }, [view, me, go]);
+  // every "register" button (nav, hero, closing band) signs in with Google in one tap; if that fails,
+  // the register page's own Google step opens with the reason, so the visitor can try again there
+  const [starting, setStarting] = useState(false);
+  const [startErr, setStartErr] = useState('');
+  const begin = useCallback(async () => {
+    if (api.getAccount()) { go('register'); return; }
+    setStarting(true); setStartErr('');
+    try { const m = await api.signInGoogle(); go(m ? 'me' : 'register'); }
+    catch (e) { go('register'); setStartErr(api.errText(e, 'เข้าสู่ระบบไม่สำเร็จ ลองใหม่')); }
+    finally { setStarting(false); }
+  }, [go]);
 
   return (
     <>
-      <Nav view={view} go={go} me={me} />
+      <Nav view={view} go={go} me={me} begin={begin} starting={starting} />
       {view === 'home' && <ScrollBar />}
       <main key={view} id="main" tabIndex={-1} data-view={view}>
         {me === undefined && view === 'me' && <section className="section--hero flow"><div className="wrap"><p className="t-lead muted" role="status">กำลังโหลด…</p></div></section>}
-        {view === 'home' && <Home go={go} me={me} />}
-        {view === 'register' && <Register go={go} />}
+        {view === 'home' && <Home go={go} me={me} begin={begin} starting={starting} />}
+        {view === 'register' && <Register go={go} startErr={startErr} />}
         {view === 'me' && me && <Me key={me.id} me={me} go={go} />}
         {view === 'admin' && <Admin go={go} />}
         {view === 'history' && <History go={go} me={me} />}

@@ -73,7 +73,7 @@ export const subscribe = (f) => { listeners.add(f); return () => listeners.delet
 
 export const getStatus = () => {
   const s = db.users.filter(u => u.role === 'senior').length;
-  return { total: db.users.length, seniors: s, juniors: db.users.length - s, matched: !!db.matchedAt, matchedAt: db.matchedAt, locked: db.locked, revealed: !!db.revealed, year: db.year || 2569, archived: !!db.archived };
+  return { total: db.users.length, seniors: s, juniors: db.users.length - s, matched: !!db.matchedAt, matchedAt: db.matchedAt, locked: db.locked, revealed: !!db.revealed, year: db.year || 2569, archived: !!db.archived, revealAt: db.revealAt || null };
 };
 
 export const getSession = () => {
@@ -239,6 +239,7 @@ export async function adminMatch() {
 export async function adminClearMatches() { await wait(); db.matches = {}; db.matchedAt = null; db.users.forEach(u => { u.hints = {}; }); db.guesses = {}; db.revealed = false; commit(); }
 export async function adminToggleReveal() { await wait(); if (!db.matchedAt) fail('ยังไม่ได้สุ่มคู่'); db.revealed = !db.revealed; commit(); }
 export async function adminToggleLock() { await wait(); db.locked = !db.locked; commit(); }
+export async function adminSetRevealDate(d) { await wait(); if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) fail('วันที่ไม่ถูกต้อง'); db.revealAt = d || null; commit(); }
 // who is left without a partner if this user is removed
 export const adminRemoveImpact = (id) => {
   const list = adminList(), me = list.find(u => u.id === id);
