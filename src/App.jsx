@@ -303,6 +303,7 @@ function Home({ go, me, begin, starting, startErr }) {
       <Marquee className="marquee--band" label="ตัวอย่างคำใบ้" items={['พี่ชอบชาเย็นหวานน้อย', 'พี่นั่งแถวหน้าคาบเคมี', 'ชื่อพี่มีสามพยางค์', 'พี่อยู่ชมรมดนตรี', 'พี่ใส่นาฬิกาสีดำทุกวัน', 'พี่ชอบแมวมากกว่าหมา', 'พี่เล่นบาสทุกเย็น', 'พี่สูงกว่า 175']} />
 
       <section id="how" className="how-sec" aria-labelledby="how-h">
+        <BeachScene variant="sea-0" />
         <div className="wrap how-head"><SplitText as="h2" onView text="สามขั้น จากลงชื่อถึงวันเฉลย" className="" /><span id="how-h" className="sr-only">วิธีจับคู่</span></div>
         <StickySteps steps={steps} renderVisual={stepVisual} renderStage={stepVisual} />
       </section>
@@ -335,6 +336,7 @@ function Home({ go, me, begin, starting, startErr }) {
 
       <section className="closer ground-inverse">
         <LineArt variant="band" />
+        <BeachScene variant="deep" />
         <div className="wrap">
           <p className="closer__line">ใครคือพี่รหัสของคุณ?</p>
           <div className="btn-row">

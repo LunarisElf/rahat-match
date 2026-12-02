@@ -152,6 +152,15 @@ function Shore() {
   );
 }
 
+// water tones: soft-edged shoals (lighter, shallower) and holes (darker, deeper) lying in the water, stretched to fit
+const PATCH = ['M10 50 Q6 22 34 16 Q56 2 76 18 Q98 28 92 54 Q98 80 70 86 Q46 98 26 84 Q4 74 10 50 Z',
+  'M6 44 Q14 14 44 20 Q70 8 88 28 Q100 48 84 66 Q72 92 42 84 Q12 86 8 64 Q0 54 6 44 Z'];
+const Patch = ({ k = 0, tone = 'light', className }) => (
+  <svg className={'bs-patch ' + className} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d={PATCH[k]} style={{ fill: `var(--w-${tone})` }} />
+  </svg>
+);
+
 // scenery: the beach seen from above along the bottom of the hero (a towel, parasol and sunglasses on the sand, a
 // rubber ring and a ball on the water), the sun in sunglasses up top; one composition, day and night share it
 export function BeachScene({ variant = 'hero' }) {
@@ -166,8 +175,12 @@ export function BeachScene({ variant = 'hero' }) {
       </>}
       {(variant === 'hero' || variant === 'band') && <Shore />}
       {/* out on the water in the middle of the landing page: rings and a ball drifting */}
-      {variant === 'sea-a' && <><Sign name="ring" className="bs-bob bs-ring-a" /><Sign name="ball" className="bs-bob bs-ball-a" /></>}
-      {variant === 'sea-b' && <><Sign name="ring" a="sun" className="bs-bob bs-ring-b" /><Sign name="ball" className="bs-bob bs-ball-b" /></>}
+      {variant === 'sea-0' && <><Patch className="bs-p01" /><Patch k={1} tone="dark" className="bs-p02" /><Patch k={1} className="bs-p03" /><Patch tone="dark" className="bs-p04" /></>}
+      {variant === 'deep' && <><Patch k={1} className="bs-pd1" /><Patch tone="dark" className="bs-pd2" /><Patch className="bs-pd3" /></>}
+      {variant === 'sea-a' && <><Patch k={1} className="bs-pa1" /><Patch tone="dark" className="bs-pa2" />
+        <Sign name="ring" className="bs-bob bs-ring-a" /><Sign name="ball" className="bs-bob bs-ball-a" /></>}
+      {variant === 'sea-b' && <><Patch tone="dark" className="bs-pb1" /><Patch k={1} className="bs-pb2" />
+        <Sign name="ring" a="sun" className="bs-bob bs-ring-b" /><Sign name="ball" className="bs-bob bs-ball-b" /></>}
       {variant === 'hero' && <>
         <Sign name="towel" className="bs-lie bs-towel" />
         <Sign name="parasol" className="bs-lie bs-parasol" />
