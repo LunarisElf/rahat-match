@@ -250,6 +250,10 @@ main:focus, [tabindex="-1"]:focus { outline: none; }
 .ground-inverse .btn-switch, .hero-app .btn-switch { border-color: #fff; }
 .reg-acct { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .reg-acct .btn-switch { min-height: 40px; padding: 6px 14px; font-size: 14px; }
+/* beside the email it is a text link, not a control as heavy as the role cards below it */
+.btn-switch.btn-switch--link, .reg-acct .btn-switch.btn-switch--link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; border: 0; background: none;
+  color: var(--navy-ink); font: 500 14px/1.2 var(--font-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.btn-switch.btn-switch--link:hover { background: none; color: var(--ink); text-decoration-thickness: 2px; }
 
 /* sign-out ends the page on phones (the nav carries it on desktop): it spans the grid so it never sits beside content */
 .me-out { grid-column: 1 / -1; margin-top: var(--s-5); }
@@ -305,6 +309,10 @@ main#main[data-view] > .section--hero.flow > .wrap { height: auto; grid-template
   .nav__bar:has(.nav__me) .nav__phase { display: none; } }   /* signed in: the button (and its count) wins the room */
 @media (max-width: 359px) { .nav__phase { display: none; } }
 .roles__err { grid-column: 1 / -1; margin: 0; }
+/* no role picked: both cards take the error edge, not only the line under them */
+.roles[aria-invalid="true"] .role { border: 2px solid var(--error); padding: calc(var(--s-4) - 1px); }
+/* the delete button is a full 44px target, not just the width of its word */
+.hint-rows .text-btn { min-width: 44px; min-height: 44px; justify-content: center; text-align: center; }
 
 /* senior hints: adding and what's already sent are two cards, ideas wait behind a disclosure */
 .hint-ideas > summary { cursor: pointer; width: fit-content; min-height: 44px; display: flex; align-items: center; color: var(--muted); font: 500 var(--t-small)/1.3 var(--font-text); }
@@ -438,7 +446,29 @@ html[data-theme="dark"] { --ramp-0: #070f26; --ramp-1: #091330; --ramp-2: #0c183
 @media (max-width: 1023px) { :root { --ramp-blend: var(--s-8); } }
 html main#main[data-view="home"] > section.statement { background: linear-gradient(var(--ramp-0), var(--ramp-1) var(--ramp-blend)); }
 html main#main[data-view="home"] > section#secret { background: linear-gradient(var(--ramp-1), var(--ramp-2) var(--padt)); }
-html main#main[data-view="home"] > section.closer { background: linear-gradient(var(--ramp-2), transparent calc(var(--ramp-blend) * .7)), var(--navy);
-  background: linear-gradient(in oklch, var(--ramp-2), var(--navy) calc(var(--ramp-blend) * .7)); }   /* oklch keeps the dusk blue instead of passing through grey */
+html main#main[data-view="home"] > section.closer { background: linear-gradient(var(--ramp-2), transparent calc(var(--ramp-blend) * .95)), var(--navy);
+  /* dusk: eased stops over the whole empty top padding, in oklch so it stays blue instead of passing through a grey smudge */
+  background: linear-gradient(in oklch, var(--ramp-2) 0, color-mix(in oklch, var(--ramp-2) 88%, var(--navy)) calc(var(--ramp-blend) * .22),
+    color-mix(in oklch, var(--ramp-2) 55%, var(--navy)) calc(var(--ramp-blend) * .48), color-mix(in oklch, var(--ramp-2) 20%, var(--navy)) calc(var(--ramp-blend) * .74),
+    var(--navy) calc(var(--ramp-blend) * .95)), var(--navy); }
 html[data-theme="dark"] main#main[data-view="home"] > section.closer {
   background: linear-gradient(var(--ramp-2), transparent calc(var(--ramp-blend) * .7)), radial-gradient(900px 480px at 50% 0%, var(--navy-3), transparent 65%), var(--navy); }
+
+/* register: the form, and on wide screens beside it a live preview of what the partner will read */
+.reg-wrap { max-width: 640px; }
+.reg-layout { display: grid; gap: var(--s-7); }
+.reg-preview { display: none; }
+@media (min-width: 1024px) {
+  .reg-wrap { max-width: none; }
+  .reg-layout { grid-template-columns: minmax(0, 600px) minmax(0, 1fr); align-items: start; }
+  .reg-preview { display: grid; gap: var(--s-3); position: sticky; top: calc(var(--nav, 72px) + var(--s-5)); }
+  .reg-preview__label { margin: 0; color: var(--muted); }
+}
+
+/* senior page: one hint to every junior, a dot for fresh guesses, and what the juniors read from you */
+.check-row { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; font-size: var(--t-small); cursor: pointer; }
+.check-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--action); }
+.tab__dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 2px var(--navy-ink); vertical-align: middle; }
+.own-box .own-note { margin-bottom: var(--s-3); }
+/* the "every junior" choice gets its own row under the field, the button stays beside the field */
+.hint-add .check-row { grid-column: 1 / -1; grid-row: 2; }

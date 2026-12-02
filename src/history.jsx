@@ -200,7 +200,6 @@ export default function History({ go, me }) {
       <section className="hist-hero ground-inverse">
         <LineArt variant="band" />
         <div className="wrap">
-          <p className="hist-hero__label">ประวัติ</p>
           <h1>สายรหัสทุกรุ่น</h1>
           {canSee && hist.length > 0 && <p className="hist-hero__facts">{hist.length} ปี · {trees.length} สาย</p>}
 

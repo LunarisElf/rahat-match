@@ -49,7 +49,8 @@ async function register(name, role, key, message = '') {
 
 async function signIn(name, key) {
   await go('')
-  await pick(mail(key)); await clickGoogle()
+  // home has no Google card any more while the round is closed: the hero button signs in (before the draw it does too)
+  await pick(mail(key)); await page.evaluate(() => (document.querySelector('.btn-google') || document.querySelector('.hero-actions .btn--primary')).click())
   await waitFor(async () => page.url().endsWith('#me') || page.url().endsWith('#register'))
 }
 
@@ -206,7 +207,10 @@ await adminOut()
 await signIn('ปอนด์', '333333')
 // reveal day opens with its own envelope before the name
 ok('reveal-day envelope shows first', await waitFor(async () => (await text()).includes('ชื่อพี่รหัสอยู่ในซองนี้')))
-await page.click('.env'); await sleep(1300)
+// the seal breaks and the name comes up on the letter; its button leads to the junior's page
+await page.click('.rm__env'); await sleep(3300)
+ok('the reveal letter names the senior', (await page.$eval('.rm__letter', e => e.innerText).catch(() => '')).includes(seniorName))
+await page.click('.rm__go'); await sleep(900)
 ok('junior now sees the senior name', await waitFor(async () => (await page.$eval('.reveal__name', e => e.innerText).catch(() => '')) === seniorName))
 ok('the reveal lead does not repeat the name', !(await page.$eval('.page-head__lead', e => e.innerText)).includes(seniorName))
 await page.screenshot({ path: process.env.SHOT || '/tmp/fb-reveal.png' })
@@ -239,7 +243,8 @@ await signOutStudent()
 const dump2 = await page.evaluate(() => window.__fakeDb.dump())
 ok('no email is stored in Firestore', !JSON.stringify(dump2).includes('@gmail.test'))
 await signIn('', 'stranger')
-ok('an unregistered Google account is sent to register', page.url().endsWith('#register') || (await text()).includes('ยังไม่ได้ลงทะเบียน'))
+// open round: off to register; closed round (here): it stays home and the card says the account is not in this round
+ok('an unregistered Google account is sent to register or told it is not registered', page.url().endsWith('#register') || (await text()).includes('ไม่ได้ลงทะเบียน'))
 // switching account asks first, and cancel keeps you signed in
 await page.click('.btn-switch'); await waitFor(async () => !!(await page.$('.dlg')))
 ok('switch account asks first and names the account', (await page.$eval('.dlg', d => d.innerText)).includes('stranger@gmail.test'))

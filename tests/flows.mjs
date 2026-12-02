@@ -168,7 +168,7 @@ await page.goto(B + '?demo=junior#me'); await page.reload(); await sleep(700);
 await page.click('.env'); await sleep(1100);
 ok('junior sees new hint badges on first open', (await page.$$('.hint-new')).length === 2);
 ok('junior already guessed once', (await text()).includes('เหลือ 2 ครั้ง'));
-ok('guess list shows no names until something is typed', !(await page.$('.guess__chips .chip')) && (await text()).includes('พิมพ์ตัวอักษรแรกของชื่อพี่'));
+ok('guess list shows no names until something is typed', !(await page.$('.guess__chips .chip')) && (await text()).includes('ตัวอักษรแรกของชื่อพี่'));
 await page.type('#g-q', 'zzz'); await sleep(100);
 ok('a name that is not there says what to try', (await text()).includes('ไม่พบ “zzz” ในรายชื่อพี่') && (await text()).includes('ลองพิมพ์แค่ตัวอักษรแรก') && !(await text()).includes('ยังไม่ได้ลงทะเบียน'));
 await page.click('#g-q', { clickCount: 3 }); await page.type('#g-q', 'ฟอ'); await sleep(100);
@@ -321,7 +321,12 @@ await browser.close();
   await p.goto(B + '?demo=junior#me'); await p.reload(); await sleep(600);
   { const db = JSON.parse(decv(await p.evaluate(() => localStorage.getItem('rm2-s')))); db.revealed = true; db.guesses = { u4: ['มายด์', 'ฟอร์ด'] }; await p.evaluate(v => localStorage.setItem('rm2-s', v), encv(JSON.stringify(db))); }
   await p.goto(B + '#me'); await p.reload(); await sleep(600);
-  if (await p.$('.env')) { await p.click('.env'); await sleep(1100); }
+  // reveal day's moment comes first, even for a junior who never opened the first envelope (critique F7)
+  ok('reveal day opens on the sealed letter, not the ordinary gate', !!(await p.$('.rm__env')) && !(await p.$('.env')) && (await p.evaluate(() => document.querySelector('main').innerText)).includes('วันเฉลยมาแล้ว'));
+  await p.click('.rm__env'); await sleep(3300);
+  ok('the seal breaks and the letter names the senior with a stamp for the guess', await p.evaluate(() => { const l = document.querySelector('.rm__letter'); return getComputedStyle(l).visibility === 'visible' && l.innerText.includes('ฟอร์ด') && l.querySelector('.rm__stamp')?.innerText.includes('เดาถูกครั้งที่ 2'); }));
+  ok('focus moves to the letter when the moment ends', await p.evaluate(() => document.activeElement?.classList.contains('rm__letter')));
+  await p.click('.rm__go'); await sleep(700);
   const t = await p.evaluate(() => document.querySelector('main').innerText);
   // F5: the card gives the name; the lead says how the guessing went instead of spoiling the card
   const lead = await p.$eval('.page-head__lead', e => e.innerText);
@@ -331,6 +336,12 @@ await browser.close();
   ok('a wrong guess strikes only the name', await p.$eval('.guess__list .is-wrong', li => getComputedStyle(li).textDecorationLine === 'none' && getComputedStyle(li.querySelector('.guess__name')).textDecorationLine === 'line-through' && li.innerText.includes('ไม่ใช่')));
   ok('right guess is marked', !!(await p.$('.guess__list .is-right')));
   await p.screenshot({ path: `${SHOTS}/fix-reveal-390.png`, fullPage: true });
+  // the senior's reveal day: no more hints to write, the hints stay as a record (critique F4)
+  await p.evaluate(v => localStorage.setItem('rm2-k', v), encv('u1'));
+  await p.goto(B + '#me'); await p.reload(); await sleep(600);
+  ok('the senior gate on reveal day says so', (await p.evaluate(() => document.querySelector('main').innerText)).includes('วันเฉลยมาแล้ว'));
+  if (await p.$('.env')) { await p.click('.env'); await sleep(1200); }
+  ok('reveal day: the senior page has no add-hint form or delete buttons', !(await p.$('#h-new')) && !(await p.$('.hint-rows .text-btn')) && (await p.$$('.hint-rows li')).length > 0);
   ok('no page errors (reveal)', errs.length === 0); if (errs.length) console.log(errs);
   await b2.close();
 }
