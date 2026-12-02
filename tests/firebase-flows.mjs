@@ -112,6 +112,12 @@ await signOutStudent()
 ok('senior มายด์ registers', (await register('มายด์', 'senior', '222222')) === null)
 await signOutStudent()
 ok('junior ปอนด์ registers', (await register('ปอนด์', 'junior', '333333', 'ig ของน้อง')) === null)
+// the song link can be fixed before the draw: the client, the fake rules (mirror of firestore.rules) and the stored doc all agree
+await page.type('#m-song', 'http://bad.example'); await page.click('form button[type=submit]'); await sleep(300)
+ok('a bad song link is refused with a visible error', !!(await page.$('#m-song-err')))
+await page.click('#m-song', { clickCount: 3 }); await page.type('#m-song', 'https://open.spotify.com/track/abc123')
+await page.click('form button[type=submit]'); await sleep(900)
+ok('the song link is saved before the draw', (await text()).includes('บันทึกแล้ว') && JSON.stringify(await page.evaluate(() => window.__fakeDb.dump())).includes('open.spotify.com/track/abc123'))
 await signOutStudent()
 ok('junior มีน registers', (await register('มีน', 'junior', '444444')) === null)
 await signOutStudent()
@@ -163,6 +169,7 @@ const wrong = seniorName === 'ฟอร์ด' ? 'มายด์' : 'ฟอร�
 await page.type('#g-q', wrong.slice(0, 2)); await sleep(150)
 await page.click('.guess__chips .chip'); await sleep(100); await page.click('.guess__send'); await sleep(600)
 ok('junior guess is saved', (await text()).includes('เหลือ 2 ครั้ง'))
+ok('a spent guess is said in text', (await text()).includes('เดาแล้ว: ' + wrong))
 await signOutStudent()
 
 /* ── 6. senior ── */

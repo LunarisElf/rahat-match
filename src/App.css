@@ -282,3 +282,14 @@ main#main[data-view] > .section--hero.flow > .wrap { height: auto; grid-template
 .hint-undo .text-btn { color: var(--yellow); font-weight: 600; }
 .hint-undo .text-btn:hover { color: var(--yellow); background: rgba(255,255,255,.1); }
 @media (prefers-reduced-motion: reduce) { .hint-undo { animation: none; } }
+
+/* F1: the kit defines --error only under .form, and this app's forms are .card, so errors rendered as plain text (no red, no border, an invisible "!").
+   Define it where every .field__error can see it. 7.4:1 on white, 6.6:1 on the cream cards. */
+:root { --error: color-mix(in oklab, #d92d20 72%, var(--ink)); }
+
+/* F4/F6: one line under the hero button says what it does (Google, no password, and that it also signs a returning student in) */
+.hero-note { margin: var(--s-3) 0 0; font-size: 15px; max-width: 60ch; color: var(--p-inv-muted, rgba(255,255,255,.72)); animation: rise-in 800ms cubic-bezier(.22,1,.36,1) 600ms both; }
+.hero-note.is-error { color: #ffb4ab; }   /* 7:1 on navy; the plain error red is for light surfaces */
+@media (prefers-reduced-motion: reduce) { .hero-note { animation: none; } }
+/* F7: the junior picker says what it picks */
+.tabs-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }

@@ -34,8 +34,10 @@ html { scroll-behavior: smooth; }
 .scrollbar { position: fixed; left: 0; right: 0; top: var(--nav); height: 3px; z-index: 11; background: var(--action); transform-origin: left; pointer-events: none; }
 
 /* pinned steps: the section is n screens tall, its inner stays on screen */
-.sticky-steps { position: relative; height: calc(var(--n) * 60svh + 100svh); }
-.sticky-steps__pin { position: sticky; top: var(--nav); height: calc(100svh - var(--nav)); display: grid; align-items: center; overflow: hidden; }
+/* the pin is as tall as its content needs (not the whole screen: that left ~350px of blank inside it), centred in the space under the nav,
+   and each step costs 36svh of scrolling (was 60svh, a third of the section was waiting) */
+.sticky-steps { --pin-h: min(calc(100svh - var(--nav)), 640px); position: relative; height: calc(var(--n) * 36svh + var(--pin-h)); }
+.sticky-steps__pin { position: sticky; top: calc(var(--nav) + (100svh - var(--nav) - var(--pin-h)) / 2); height: var(--pin-h); display: grid; align-items: center; overflow: hidden; }
 .sticky-steps__copy { position: relative; padding-left: var(--s-6); }
 .sticky-steps__rail { position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; background: var(--line); border-radius: 1px; }
 .sticky-steps__rail span { position: absolute; inset: 0; background: var(--action); transform-origin: top; }

@@ -238,8 +238,12 @@ export async function register({ name, role, message, song }) {
 
 export async function updateMe(id, patch) {
   if (state.matched) fail('สุ่มคู่ไปแล้ว แก้ข้อมูลไม่ได้')
-  const message = (patch.message || '').slice(0, 280)
-  await updateDoc(doc(db, 'users', user.uid), { message })
+  const data = { message: (patch.message || '').slice(0, 280) }
+  if ('song' in patch) {   // the song link can be fixed until the draw too; the nickname cannot (it is the unique-name key)
+    if (patch.song?.url && !SONG.test(patch.song.url)) fail('ลิงก์เพลงไม่รองรับ')
+    data.song = patch.song?.url ? { url: patch.song.url, title: patch.song.title || '' } : null
+  }
+  await updateDoc(doc(db, 'users', user.uid), data)
   return getSession()
 }
 

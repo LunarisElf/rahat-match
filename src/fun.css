@@ -135,3 +135,10 @@
 @media (max-width: 639px) {
   .shuffle__rows li { grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); padding: var(--s-3); }
 }
+
+/* a guess was spent: a full tinted line, not a toast that can be missed */
+.guess__said-wrap:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }   /* stays in the tree so the live region announces, takes no gap */
+.guess__said { margin: 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--yellow-soft, #fcebb8); color: var(--navy); font-weight: 500;
+  animation: said-in 420ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes said-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .guess__said { animation: none; } }

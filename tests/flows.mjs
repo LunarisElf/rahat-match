@@ -19,6 +19,21 @@ const SHOTS = process.env.SHOTS || '/home/claude/rahat-v2/app/shots';
 const shot = n => page.screenshot({ path: `${SHOTS}/fix-${n}.png` });
 await page.setViewport({ width: 1440, height: 900 });
 
+// F2: the pinned "สามขั้น" section is no longer almost three screens of scrolling around a half-empty pin
+await page.goto(B); await page.evaluate(() => localStorage.clear()); await page.goto(B); await sleep(900);
+{
+  const m = await page.evaluate(() => ({ vh: innerHeight, steps: document.querySelector('.sticky-steps').getBoundingClientRect().height, pin: document.querySelector('.sticky-steps__pin').getBoundingClientRect().height, vis: document.querySelector('.sticky-steps__visual').getBoundingClientRect().height }));
+  ok('pinned steps scroll under 2 screens (was 2.8)', m.steps < m.vh * 2);
+  ok('the pin fits its panel instead of the whole screen', m.pin <= 640 && m.pin - m.vis < 220);
+}
+// F4: logged out with registration open, the hero has one sign-in entry (its button), not a second Google card beside it
+ok('logged-out home has no second Google card', !(await page.$('.hero-side')) && !(await page.$('.btn-google')));
+// F6: one tap on the hero button signs in and lands on the form (step 2), not on a page whose only job is another Google button
+ok('hero button explains it signs in', (await text()).includes('ลงทะเบียนไว้แล้วก็กดปุ่มนี้'));
+await page.click('.hero-actions .btn--primary'); await sleep(900);
+ok('one tap on the hero button reaches the form', page.url().endsWith('#register') && !!(await page.$('#r-name')));
+await page.evaluate(() => { localStorage.clear(); });
+
 // C1: senior with no juniors
 await page.goto(B + '?demo=alone#me'); await sleep(700);
 ok('senior without juniors shows empty state', (await text()).includes('รอบนี้ยังไม่มีน้อง'));
@@ -30,6 +45,7 @@ ok('senior sees the envelope first', !!(await page.$('.env')));
 await shot('envelope');
 await page.click('.env'); await sleep(1100);
 ok('envelope opens to the junior card', (await text()).includes('น้องรหัสของคุณ'));
+ok('hints card names the junior it belongs to', (await text()).includes('คำใบ้ที่ส่งให้ปอนด์') && (await text()).includes('เลือกดูทีละคน'));
 ok('senior sees what the junior guessed', (await text()).includes('ปอนด์เดาว่าเป็นใคร') && (await text()).includes('มายด์'));
 ok('hint ideas wait behind a disclosure', !(await page.$eval('.hint-ideas', d => d.open)));
 await page.click('.hint-ideas summary'); await page.click('.ideas .chip'); await sleep(100);
@@ -81,7 +97,12 @@ ok('register has no role picked', await page.$$eval('.role input', r => r.every(
 await page.type('#r-name', 'ไม่เลือก'); await page.click('form button[type=submit]'); await sleep(300);
 ok('register without a role asks for one', (await text()).includes('เลือกก่อนว่าเป็นพี่รหัสหรือน้องรหัส') && page.url().endsWith('#register'));
 await page.evaluate(() => { const i = document.getElementById('r-name'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ''); i.dispatchEvent(new Event('input', { bubbles: true })); });
+const toRgb = `(c => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#000'; x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); })`;
+const isRed = (sel, pseudo = null) => page.evaluate(([f, sel, pseudo]) => { const e = document.querySelector(sel); const c = (pseudo ? getComputedStyle(e, pseudo).backgroundColor : getComputedStyle(e).color); const [r, g, b] = eval(f)(c); return r > g + 60 && r > b + 60; }, [toRgb, sel, pseudo]);
+ok('role error is red, not body text colour', await isRed('.roles__err'));
 await page.click('.role input[value=senior]'); await sleep(100);
+await page.click('form button[type=submit]'); await sleep(300);   // role chosen, name empty
+ok('name error is red with a 2px border and a red badge', (await isRed('#r-name-err')) && (await isRed('#r-name-err', '::before')) && await page.$eval('#r-name', i => getComputedStyle(i).borderTopWidth === '2px'));
 const senCopy = await text();
 ok('senior is told not to reveal identity', senCopy.includes('อย่าใส่ชื่อ'));
 await shot('register-senior');
@@ -90,6 +111,12 @@ await page.focus('form button[type=submit]'); await page.keyboard.press('Enter')
 const after = JSON.parse(decv(await page.evaluate(() => localStorage.getItem('rm2-s')))).users.filter(u => u.name === 'ทดสอบ').length;
 ok('Enter on focused submit registers exactly once', after === 1);
 ok('lands on my page after register', page.url().endsWith('#me'));
+await page.type('#m-song', 'http://bad.example'); await page.click('form button[type=submit]'); await sleep(300);
+ok('a bad song link shows an error and keeps focus on it', !!(await page.$('#m-song-err')) && await page.evaluate(() => document.activeElement.id === 'm-song'));
+await page.click('#m-song', { clickCount: 3 }); await page.type('#m-song', 'https://open.spotify.com/track/abc123');
+await page.click('form button[type=submit]'); await sleep(500);
+ok('the song link is saved before the draw', (await text()).includes('บันทึกแล้ว') && JSON.parse(decv(await page.evaluate(() => localStorage.getItem('rm2-s')))).users.find(u => u.name === 'ทดสอบ')?.song?.url === 'https://open.spotify.com/track/abc123');
+ok('the page says the nickname is the admin\'s to fix', (await text()).includes('ชื่อเล่นแก้เองไม่ได้'));
 
 // back gesture goes to previous screen, not out of the app
 await page.goBack(); await sleep(400);
@@ -100,7 +127,7 @@ ok('a registered account on #register is pointed to its page', (await text()).in
 await page.goto(B + '#me'); await sleep(700);
 await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'ออกจากระบบ').click()); await sleep(400);
 await page.goto(B); await sleep(500);
-await page.click('.signin .btn-google'); await sleep(900);
+await page.click('.hero-actions .btn--primary'); await sleep(900);   // F6: a returning student signs back in with the same hero button
 ok('the same account signs back in to my page', page.url().endsWith('#me') && (await text()).includes('ทดสอบ'));
 await page.goto(B); await sleep(900);
 ok('sign-out on the home card is readable', await page.$eval('.hero-side .btn--secondary', b => { const c = getComputedStyle(b); return b.innerText.includes('ออกจากระบบ') && c.color !== 'rgb(255, 255, 255)'; }));
@@ -116,10 +143,14 @@ await page.goto(B + '?demo=junior#me'); await page.reload(); await sleep(700);
 await page.click('.env'); await sleep(1100);
 ok('junior sees new hint badges on first open', (await page.$$('.hint-new')).length === 2);
 ok('junior already guessed once', (await text()).includes('เหลือ 2 ครั้ง'));
-await page.type('#g-q', 'ฟอ'); await sleep(100);
+ok('guess list shows no names until something is typed', !(await page.$('.guess__chips .chip')) && (await text()).includes('พิมพ์ตัวอักษรแรกของชื่อพี่'));
+await page.type('#g-q', 'zzz'); await sleep(100);
+ok('a name that is not there says why', (await text()).includes('ไม่พบ “zzz” ในรายชื่อพี่') && (await text()).includes('ยังไม่ได้ลงทะเบียน'));
+await page.click('#g-q', { clickCount: 3 }); await page.type('#g-q', 'ฟอ'); await sleep(100);
 ok('guess chips are plain buttons in a group', await page.$eval('.guess__chips', g => g.getAttribute('role') === 'group' && ![...g.querySelectorAll('[role=listitem]')].length));
 await page.click('.guess__chips .chip'); await sleep(100); await page.click('.guess__send'); await sleep(400);
 ok('guess is recorded', (await text()).includes('เหลือ 1 ครั้ง'));
+ok('a spent guess is said in text, in a live region', await page.$eval('.guess__said', e => e.innerText.includes('เดาแล้ว: ฟอร์ด เหลืออีก 1 ครั้ง') && !!e.closest('[role=status]')));
 await shot('junior');
 await page.goto(B + '#me'); await page.reload(); await sleep(700);
 ok('badges gone on next visit', (await page.$$('.hint-new')).length === 0);

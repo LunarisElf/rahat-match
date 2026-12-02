@@ -82,12 +82,15 @@ export function GuessBox({ names, guesses, revealed, answer, onGuess }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [sel, setSel] = useState('');   // a tap only picks a name; the confirm button spends the guess
+  const [said, setSaid] = useState('');   // the moment a guess is spent: said out loud, in text, until the next one starts
   const left = 3 - guesses.length;
-  const pool = names.filter(n => !guesses.includes(n) && n.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6);
+  const typed = q.trim();
+  // nothing typed shows no names: six arbitrary seniors read as suggestions
+  const pool = typed ? names.filter(n => !guesses.includes(n) && n.toLowerCase().includes(typed.toLowerCase())).slice(0, 6) : [];
   const send = async name => {
     if (busy) return;
     setBusy(true); setErr('');
-    try { await onGuess(name); setQ(''); setSel(''); buzz(10); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+    try { await onGuess(name); setQ(''); setSel(''); buzz(10); setSaid(left > 1 ? `เดาแล้ว: ${name} เหลืออีก ${left - 1} ครั้ง` : `เดาแล้ว: ${name} ใช้สิทธิ์ครบสามครั้งแล้ว รอวันเฉลย`); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   };
 
   return (
@@ -98,6 +101,7 @@ export function GuessBox({ names, guesses, revealed, answer, onGuess }) {
           <span className="guess__pips" aria-hidden="true">{[0, 1, 2].map(i => <i key={i} className={i < left ? 'is-on' : i === left ? 'is-spent' : ''} />)}</span>
           เหลือ {left} ครั้ง</span>}
       </div>
+      <div className="guess__said-wrap" role="status">{said && !revealed && <p key={said} className="guess__said">{said}</p>}</div>
       {guesses.length > 0 && !revealed && <p className="t-label">เดาไปแล้ว</p>}
       {guesses.length > 0 && (
         <ul className="guess__list">
@@ -112,11 +116,12 @@ export function GuessBox({ names, guesses, revealed, answer, onGuess }) {
         <>
           <p className="t-small muted">พี่เห็นว่าคุณเดาใคร เดาแล้วเปลี่ยนไม่ได้</p>
           <div className="field"><label htmlFor="g-q">พิมพ์ชื่อพี่ที่คิดว่าใช่</label>
-            <input id="g-q" value={q} onChange={e => setQ(e.target.value)} autoComplete="off" aria-describedby="g-err" /></div>
-          <div className="guess__chips" role="group" aria-label="ชื่อพี่ที่ตรงกัน">
+            <input id="g-q" value={q} onChange={e => { setQ(e.target.value); setSaid(''); }} autoComplete="off" aria-describedby="g-err" /></div>
+          {pool.length > 0 && <div className="guess__chips" role="group" aria-label="ชื่อพี่ที่ตรงกัน">
             {pool.map(n => <button key={n} type="button" className={'chip' + (n === sel ? ' is-on' : '')} aria-pressed={n === sel} disabled={busy} onClick={() => { setSel(s => (s === n ? '' : n)); setErr(''); }}>{n}</button>)}
-            {pool.length === 0 && <p className="muted t-small">ไม่พบชื่อนี้ในรายชื่อพี่</p>}
-          </div>
+          </div>}
+          {!typed && <p className="muted t-small">พิมพ์ตัวอักษรแรกของชื่อพี่ เพื่อดูรายชื่อ (ในรายชื่อมีพี่ {names.length} คน)</p>}
+          {typed && pool.length === 0 && <p className="muted t-small" role="status">ไม่พบ “{typed}” ในรายชื่อพี่ ลองสะกดใหม่ หรือพี่คนนั้นอาจยังไม่ได้ลงทะเบียน</p>}
           {sel && <div className="guess__confirm">
             <button type="button" className="btn btn--primary guess__send" disabled={busy} onClick={() => send(sel)}>ยืนยัน: {sel}</button>
             <p className="t-small muted">{left > 1 ? `หลังจากนี้เหลือ ${left - 1} ครั้ง` : 'นี่คือครั้งสุดท้าย'}</p>

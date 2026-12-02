@@ -13,6 +13,8 @@ const useDb = () => {
   useEffect(() => api.subscribe(() => force(n => n + 1)), []);
 };
 const roleName = r => (r === 'senior' ? 'พี่รหัส' : 'น้องรหัส');
+const SONG_RE = /^https:\/\/(open\.spotify\.com|(www\.|m\.|music\.)?youtube\.com|youtu\.be|soundcloud\.com|music\.apple\.com)\//;
+const songError = u => (u && u.trim() && !SONG_RE.test(u.trim()) ? 'ใช้ลิงก์จาก Spotify, YouTube, SoundCloud หรือ Apple Music' : '');
 
 /* ── small parts ── */
 
@@ -162,6 +164,11 @@ function SignIn({ go }) {
 
 function Home({ go, me }) {
   const s = api.getStatus();
+  const acct = api.getAccount();
+  const closed = s.matched || s.locked;
+  // the primary button signs in itself: a visitor taps Google once, not "register" and then Google again
+  const g = useGoogle(m => go(m ? 'me' : 'register'));
+  const begin = () => (acct ? go('register') : g.run());
   const phase = s.revealed ? 'เฉลยแล้ว' : s.matched ? 'สุ่มคู่แล้ว' : s.locked ? 'ปิดรับลงทะเบียน' : 'เปิดรับลงทะเบียน';
   const fact = s.matched ? 'เข้าสู่ระบบเพื่อเปิดซอง'
     : <>พี่ <Count value={s.seniors} /> คน น้อง <Count value={s.juniors} /> คน</>;
@@ -191,12 +198,13 @@ function Home({ go, me }) {
             </h1>
             <p className="t-lead measure hero-lead">น้องได้<Rotator items={['ข้อความ', 'คำใบ้', 'เพลง']} />จากพี่ ส่วนชื่อพี่เก็บไว้จนถึงวันเฉลย</p>
             <div className="btn-row hero-actions">
-              {!me && <button className="btn btn--primary" disabled={s.matched || s.locked} onClick={() => go('register')}>ลงทะเบียนเป็นพี่หรือน้อง</button>}
+              {!me && <button className="btn btn--primary" disabled={closed || g.busy} onClick={begin}>{g.busy ? 'กำลังเชื่อมต่อ…' : 'ลงทะเบียนเป็นพี่หรือน้อง'}</button>}
               <a className="btn btn--secondary" href="#how">ดูวิธีจับคู่</a>
             </div>
+            {!me && !closed && <p className={'hero-note' + (g.err ? ' is-error' : '')} role={g.err ? 'alert' : undefined}>{g.err || 'ใช้บัญชี Google ไม่ต้องตั้งรหัส ลงทะเบียนไว้แล้วก็กดปุ่มนี้ ระบบจะพาไปหน้าของคุณ'}</p>}
             {!me && (s.matched || s.locked) && <p className="hero-closed" role="status">{s.matched ? 'รอบนี้สุ่มคู่ไปแล้ว ลงทะเบียนเพิ่มไม่ได้ ถ้าตกหล่นติดต่อแอดมิน' : 'แอดมินปิดรับลงทะเบียนไว้ชั่วคราว กลับมาใหม่ภายหลัง'}</p>}
           </div>
-          <div id="signin" className="span-5 start-8 hero-side ground-base">{me ? <MeCard me={me} go={go} /> : <SignIn go={go} />}</div>
+          {(me || acct || closed) && <div id="signin" className="span-5 start-8 hero-side ground-base">{me ? <MeCard me={me} go={go} /> : <SignIn go={go} />}</div>}
         </div>
       </section>
 
@@ -236,7 +244,7 @@ function Home({ go, me }) {
           <p className="closer__line"><Scramble text="ใครคือพี่รหัสของคุณ?" /></p>
           <div className="btn-row">
             {me ? <button className="btn btn--primary" onClick={() => go('me')}>ไปหน้าของฉัน</button>
-              : <button className="btn btn--primary" disabled={s.matched || s.locked} onClick={() => go('register')}>ลงทะเบียนเลย</button>}
+              : <button className="btn btn--primary" disabled={closed} onClick={() => go('register')}>ลงทะเบียนเลย</button>}
           </div>
         </div>
       </section>
@@ -277,7 +285,7 @@ function Register({ go }) {
     if (!f.role) x.role = 'เลือกก่อนว่าเป็นพี่รหัสหรือน้องรหัส';
     if (!f.name.trim()) x.name = 'เขียนชื่อเล่นที่เพื่อนเรียก';
     else if (f.name.trim().length > 30) x.name = 'ชื่อยาวได้ไม่เกิน 30 ตัวอักษร';
-    if (f.songUrl && !/^https:\/\/(open\.spotify\.com|(www\.|m\.|music\.)?youtube\.com|youtu\.be|soundcloud\.com|music\.apple\.com)\//.test(f.songUrl)) x.songUrl = 'ใช้ลิงก์จาก Spotify, YouTube, SoundCloud หรือ Apple Music';
+    if (songError(f.songUrl)) x.songUrl = songError(f.songUrl);
     setErrs(x);
     if (x.role) document.querySelector('.role input')?.focus();
     else if (x.name) document.getElementById('r-name')?.focus();
@@ -426,6 +434,8 @@ function Me({ me, go }) {
   useEffect(() => () => { commitRemove(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- leaving the page keeps the delete
   const signOutRow = <div className="btn-row me-out"><button className="btn btn--secondary" onClick={out}>ออกจากระบบ</button></div>;
   const [msg, setMsg] = useState(me.message || '');
+  const [song, setSong] = useState(me.song?.url || '');
+  const [songErr, setSongErr] = useState('');
   const [note, setNote] = useState('');
   const st = api.getStatus();
   const pairKey = `${me.id}-${st.matchedAt}`;
@@ -448,15 +458,23 @@ function Me({ me, go }) {
           <div className="span-5 hero-copy">
             <p className="t-label">{roleName(me.role)}</p>
             <SplitText as="h1" text={`${me.name}, รอวันสุ่มคู่`} />
-            <p className="t-lead measure">แก้ข้อความถึงคู่ได้จนกว่าแอดมินจะสุ่ม หลังสุ่มหน้านี้จะเปลี่ยนเป็นการ์ดคู่ของคุณ</p>
+            <p className="t-lead measure">แก้ข้อความและลิงก์เพลงได้จนกว่าแอดมินจะสุ่ม หลังสุ่มหน้านี้จะเปลี่ยนเป็นการ์ดคู่ของคุณ</p>
           </div>
           <form className="card span-6 start-7 stack-5" noValidate onSubmit={async e => {
             e.preventDefault();
-            try { await api.updateMe(me.id, { message: msg.trim() }); setNote('บันทึกข้อความแล้ว'); } catch (er) { setNote(api.errText(er, 'บันทึกไม่สำเร็จ ลองใหม่')); }
+            const se = songError(song);
+            setSongErr(se);
+            if (se) { document.getElementById('m-song')?.focus(); return; }
+            const url = song.trim();
+            try { await api.updateMe(me.id, { message: msg.trim(), song: url ? { url, title: me.song?.url === url ? me.song.title || '' : '' } : null }); setNote('บันทึกแล้ว'); } catch (er) { setNote(api.errText(er, 'บันทึกไม่สำเร็จ ลองใหม่')); }
           }}>
             <div className="field"><label htmlFor="m-msg">ข้อความถึงคู่</label>
               <textarea id="m-msg" value={msg} onChange={e => { setMsg(e.target.value); setNote(''); }} maxLength={280} /></div>
-            <div className="btn-row"><button className="btn btn--primary" type="submit">บันทึกข้อความ</button></div>
+            <div className="field"><label htmlFor="m-song">ลิงก์เพลงที่ฝากให้คู่ (ไม่ใส่ก็ได้)</label>
+              <input id="m-song" type="url" inputMode="url" value={song} onChange={e => { setSong(e.target.value); setSongErr(''); setNote(''); }} aria-invalid={!!songErr} aria-describedby="m-song-err" />
+              {songErr && <p className="field__error" id="m-song-err">{songErr}</p>}</div>
+            <p className="t-small muted">ชื่อเล่นแก้เองไม่ได้ ถ้าพิมพ์ผิด ให้ติดต่อแอดมินลบรายชื่อ แล้วลงทะเบียนใหม่ก่อนวันสุ่มคู่</p>
+            <div className="btn-row"><button className="btn btn--primary" type="submit">บันทึก</button></div>
             <p className="form__status" role="status">{note}</p>
           </form>
           {signOutRow}
@@ -541,8 +559,11 @@ function Me({ me, go }) {
           <h1>{reveal.juniors.length > 1 ? `คุณได้น้อง ${reveal.juniors.length} คน` : 'น้องรหัสของคุณ'}</h1>
           <p className="t-lead measure">{reveal.revealed ? 'วันเฉลยมาแล้ว น้องเห็นชื่อคุณแล้ว ทักไปหาน้องได้เลย' : 'น้องไม่เห็นชื่อคุณ เห็นแค่ข้อความกับคำใบ้ เพิ่มคำใบ้ทีละอันให้น้องค่อยๆ เดา'}</p>
           {reveal.juniors.length > 1 && (
-            <div className="tabs" role="tablist" aria-label="น้องรหัส">
-              {reveal.juniors.map((x, i) => <button key={x.id} role="tab" className="tab" aria-selected={i === tab} onClick={() => setTab(i)}>{x.name}</button>)}
+            <div className="tabs-row">
+              <span className="t-small muted" id="juniors-l">เลือกดูทีละคน</span>
+              <div className="tabs" role="tablist" aria-labelledby="juniors-l">
+                {reveal.juniors.map((x, i) => <button key={x.id} role="tab" className="tab" aria-selected={i === tab} onClick={() => setTab(i)}>{x.name}</button>)}
+              </div>
             </div>
           )}
         </div>
@@ -568,7 +589,7 @@ function Me({ me, go }) {
             {hintErr && <p className="field__error" role="alert">{hintErr}</p>}
           </div>
           <div className="card stack-4">
-            <h2 className="signin__title">คำใบ้ที่ส่งแล้ว{shown.length > 0 && <span className="muted"> ({shown.length})</span>}</h2>
+            <h2 className="signin__title">คำใบ้ที่ส่งให้{j.name}{shown.length > 0 && <span className="muted"> ({shown.length})</span>}</h2>
             {shown.length ? (
               <ol className="rows hint-rows">{shown.map(({ h, i }, n) => (
                 <li key={i} className={added === `${j.id}:${i}` ? 'is-added' : undefined}><p><span className="mono muted">{String(n + 1).padStart(2, '0')}</span> {h}</p>
