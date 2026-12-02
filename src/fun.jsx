@@ -23,15 +23,18 @@ export const buzz = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* no
 
 /* ── confetti: one burst, DOM only, nothing under reduced motion ── */
 const COLORS = ['#0b1f4b', '#f9dd8f', '#1f3a7a', '#fcebb8', '#ffffff'];
+// the beach world throws its own palette: sun, coral, sea, turquoise, sand
+const BEACH = ['#ffcf2e', '#ff5468', '#1d3fd6', '#6fd6e8', '#fffaf0'];
 export function confetti(n = 70) {
   if (reduced()) return;
+  const pal = document.documentElement.classList.contains('beach') ? BEACH : COLORS;
   const host = document.createElement('div');
   host.className = 'confetti';
   host.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < n; i++) {
     const p = document.createElement('i');
     const x = (Math.random() - 0.5) * 2;
-    p.style.cssText = `--x:${x};--d:${(Math.random() * 0.25).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg;--s:${(0.7 + Math.random() * 0.7).toFixed(2)};left:${50 + x * 8}%;background:${COLORS[i % COLORS.length]}`;
+    p.style.cssText = `--x:${x};--d:${(Math.random() * 0.25).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg;--s:${(0.7 + Math.random() * 0.7).toFixed(2)};left:${50 + x * 8}%;background:${pal[i % pal.length]}`;
     host.appendChild(p);
   }
   document.body.appendChild(host);

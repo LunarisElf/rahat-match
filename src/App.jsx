@@ -114,14 +114,20 @@ function ThemeToggle() {
   );
 }
 
-// the world switch: the default navy world or "ทะเล"; in the phone menu a labelled row like the theme row
+// the world switch: the default navy world or "ทะเล". Like the light/dark switch it names where it takes you, and it
+// carries a label on wide screens too; a dot marks it as new until the visitor has tried it once.
+const WORLD_SEEN = 'rm-world-seen';
 function WorldToggle() {
   const [world, toggle] = useWorld();
-  const on = world === 'beach';
+  const label = world === 'beach' ? 'ธีมกรมท่า' : 'ธีมทะเล';
+  const [fresh, setFresh] = useState(() => { try { return !localStorage.getItem(WORLD_SEEN) && world !== 'beach'; } catch { return false; } });
+  const click = () => { try { localStorage.setItem(WORLD_SEEN, '1'); } catch { /* private mode */ } setFresh(false); toggle(); };
   return (
-    <button type="button" className="world-btn" onClick={toggle} aria-pressed={on} aria-label="ธีมทะเล" title={on ? 'ปิดธีมทะเล' : 'เปิดธีมทะเล'}>
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 16c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" /><path d="M2 20c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" /><circle cx="15" cy="7" r="3" /></svg>
-      <span className="world-btn__label" aria-hidden="true">ธีมทะเล</span>
+    <button type="button" className={'world-btn' + (fresh ? ' is-fresh' : '')} onClick={click} aria-label={`เปลี่ยนเป็น${label}`} title={`เปลี่ยนเป็น${label}`}>
+      {world === 'beach'
+        ? <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="m3.5 7 8.5 6.5L20.5 7" /></svg>
+        : <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" /><circle cx="12" cy="10" r="3.2" /><path d="M12 3v1.5M5.6 5.6l1 1M18.4 5.6l-1 1M4 11h1.5M18.5 11H20" /></svg>}
+      <span className="world-btn__label" aria-hidden="true">{label}</span>
     </button>
   );
 }
@@ -353,11 +359,14 @@ function Home({ go, me, begin, starting, startErr }) {
 /* ── the reveal: the page's one moment ── */
 
 function RevealCard({ name, message, song, hints = [], seen, label, demo, revealed, sign, children }) {
+  const signed = sign && !revealed;
   return (
-    <div className={'reveal tilt' + (demo ? ' reveal--demo' : '')}>
-      {sign && !revealed && <PairSign seed={sign.seed} mine={sign.mine} />}
+    <div className={'reveal tilt' + (demo ? ' reveal--demo' : '') + (signed ? ' has-sign' : '')}>
+      {signed && <PairSign seed={sign.seed} mine={sign.mine} />}
       <p className="t-label reveal__label">{label}</p>
       <p className={'reveal__name' + (name ? '' : ' is-secret') + (revealed ? ' is-revealed' : '')}>{name || (demo ? <Scramble text="???" trigger="hover" /> : '???')}</p>
+      {/* the sign is a stand-in, not a clue: say so, in the beach world where the sign shows */}
+      {signed && <p className="pair-sign__note world-only">{sign.mine ? 'สัญลักษณ์ที่มุมการ์ดคือสิ่งที่น้องเห็นแทนชื่อคุณจนถึงวันเฉลย' : 'สัญลักษณ์ที่มุมการ์ดใช้แทนชื่อพี่จนถึงวันเฉลย ไม่ใช่คำใบ้'}</p>}
       <p className="reveal__msg">{message || <span className="muted">ไม่ได้เขียนข้อความ</span>}</p>
       {song?.url && <a className="link reveal__song" href={song.url} target="_blank" rel="noopener noreferrer">{song.title || 'เปิดเพลงที่ฝากไว้'}</a>}
       {hints.length > 0 && <div className="reveal__hints"><HintList hints={hints} seen={seen ?? hints.length} dark /></div>}
@@ -638,7 +647,7 @@ function Me({ me, go }) {
     return (
       <section className="section--hero flow" data-enter>
         <div className="wrap">
-          <RevealMoment name={reveal.senior.name} guesses={reveal.guesses} title="วันเฉลยมาแล้ว ชื่อพี่รหัสอยู่ในซองนี้" line={verdict(reveal.guesses, reveal.senior.name)}
+          <RevealMoment name={reveal.senior.name} guesses={reveal.guesses} title="วันเฉลยมาแล้ว ชื่อพี่รหัสอยู่ในซองนี้" line={verdict(reveal.guesses, reveal.senior.name)} seed={me.id}
             onDone={() => { api.openEnvelope(pairKey); setOpened(true); api.openEnvelope(revealKey); setRevOpened(true); }} />
         </div>
       </section>

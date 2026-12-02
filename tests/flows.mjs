@@ -7,6 +7,16 @@ const encv = v => btoa(unescape(encodeURIComponent(xored(String(v)))));
 const decv = b => xored(decodeURIComponent(escape(atob(b))));
 
 const B = 'http://localhost:4173/';
+// WORLD=beach runs every check in the beach world (each new document starts with the world saved);
+// SCHEME=dark runs them on a dark device
+if (process.env.WORLD === 'beach' || process.env.SCHEME === 'dark') {
+  const launch = puppeteer.launch.bind(puppeteer);
+  puppeteer.launch = async o => { const br = await launch(o); const np = br.newPage.bind(br);
+    br.newPage = async () => { const pg = await np();
+      if (process.env.WORLD === 'beach') await pg.evaluateOnNewDocument(() => { try { localStorage.setItem('rm-world', 'beach'); } catch {} });
+      if (process.env.SCHEME === 'dark') await pg.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+      return pg; }; return br; };
+}
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--user-data-dir=/tmp/flows-chrome'] });
 const page = await browser.newPage();
 const errors = [];
@@ -359,7 +369,7 @@ await browser.close();
   ok('light device: the page is light and nothing is saved', (await theme()).t === 'light' && (await theme()).saved === null);
   await p.click('.theme-btn'); await sleep(500);
   let s = await theme();
-  ok('the toggle turns the page dark and remembers it', s.t === 'dark' && s.tone === 'dark' && s.saved === 'dark' && s.meta === '#070f26' && s.bg === 'rgb(7, 15, 38)');
+  ok('the toggle turns the page dark and remembers it', s.t === 'dark' && s.tone === 'dark' && s.saved === 'dark' && s.meta === '#070f26' && s.bg === (process.env.WORLD === 'beach' ? 'rgb(11, 31, 75)' : 'rgb(7, 15, 38)'));   // the beach night is the school navy
   await p.reload(); await sleep(700);
   ok('a reload keeps dark from the first paint', (await p.evaluate(() => window.__atBody)) === 'dark' && (await theme()).t === 'dark');
   await p.click('.theme-btn'); await sleep(500);
@@ -449,3 +459,47 @@ await browser.close();
   ok('no page errors (third critique)', errs.length === 0); if (errs.length) console.log(errs);
   await b5.close();
 }
+
+// the beach world: a switch that remembers, admin stays in the default world, the scenery only exists in the beach
+// world, and the pair sign comes from the junior alone (the senior's card for a junior shows the junior's own sign)
+if (process.env.WORLD !== 'beach') {
+  const b6 = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--user-data-dir=/tmp/flows-chrome6'] });
+  const p = await b6.newPage(); await p.setViewport({ width: 1440, height: 900 });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.evaluateOnNewDocument(() => { new MutationObserver((m, o) => { if (document.body) { window.__beachAtBody = document.documentElement.classList.contains('beach'); o.disconnect(); } }).observe(document, { childList: true, subtree: true }); });
+  const w = () => p.evaluate(() => ({ on: document.documentElement.classList.contains('beach'), saved: localStorage.getItem('rm-world'), scenes: document.querySelectorAll('.beach-scene').length, fresh: !!document.querySelector('.world-btn.is-fresh'), label: document.querySelector('.world-btn')?.innerText.trim() }));
+  await p.goto(B); await p.evaluate(() => localStorage.clear()); await p.reload(); await sleep(700);
+  let s = await w();
+  ok('default world: no beach class, no scenery mounted, the switch is marked new', !s.on && s.saved === null && s.scenes === 0 && s.fresh && s.label === 'ธีมทะเล');
+  await p.click('.world-btn'); await sleep(700);
+  s = await w();
+  ok('the switch turns the beach world on and remembers it', s.on && s.saved === 'beach' && s.scenes > 0 && !s.fresh && s.label === 'ธีมกรมท่า');
+  await p.reload(); await sleep(700);
+  ok('a reload keeps the beach world from the first paint', (await p.evaluate(() => window.__beachAtBody)) === true);
+  await p.goto(B + '#demo-admin'); await p.reload(); await sleep(700);
+  ok('admin stays in the default world', !(await w()).on);
+  await p.goto(B); await p.reload(); await sleep(700);
+  // pair sign: the junior's own sign, read on the junior's page and on their senior's card
+  await p.goto(B + '?demo=junior#me'); await p.reload(); await sleep(600);
+  if (await p.$('button.env')) { await p.click('button.env'); await sleep(1300); }
+  const mine = await p.$eval('.pair-sign', e => e.dataset.sign).catch(() => null);
+  ok('the junior sees a pair sign and what it is for', !!mine && (await p.evaluate(() => document.querySelector('main').innerText)).includes('ไม่ใช่คำใบ้'));
+  await p.goto(B + '?demo=senior#me'); await p.reload(); await sleep(600);
+  if (await p.$('button.env')) { await p.click('button.env'); await sleep(1300); }
+  const onSenior = await p.$eval('.reveal .pair-sign', e => e.dataset.sign).catch(() => null);
+  ok('the senior sees the same sign on that junior\'s card, labelled as what the junior sees', onSenior === mine && (await p.evaluate(() => document.querySelector('main').innerText)).includes('ลายเซ็นที่น้องเห็น'));
+  // reveal day: the seal carries the junior's sign
+  await p.goto(B + '?demo=junior#me'); await p.reload(); await sleep(600);
+  { const db = JSON.parse(decv(await p.evaluate(() => localStorage.getItem('rm2-s')))); db.revealed = true; await p.evaluate(v => localStorage.setItem('rm2-s', v), encv(JSON.stringify(db))); }
+  await p.goto(B + '#me'); await p.reload(); await sleep(700);
+  ok('reveal day: the seal carries the junior\'s sign', await p.$eval('.rm__mark .sign', (e, m) => e.classList.contains('sign--' + m), mine).catch(() => false));
+  await p.click('.rm__env'); await sleep(3300);
+  ok('reveal day: the name comes up in the beach world too', (await p.$$eval('.rm__name span', s => s.length)) > 0 && await p.$eval('.rm__burst', e => getComputedStyle(e).opacity === '1'));
+  await p.goto(B); await p.reload(); await sleep(600);
+  await p.click('.world-btn'); await sleep(700);
+  s = await w();
+  ok('switching back clears the choice and unmounts the scenery', !s.on && s.saved === null && s.scenes === 0);
+  ok('no page errors (beach)', errs.length === 0); if (errs.length) console.log(errs);
+  await b6.close();
+}
+

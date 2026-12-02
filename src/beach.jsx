@@ -2,7 +2,8 @@
 // Every sign is drawn on a 100×100 box; colours come from the world's CSS variables (--b-*), the outline from
 // --b-outline and its width from --sw (big signs set a thinner --sw so the outline stays the same weight on screen).
 // A secret senior signs their junior's card with one sign (PairSign) until reveal day.
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import { useWorld, isAdminView } from './world.js';
 
 const C = { cobalt: 'var(--b-cobalt)', coral: 'var(--b-coral)', sun: 'var(--b-sun)', ink: 'var(--b-ink)', plate: 'var(--b-plate)', sand: 'var(--b-sand)', cheek: 'var(--b-cheek)', out: 'var(--b-outline)', water: 'var(--b-shallow)', lens: 'var(--b-lens)',
   leaf: 'var(--b-leaf)', leaf2: 'var(--b-leaf-2)', wood: 'var(--b-wood)', jelly: 'var(--b-jelly)', print: 'var(--b-print)', wet: 'var(--b-wet)', wdark: 'var(--w-dark)', wlight: 'var(--w-light)' };
@@ -167,6 +168,8 @@ const SIGNS = {
   whale: () => <g style={{ fill: C.wlight }}>
     <path d="M4 56 Q8 28 44 28 Q78 28 84 50 L98 36 Q100 54 94 60 L100 74 L84 66 Q70 82 40 80 Q6 78 4 56 Z" />
     <path d="M30 66 Q38 72 46 66" style={{ fill: 'none', stroke: C.wdark, strokeWidth: 3, strokeLinecap: 'round' }} /><circle cx="26" cy="50" r="3" style={{ fill: C.wdark }} /></g>,
+  // reveal day's burst behind the letter
+  burst: ({ a = 'sun' }) => <polygon points={burst(16, 48, 37)} style={o(a, 'var(--sw, 2)')} />,
   spark: ({ a = 'sun' }) => <path d="M50 6 Q55 42 94 50 Q55 58 50 94 Q45 58 6 50 Q45 42 50 6 Z" style={o(a, 'var(--sw, 5)')} />,
 };
 
@@ -184,12 +187,17 @@ export function Sign({ name, a, b, className = '', style, title }) {
 const PSEUDO = [['sun', 'sun'], ['shell', 'coral'], ['umbrella', 'coral'], ['castle', 'sand'], ['starfish', 'sun'], ['boat', 'cobalt'], ['ball', 'coral'], ['crab', 'coral']];
 const hash = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 export const pairSignOf = seed => PSEUDO[hash(seed) % PSEUDO.length][0];
+// the bare mark, for reveal day's seal
+export function PairMark({ seed, className }) {
+  const [name, a] = PSEUDO[hash(seed) % PSEUDO.length];
+  return <Sign name={name} a={a} className={className} />;
+}
 export function PairSign({ seed, mine }) {
   const [name, a] = PSEUDO[hash(seed) % PSEUDO.length];
   return (
     <span className="pair-sign" data-sign={name}>
       <span className="pair-sign__disc"><Sign name={name} a={a} className="pair-sign__mark" /></span>
-      <span className="pair-sign__label">{mine ? 'ลายเซ็นลับของคุณ' : 'ลายเซ็นลับของพี่'}</span>
+      <span className="pair-sign__label">{mine ? 'ลายเซ็นที่น้องเห็น' : 'ลายเซ็นลับของพี่'}</span>
     </span>
   );
 }
@@ -278,8 +286,21 @@ function WaterRipples() {
 // a coconut, footprints and a palm on the sand; a ring, ball, duck and surfboard on the water), the sun in sunglasses
 // and gulls up top; then the water sections' own things (fish, a turtle, a kayak, jellyfish, a whale in the deep)
 export function BeachScene({ variant = 'hero' }) {
+  const [world] = useWorld();
+  const on = world === 'beach' && !isAdminView();
+  // a scene that has left the screen stops animating
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => el.classList.toggle('is-off', !e.isIntersecting), { rootMargin: '120px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [on]);
+  // the default world never mounts the scenery (nor its ripple timer)
+  if (!on) return null;
   return (
-    <div className={'beach-scene beach-scene--' + variant} aria-hidden="true">
+    <div ref={ref} className={'beach-scene beach-scene--' + variant} aria-hidden="true">
       {variant === 'hero' && <>
         <WaterRipples />
         <Sign name="sun" className="bs-sun is-day" />

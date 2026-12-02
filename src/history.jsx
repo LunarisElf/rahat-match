@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as api from './api.js'
 import { LineArt } from './lines.jsx'
+import { BeachScene } from './beach.jsx'
 import './history.css'
 
 const norm = s => (s || '').normalize('NFC').trim().toLowerCase()
@@ -199,6 +200,7 @@ export default function History({ go, me }) {
     <>
       <section className="hist-hero ground-inverse">
         <LineArt variant="band" />
+        <BeachScene variant="band" />
         <div className="wrap">
           <h1>สายรหัสทุกรุ่น</h1>
           {canSee && hist.length > 0 && <p className="hist-hero__facts">{hist.length} ปี · {trees.length} สาย</p>}

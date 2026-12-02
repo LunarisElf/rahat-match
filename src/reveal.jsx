@@ -1,9 +1,12 @@
 // Reveal day's one moment: the junior taps the envelope, the ??? seal cracks in two, the flap lifts, the letter
 // rises out and grows into a page, the senior's name comes up letter by letter, and a stamp says how the guessing went.
 // About 2.6 s; a tap anywhere skips to the end. Reduced motion shows the end at once. Works the same in both themes:
-// the envelope and the letter are paper, as on the hero.
+// the envelope and the letter are paper, as on the hero. In the beach world the seal is a sun burst carrying the
+// junior's pair sign (the senior's stand-in all year); it falls away as the seal cracks, a sun bursts behind the
+// letter, and the real name takes the sign's place.
 import { useEffect, useRef, useState } from 'react';
 import { confetti, buzz } from './fun.jsx';
+import { Sign, PairMark } from './beach.jsx';
 import './reveal.css';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -12,7 +15,7 @@ const graphemes = s => (typeof Intl !== 'undefined' && Intl.Segmenter ? [...new 
 const STAGES = ['sealed', 'crack', 'open', 'rise', 'name', 'stamp', 'done'];
 const AT = { crack: 0, open: 380, rise: 760, name: 1320, stamp: 2150, done: 2650 };   // ms after the tap
 
-export function RevealMoment({ name, guesses, title, line, onDone }) {
+export function RevealMoment({ name, guesses, title, line, seed, onDone }) {
   const [stage, setStage] = useState('sealed');
   const timers = useRef([]);
   const k = guesses.indexOf(name);
@@ -41,6 +44,7 @@ export function RevealMoment({ name, guesses, title, line, onDone }) {
   return (
     <div className="rm" data-stage={stage} onClick={past('crack') && !past('done') ? finish : undefined}>
       <div className="rm__stage">
+        <span className="rm__burst world-only" aria-hidden="true"><Sign name="burst" /></span>
         <button type="button" className="rm__env" onClick={e => { e.stopPropagation(); open(); }} disabled={past('rise')}
           aria-label={`${title} แตะเพื่อเปิด`} aria-hidden={past('rise') || undefined} tabIndex={past('rise') ? -1 : 0}>
           <span className="rm__back" />
@@ -49,6 +53,7 @@ export function RevealMoment({ name, guesses, title, line, onDone }) {
           <span className="rm__flap" />
           <span className="rm__seal rm__seal--l" aria-hidden="true"><b>?</b></span>
           <span className="rm__seal rm__seal--r" aria-hidden="true"><b>?</b></span>
+          {seed && <span className="rm__mark world-only" aria-hidden="true"><PairMark seed={seed} /></span>}
         </button>
         <div className="rm__letter" ref={letterRef} tabIndex={-1} aria-hidden={!past('rise') || undefined}>
           <p className="rm__label">พี่รหัสของคุณคือ</p>
