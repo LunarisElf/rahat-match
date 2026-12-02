@@ -42,7 +42,7 @@ html { scroll-behavior: smooth; }
 .sticky-steps__rail { position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; background: var(--line); border-radius: 1px; }
 .sticky-steps__rail span { position: absolute; inset: 0; background: var(--action); transform-origin: top; }
 .sticky-steps__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-6); }
-.sticky-steps__list li { display: grid; grid-template-columns: 40px 1fr; gap: var(--s-3); color: #5b6480; transition: color 400ms ease; }   /* inactive stays readable (5.9:1) */
+.sticky-steps__list li { display: grid; grid-template-columns: 40px 1fr; gap: var(--s-3); color: var(--muted); transition: color 400ms ease; }   /* inactive stays readable (5.9:1) */
 .sticky-steps__list li h3 { color: inherit; }
 .sticky-steps__list li.is-on { color: var(--ink); }   /* colour only: the active step does not shift */
 .sticky-steps__list h3 { margin: 0 0 var(--s-2); font: 500 var(--t-card)/1.3 var(--font-display); }

@@ -7,6 +7,8 @@ import History from './history.jsx';
 import { LineArt } from './lines.jsx';
 import { WaveText } from './interact.jsx';
 import { Envelope, HintList, DemoHints, GuessBox, HintIdeas, ShuffleBoard, Count, confetti, buzz, thaiDate, tabKeys } from './fun.jsx';
+import { useTheme } from './theme.js';
+import './dark.css';   // last: dark-mode overrides sit on top of every component's styles
 
 const useDb = () => {
   const [, force] = useState(0);
@@ -91,6 +93,20 @@ function Footer() {
 
 /* ── nav ── */
 
+// light / dark: an icon in the bar, a labelled row in the phone menu. It shows where it will take you.
+function ThemeToggle() {
+  const [theme, toggle] = useTheme();
+  const label = theme === 'dark' ? 'โหมดสว่าง' : 'โหมดมืด';
+  return (
+    <button type="button" className="theme-btn" onClick={toggle} aria-label={`เปลี่ยนเป็น${label}`} title={`เปลี่ยนเป็น${label}`}>
+      {theme === 'dark'
+        ? <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+        : <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>}
+      <span className="theme-btn__label" aria-hidden="true">{label}</span>
+    </button>
+  );
+}
+
 function Nav({ view, go, me, begin, starting }) {
   useDb();
   const st = api.getStatus();
@@ -111,6 +127,7 @@ function Nav({ view, go, me, begin, starting }) {
           <div className="nav__item"><a className="nav__link" href="#secret" onClick={() => view !== 'home' && go('home', 'secret')}>ความลับ</a></div>
           <div className="nav__item"><a className="nav__link" href="#history" aria-current={cur('history')}>ประวัติ</a></div>
           <div className="nav__item"><a className="nav__link" href="#admin" aria-current={cur('admin')}>แอดมิน</a></div>
+          <div className="nav__item nav__item--theme"><ThemeToggle /></div>
         </nav>
         <div className="nav__actions">
           {view === 'register' || view === 'admin' ? null
