@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import * as api from './api.js';
 import './App.css';
-import { SplitText, Rotator, Scramble, Stagger, Marquee, StickySteps, WordHighlight, ScrollBar, useInteractions } from './motion.jsx';
+import { SplitText, Rotator, Scramble, Stagger, Marquee, StickySteps, ScrollBar, useInteractions } from './motion.jsx';
 import AdminDashboard, { Confirm } from './admin.jsx';
 import History from './history.jsx';
 import { LineArt } from './lines.jsx';
@@ -225,7 +225,7 @@ function Home({ go, me, begin, starting }) {
       </section>
 
       <section className="statement" aria-label="ความลับ">
-        <div className="wrap"><WordHighlight text="น้องเห็นข้อความ เห็นคำใบ้ เห็นเพลงที่พี่ฝากไว้ แต่ไม่เห็นชื่อพี่ จนกว่าจะถึงวันเฉลย" /></div>
+        <div className="wrap"><p className="word-hl statement__text">น้องเห็นข้อความ เห็นคำใบ้ เห็นเพลงที่พี่ฝากไว้ <mark>แต่ไม่เห็นชื่อพี่</mark> จนกว่าจะถึงวันเฉลย</p></div>
       </section>
 
       <section id="secret" className="ground-surface">
@@ -277,6 +277,25 @@ function RevealCard({ name, message, song, hints = [], seen, label, demo, reveal
   );
 }
 
+/* ── the frame every task page shares with home, history and admin: a compact navy head with the line art, then the work on white ── */
+function Page({ title, badge, lead, note, actions, children }) {
+  return (
+    <>
+      <section className="page-head ground-inverse" data-enter>
+        <LineArt variant="band" />
+        <div className="wrap">
+          <h1>{title}</h1>
+          {badge && <p className="name-badge">{badge}</p>}
+          {lead && <p className="t-lead page-head__lead">{lead}</p>}
+          {note && <p className="page-head__note">{note}</p>}
+          {actions && <div className="btn-row page-head__actions">{actions}</div>}
+        </div>
+      </section>
+      {children && <section className="page-body"><div className="wrap">{children}</div></section>}
+    </>
+  );
+}
+
 /* ── register ── */
 
 function Register({ go, startErr }) {
@@ -312,58 +331,36 @@ function Register({ go, startErr }) {
   const st = api.getStatus();
   const me = api.getSession();
   if (me) {
-    return (
-      <section className="section--hero flow" data-enter>
-        <div className="wrap grid">
-          <div className="span-6 hero-copy">
-            <p className="t-label">ลงทะเบียน</p>
-            <h1>ลงทะเบียนแล้ว</h1>
-            <p className="t-lead measure">บัญชีนี้ลงทะเบียนปีนี้เป็น{roleName(me.role)} {me.name}</p>
-            <div className="btn-row"><button className="btn btn--primary" onClick={() => go('me')}>ไปหน้าของฉัน</button></div>
-          </div>
-        </div>
-      </section>
-    );
+    return <Page title="ลงทะเบียนแล้ว" badge={`${roleName(me.role)} · ${me.name}`} lead="บัญชีนี้ลงทะเบียนปีนี้แล้ว ไปดูหน้าของคุณได้เลย"
+      actions={<button className="btn btn--primary" onClick={() => go('me')}>ไปหน้าของฉัน</button>} />;
   }
   if (st.matched || st.locked) {
     return (
-      <section className="section--hero flow" data-enter>
-        <div className="wrap grid">
-          <div className="span-6 hero-copy">
-            <p className="t-label">ลงทะเบียน</p>
-            <h1>{st.matched ? 'สุ่มคู่ไปแล้ว' : 'ปิดรับลงทะเบียนชั่วคราว'}</h1>
-            <p className="t-lead measure">{st.matched ? 'รอบนี้ลงทะเบียนเพิ่มไม่ได้แล้ว ถ้าตกหล่น ติดต่อแอดมินให้เพิ่มชื่อ' : 'แอดมินปิดรับไว้ก่อน ลองกลับมาใหม่ภายหลัง'}</p>
-            {acct && <p className="reg-acct t-small">เข้าสู่ระบบด้วย <strong>{acct.email}</strong></p>}
-            <div className="btn-row"><button className="btn btn--secondary" onClick={() => go('home')}>กลับหน้าแรก</button>{acct && <SwitchAccount email={acct.email} go={go} />}</div>
-          </div>
-        </div>
-      </section>
+      <Page title={st.matched ? 'สุ่มคู่ไปแล้ว' : 'ปิดรับลงทะเบียนชั่วคราว'}
+        lead={st.matched ? 'รอบนี้ลงทะเบียนเพิ่มไม่ได้แล้ว ถ้าตกหล่น ติดต่อแอดมินให้เพิ่มชื่อ' : 'แอดมินปิดรับไว้ก่อน ลองกลับมาใหม่ภายหลัง'}
+        note={acct && <>เข้าสู่ระบบด้วย <strong>{acct.email}</strong></>}
+        actions={<><button className="btn btn--secondary" onClick={() => go('home')}>กลับหน้าแรก</button>{acct && <SwitchAccount email={acct.email} go={go} />}</>} />
     );
   }
 
   return (
-    <section className="section--hero flow" data-enter>
-      <div className="wrap grid">
-        <div className="span-5 hero-copy">
-          <p className="t-label">ขั้น {acct ? '2' : '1'} จาก 2</p>
-          <h1>{acct ? 'บอกเราว่าคุณเป็นใคร' : 'เข้าสู่ระบบด้วย Google'}</h1>
-          <p className="t-lead measure">{!acct
-            ? 'ใช้บัญชีไหนก็ได้ ไม่ต้องจำรหัสเพิ่ม เว็บนี้ใช้แค่บัญชีไว้ยืนยันว่าเป็นคุณ ไม่โชว์ชื่อหรืออีเมลใน Google ให้ใครเห็น'
-            : f.role === 'senior'
-            ? 'น้องจะได้อ่านข้อความนี้หลังสุ่ม แต่จะไม่รู้ว่าใครเขียน อย่าใส่ชื่อ ไอจี หรืออะไรที่บอกตัวตน'
-            : f.role === 'junior'
-            ? 'พี่จะได้อ่านข้อความนี้หลังสุ่ม ใส่ไอจีหรือช่องทางติดต่อไว้ด้วยก็ได้ พี่จะทักไปเอง'
-            : 'เลือกก่อนว่าเป็นพี่รหัสหรือน้องรหัส แล้วเขียนข้อความถึงคู่ คู่จะได้อ่านหลังสุ่ม'}</p>
-        </div>
-        <div className="span-6 start-7">
-          {!acct ? (
-            <div className="card stack-5">
-              <div className="btn-row"><GoogleButton onClick={g.run} busy={g.busy} /></div>
-              {(g.err || startErr) && <p className="field__error" role="alert">{g.err || startErr}</p>}
-              <p className="t-small muted">ลงทะเบียนไว้แล้ว? กดปุ่มเดียวกันนี้ ระบบจะพาไปหน้าของคุณ</p>
-            </div>
-          ) : (
-            <form className="card stack-5" onSubmit={submit} noValidate>
+    <Page title={acct ? 'บอกเราว่าคุณเป็นใคร' : 'เข้าสู่ระบบด้วย Google'} badge={`ขั้น ${acct ? 2 : 1} จาก 2`}
+      lead={!acct
+        ? 'ใช้บัญชีไหนก็ได้ ไม่ต้องจำรหัสเพิ่ม เว็บนี้ใช้แค่บัญชีไว้ยืนยันว่าเป็นคุณ ไม่โชว์ชื่อหรืออีเมลใน Google ให้ใครเห็น'
+        : f.role === 'senior'
+        ? 'น้องจะได้อ่านข้อความนี้หลังสุ่ม แต่จะไม่รู้ว่าใครเขียน อย่าใส่ชื่อ ไอจี หรืออะไรที่บอกตัวตน'
+        : f.role === 'junior'
+        ? 'พี่จะได้อ่านข้อความนี้หลังสุ่ม ใส่ไอจีหรือช่องทางติดต่อไว้ด้วยก็ได้ พี่จะทักไปเอง'
+        : 'เลือกก่อนว่าเป็นพี่รหัสหรือน้องรหัส แล้วเขียนข้อความถึงคู่ คู่จะได้อ่านหลังสุ่ม'}>
+      <div className="page-narrow">
+        {!acct ? (
+          <div className="card stack-5">
+            <div className="btn-row"><GoogleButton onClick={g.run} busy={g.busy} /></div>
+            {(g.err || startErr) && <p className="field__error" role="alert">{g.err || startErr}</p>}
+            <p className="t-small muted">ลงทะเบียนไว้แล้ว? กดปุ่มเดียวกันนี้ ระบบจะพาไปหน้าของคุณ</p>
+          </div>
+        ) : (
+          <form className="card stack-5" onSubmit={submit} noValidate>
               <div className="reg-acct t-small"><span>ลงทะเบียนด้วย <strong>{acct.email}</strong></span> <SwitchAccount email={acct.email} go={go} /></div>
               <fieldset className="roles" aria-invalid={!!errs.role} aria-describedby={errs.role ? 'r-role-err' : undefined}>
                 <legend className="t-label">คุณคือ</legend>
@@ -392,10 +389,9 @@ function Register({ go, startErr }) {
                 <button className="btn btn--secondary" type="button" onClick={() => go('home')}>ยกเลิก</button>
               </div>
             </form>
-          )}
-        </div>
+        )}
       </div>
-    </section>
+    </Page>
   );
 }
 
@@ -451,7 +447,8 @@ function Me({ me, go }) {
   };
   const undoRemove = () => { clearTimeout(pend.current.timer); pend.current = { p: null, timer: 0 }; setPending(null); };
   useEffect(() => () => { commitRemove(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- leaving the page keeps the delete
-  const signOutRow = <div className="btn-row me-out"><button className="btn btn--secondary" onClick={out}>ออกจากระบบ</button></div>;
+  // phones only (the nav carries it on desktop): a quiet text button at the end, not a bar as heavy as the content
+  const signOutRow = <div className="me-out"><button type="button" className="text-btn me-out__btn" onClick={out}>ออกจากระบบ</button></div>;
   const [msg, setMsg] = useState(me.message || '');
   const [song, setSong] = useState(me.song?.url || '');
   const [songErr, setSongErr] = useState('');
@@ -471,34 +468,47 @@ function Me({ me, go }) {
   }, [opened, reveal?.revealed, reveal?.role, revealKey]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!reveal) {
+    const day = thaiDate(st.revealAt);
     return (
-      <section className="section--hero flow" data-enter>
-        <div className="wrap grid">
-          <div className="span-5 hero-copy">
-            <p className="t-label">{roleName(me.role)}</p>
-            <SplitText as="h1" text={`${me.name}, รอวันสุ่มคู่`} />
-            <p className="t-lead measure">แก้ข้อความและลิงก์เพลงได้จนกว่าแอดมินจะสุ่ม หลังสุ่มหน้านี้จะเปลี่ยนเป็นการ์ดคู่ของคุณ</p>
+      <Page title="รอวันสุ่มคู่" lead="หลังแอดมินสุ่มคู่ หน้านี้จะกลายเป็นซองจดหมายจากคู่ของคุณ ทุกคนเปิดพร้อมกัน">
+        <div className="waiting">
+          {/* the entry itself: who you are in this year's list, and what happens next */}
+          <div className="ticket">
+            <div className="ticket__head">
+              <p className="ticket__ok"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="currentColor" /><path d="M6.5 11.5l3 3 6-6.5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>อยู่ในรายชื่อปี {st.year} แล้ว</p>
+              <p className="ticket__who"><span>{roleName(me.role)}</span>{me.name}</p>
+            </div>
+            <dl className="ticket__facts">
+              <div><dt>ตอนนี้มี</dt><dd>พี่ <Count value={st.seniors} /> คน · น้อง <Count value={st.juniors} /> คน</dd></div>
+              <div><dt>ขั้นต่อไป</dt><dd>{st.locked ? 'ปิดรับลงทะเบียนแล้ว แอดมินจะสุ่มคู่เร็วๆ นี้' : 'แอดมินจะสุ่มคู่หลังปิดรับลงทะเบียน'}</dd></div>
+              {day && <div><dt>วันเฉลย</dt><dd>{day}</dd></div>}
+              <div><dt>ข้อความถึงคู่</dt><dd>{me.message || <span className="muted">ยังไม่ได้เขียน</span>}</dd></div>
+              <div><dt>เพลง</dt><dd>{me.song?.url ? <a className="link" href={me.song.url} target="_blank" rel="noopener noreferrer">{me.song.title || 'เปิดเพลงที่ฝากไว้'}</a> : <span className="muted">ไม่ได้ฝาก</span>}</dd></div>
+            </dl>
           </div>
-          <form className="card span-6 start-7 stack-5" noValidate onSubmit={async e => {
-            e.preventDefault();
-            const se = songError(song);
-            setSongErr(se);
-            if (se) { document.getElementById('m-song')?.focus(); return; }
-            const url = song.trim();
-            try { await api.updateMe(me.id, { message: msg.trim(), song: url ? { url, title: me.song?.url === url ? me.song.title || '' : '' } : null }); setNote('บันทึกแล้ว'); } catch (er) { setNote(api.errText(er, 'บันทึกไม่สำเร็จ ลองใหม่')); }
-          }}>
-            <div className="field"><label htmlFor="m-msg">ข้อความถึงคู่</label>
-              <textarea id="m-msg" value={msg} onChange={e => { setMsg(e.target.value); setNote(''); }} maxLength={280} /></div>
-            <div className="field"><label htmlFor="m-song">ลิงก์เพลงที่ฝากให้คู่ (ไม่ใส่ก็ได้)</label>
-              <input id="m-song" type="url" inputMode="url" value={song} onChange={e => { setSong(e.target.value); setSongErr(''); setNote(''); }} aria-invalid={!!songErr} aria-describedby="m-song-err" />
-              {songErr && <p className="field__error" id="m-song-err">{songErr}</p>}</div>
-            <p className="t-small muted">ชื่อเล่นกับบทบาทแก้เองไม่ได้ ถ้าผิด ให้ติดต่อแอดมินลบรายชื่อ แล้วลงทะเบียนใหม่ก่อนวันสุ่มคู่</p>
-            <div className="btn-row"><button className="btn btn--primary" type="submit">บันทึก</button></div>
-            <p className="form__status" role="status">{note}</p>
-          </form>
+          <details className="card edit-box">
+            <summary>แก้ข้อความหรือลิงก์เพลง</summary>
+            <form className="stack-5" noValidate onSubmit={async e => {
+              e.preventDefault();
+              const se = songError(song);
+              setSongErr(se);
+              if (se) { document.getElementById('m-song')?.focus(); return; }
+              const url = song.trim();
+              try { await api.updateMe(me.id, { message: msg.trim(), song: url ? { url, title: me.song?.url === url ? me.song.title || '' : '' } : null }); setNote('บันทึกแล้ว'); } catch (er) { setNote(api.errText(er, 'บันทึกไม่สำเร็จ ลองใหม่')); }
+            }}>
+              <div className="field"><label htmlFor="m-msg">ข้อความถึงคู่</label>
+                <textarea id="m-msg" value={msg} onChange={e => { setMsg(e.target.value); setNote(''); }} maxLength={280} /></div>
+              <div className="field"><label htmlFor="m-song">ลิงก์เพลงที่ฝากให้คู่ (ไม่ใส่ก็ได้)</label>
+                <input id="m-song" type="url" inputMode="url" value={song} onChange={e => { setSong(e.target.value); setSongErr(''); setNote(''); }} aria-invalid={!!songErr} aria-describedby="m-song-err" />
+                {songErr && <p className="field__error" id="m-song-err">{songErr}</p>}</div>
+              <p className="t-small muted">ชื่อเล่นกับบทบาทแก้เองไม่ได้ ถ้าผิด ให้ติดต่อแอดมินลบรายชื่อ แล้วลงทะเบียนใหม่ก่อนวันสุ่มคู่</p>
+              <div className="btn-row"><button className="btn btn--primary btn--stay" type="submit">บันทึก</button></div>
+              <p className="form__status" role="status">{note}</p>
+            </form>
+          </details>
           {signOutRow}
         </div>
-      </section>
+      </Page>
     );
   }
 
@@ -531,37 +541,34 @@ function Me({ me, go }) {
     const s = reveal.senior;
     const newCount = s ? Math.max(0, s.hints.length - seenAtOpen) : 0;
     return (
-      <section className="section--hero flow" data-enter>
-        <div className="wrap grid grid--middle">
-          <div className="span-5 hero-copy">
-            <p className="t-label">น้องรหัส {me.name}</p>
-            <h1>{!s ? 'รอบนี้ยังไม่มีพี่' : reveal.revealed ? 'วันเฉลยมาแล้ว' : 'พี่รหัสของคุณฝากข้อความไว้'}</h1>
-            <p className="t-lead measure">{!s ? 'จำนวนพี่กับน้องไม่เท่ากัน ติดต่อแอดมินเพื่อจับคู่เพิ่ม'
-              : reveal.revealed ? verdict(reveal.guesses, s.name)
-              : newCount > 0 ? `พี่เพิ่มคำใบ้ใหม่ ${newCount} อันตั้งแต่ครั้งก่อน อ่านแล้วลองเดาดู` : 'ชื่อพี่ยังเป็นความลับ อ่านคำใบ้แล้วลองเดาดู พี่เพิ่มคำใบ้ได้เรื่อยๆ'}</p>
+      <Page title={!s ? 'รอบนี้ยังไม่มีพี่' : reveal.revealed ? 'วันเฉลยมาแล้ว' : 'พี่รหัสของคุณฝากข้อความไว้'} badge={`น้องรหัส · ${me.name}`}
+        lead={!s ? 'จำนวนพี่กับน้องไม่เท่ากัน ติดต่อแอดมินเพื่อจับคู่เพิ่ม'
+          : reveal.revealed ? verdict(reveal.guesses, s.name)
+          : newCount > 0 ? `พี่เพิ่มคำใบ้ใหม่ ${newCount} อันตั้งแต่ครั้งก่อน อ่านแล้วลองเดาดู` : 'ชื่อพี่ยังเป็นความลับ อ่านคำใบ้แล้วลองเดาดู พี่เพิ่มคำใบ้ได้เรื่อยๆ'}>
+        {s && (
+          <div className="grid page-grid">
+            <div className="span-6"><RevealCard label={reveal.revealed ? 'พี่รหัสของคุณคือ' : 'พี่รหัสของคุณ'} name={s.name} revealed={reveal.revealed} message={s.message} song={s.song} hints={s.hints} seen={seenAtOpen} /></div>
+            <div className="span-6 start-7"><GuessBox names={api.seniorNames()} guesses={reveal.guesses} revealed={reveal.revealed} answer={s.name} revealAt={st.revealAt} onGuess={n => api.addGuess(me.id, n)} /></div>
           </div>
-          <div className="span-6 start-7 stack-5">{s && <>
-            <RevealCard label={reveal.revealed ? 'พี่รหัสของคุณคือ' : 'พี่รหัสของคุณ'} name={s.name} revealed={reveal.revealed} message={s.message} song={s.song} hints={s.hints} seen={seenAtOpen} />
-            <GuessBox names={api.seniorNames()} guesses={reveal.guesses} revealed={reveal.revealed} answer={s.name} revealAt={st.revealAt} onGuess={n => api.addGuess(me.id, n)} />
-          </>}</div>
-          {signOutRow}
-        </div>
-      </section>
+        )}
+        {signOutRow}
+      </Page>
     );
   }
 
   if (reveal.juniors.length === 0) {
     return (
-      <section className="section--hero flow" data-enter>
-        <div className="wrap grid">
-          <div className="span-6 hero-copy">
-            <p className="t-label">พี่รหัส {me.name}</p>
-            <h1>รอบนี้ยังไม่มีน้อง</h1>
-            <p className="t-lead measure">พี่มีมากกว่าน้องในรอบนี้ หรือน้องของคุณถูกลบออกจากรายชื่อ ติดต่อแอดมินเพื่อจับคู่เพิ่ม</p>
+      <Page title="รอบนี้ยังไม่มีน้อง" badge={`พี่รหัส · ${me.name}`} lead="รอบนี้พี่มีมากกว่าน้อง ระบบเลยยังไม่ได้จับคู่ให้คุณ ถ้าอยากรับน้อง ติดต่อแอดมินให้จับคู่เพิ่มได้">
+        <div className="page-narrow stack-5">
+          <div className="card stack-3">
+            <h2 className="signin__title">ข้อความที่คุณฝากไว้</h2>
+            <p className="own-note">{me.message || <span className="muted">ไม่ได้เขียนข้อความ</span>}</p>
+            <p className="t-small muted">ถ้าแอดมินจับคู่เพิ่ม น้องจะได้อ่านข้อความนี้</p>
           </div>
+          <div className="btn-row"><button className="btn btn--secondary" onClick={() => go('history')}>ดูสายรหัสรุ่นก่อนๆ</button></div>
           {signOutRow}
         </div>
-      </section>
+      </Page>
     );
   }
 
@@ -572,36 +579,35 @@ function Me({ me, go }) {
   const shown = j.hints.map((h, i) => ({ h, i })).filter(x => !(pending?.jid === j.id && pending.i === x.i));
   const multi = reveal.juniors.length > 1;
   return (
-    <section className="section--hero flow" data-enter>
-      <div className="wrap grid">
-        <div className="span-5 hero-copy">
-          <p className="t-label">พี่รหัส {me.name}</p>
-          <h1>{reveal.juniors.length > 1 ? `คุณได้น้อง ${reveal.juniors.length} คน` : 'น้องรหัสของคุณ'}</h1>
-          <p className="t-lead measure">{reveal.revealed ? 'วันเฉลยมาแล้ว น้องเห็นชื่อคุณแล้ว ทักไปหาน้องได้เลย' : 'น้องไม่เห็นชื่อคุณ เห็นแค่ข้อความกับคำใบ้ เพิ่มคำใบ้ทีละอันให้น้องค่อยๆ เดา'}</p>
+    <Page title={multi ? `คุณได้น้อง ${reveal.juniors.length} คน` : 'น้องรหัสของคุณ'} badge={`พี่รหัส · ${me.name}`}
+      lead={reveal.revealed ? 'วันเฉลยมาแล้ว น้องเห็นชื่อคุณแล้ว ทักไปหาน้องได้เลย' : 'น้องไม่เห็นชื่อคุณ เห็นแค่ข้อความกับคำใบ้ เพิ่มคำใบ้ทีละอันให้น้องค่อยๆ เดา'}>
+      {multi && (
+        <div className="tabs-row">
+          <span className="t-small muted" id="juniors-l">เลือกดูทีละคน</span>
+          <div className="tabs" role="tablist" aria-labelledby="juniors-l">
+            {reveal.juniors.map((x, i) => <button key={x.id} id={`jt-${x.id}`} role="tab" className="tab" aria-selected={x.id === j.id} tabIndex={x.id === j.id ? 0 : -1} onClick={() => setTab(i)} onKeyDown={e => tabKeys(e, i, reveal.juniors.length, setTab)}>{x.name}</button>)}
+          </div>
+        </div>
+      )}
+      <div className="grid page-grid" id="junior-panel" role={multi ? 'tabpanel' : undefined} aria-labelledby={multi ? `jt-${j.id}` : undefined}>
+        <div className="span-6">
+          {/* what the junior guessed lives on the junior's own card: one card fewer */}
+          <RevealCard key={j.id} label="น้องรหัสของคุณ" name={j.name} message={j.message} song={j.song}>
+            <div className="reveal__guessed">
+              <h2 className="reveal__sub">{reveal.revealed ? `${j.name}เดาไว้ว่า` : `${j.name}เดาว่าเป็นใคร`}</h2>
+              {j.guesses.length
+                ? <div className="guessed__list">{j.guesses.map(g => <span key={g} className={'pill' + (g === me.name ? ' role-pill--senior' : '')}>{g}{g === me.name ? ' · ถูก!' : ''}</span>)}</div>
+                : <p className="muted">ยังไม่ได้เดา ลองเพิ่มคำใบ้ให้ชัดขึ้นอีกนิด</p>}
+            </div>
+          </RevealCard>
         </div>
         <div className="span-6 start-7 stack-5">
-          {multi && (
-            <div className="tabs-row">
-              <span className="t-small muted" id="juniors-l">เลือกดูทีละคน</span>
-              <div className="tabs" role="tablist" aria-labelledby="juniors-l">
-                {reveal.juniors.map((x, i) => <button key={x.id} id={`jt-${x.id}`} role="tab" className="tab" aria-selected={x.id === j.id} tabIndex={x.id === j.id ? 0 : -1} onClick={() => setTab(i)} onKeyDown={e => tabKeys(e, i, reveal.juniors.length, setTab)}>{x.name}</button>)}
-              </div>
-            </div>
-          )}
-          <div className="stack-5" id="junior-panel" role={multi ? 'tabpanel' : undefined} aria-labelledby={multi ? `jt-${j.id}` : undefined}>
-          <RevealCard key={j.id} label="น้องรหัสของคุณ" name={j.name} message={j.message} song={j.song} />
-          <div className="card guessed">
-            <h2 className="signin__title">{reveal.revealed ? `${j.name}เดาไว้ว่า` : `${j.name}เดาว่าเป็นใคร`}</h2>
-            {j.guesses.length
-              ? <div className="guessed__list">{j.guesses.map(g => <span key={g} className={'pill' + (g === me.name ? ' role-pill--senior' : '')}>{g}{g === me.name ? ' · ถูก!' : ''}</span>)}</div>
-              : <p className="muted">ยังไม่ได้เดา ลองเพิ่มคำใบ้ให้ชัดขึ้นอีกนิด</p>}
-          </div>
           <div className="card stack-4 hint-new-card">
             <h2 className="signin__title">เพิ่มคำใบ้ให้{j.name}</h2>
             <form className="hint-add" noValidate onSubmit={e => { e.preventDefault(); const t = hint.trim(); if (!t) return; guard(async () => { const at = j.hints.length; await api.addHint(me.id, j.id, t); setHint(''); setAdded(`${j.id}:${at}`); setTimeout(() => setAdded(a => (a === `${j.id}:${at}` ? '' : a)), 1400); })(); }}>
               <div className="field"><label htmlFor="h-new">คำใบ้ใหม่</label>
                 <input id="h-new" value={hint} maxLength={120} onChange={e => setHint(e.target.value)} /></div>
-              <button className="btn btn--primary" type="submit" disabled={busy}>{added.startsWith(j.id + ':') ? 'เพิ่มแล้ว' : 'เพิ่มคำใบ้'}</button>
+              <button className="btn btn--primary btn--stay" type="submit" disabled={busy}>{added.startsWith(j.id + ':') ? 'เพิ่มแล้ว' : 'เพิ่มคำใบ้'}</button>
             </form>
             <details className="hint-ideas">
               <summary>ไม่รู้จะเขียนอะไร? ดูไอเดีย</summary>
@@ -621,11 +627,10 @@ function Me({ me, go }) {
               <div className="hint-undo"><span>ลบคำใบ้แล้ว</span><button type="button" className="text-btn hint-undo__btn" onClick={undoRemove}>เลิกทำ</button></div>
             )}</div>
           </div>
-          </div>
         </div>
-        {signOutRow}
       </div>
-    </section>
+      {signOutRow}
+    </Page>
   );
 }
 
@@ -642,14 +647,9 @@ function Admin({ go }) {
 
   if (!admin) {
     return (
-      <section className="section--hero flow" data-enter>
-        <div className="wrap grid">
-          <div className="span-5 hero-copy">
-            <p className="t-label">แอดมิน</p>
-            <SplitText as="h1" text="เข้าสู่ระบบแอดมิน" />
-            <p className="t-lead measure">สุ่มคู่ ปิดรับลงทะเบียน และลบรายชื่อได้จากที่นี่ สิทธิ์ตรวจที่เซิร์ฟเวอร์ทุกครั้ง</p>
-          </div>
-          <div className="card span-6 start-7 stack-5">
+      <Page title="เข้าสู่ระบบแอดมิน" lead="สุ่มคู่ ปิดรับลงทะเบียน และลบรายชื่อได้จากที่นี่ สิทธิ์ตรวจที่เซิร์ฟเวอร์ทุกครั้ง">
+        <div className="page-narrow">
+          <div className="card stack-5">
             <p className="muted">ใช้บัญชี Google ที่เจ้าของโปรเจกต์เพิ่มเป็นแอดมินไว้</p>
             <div className="btn-row"><GoogleButton busy={busy} onClick={async () => {
               setBusy(true); setErr('');
@@ -659,7 +659,7 @@ function Admin({ go }) {
             {err && <p className="field__error a-err" role="alert">{err}</p>}
           </div>
         </div>
-      </section>
+      </Page>
     );
   }
 

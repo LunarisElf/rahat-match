@@ -139,7 +139,7 @@ export function GuessBox({ names, guesses, revealed, answer, onGuess, revealAt }
           {!typed && <p className="muted t-small">พิมพ์ตัวอักษรแรกของชื่อพี่ เพื่อดูรายชื่อ (ในรายชื่อมีพี่ {names.length} คน)</p>}
           {typed && pool.length === 0 && <p className="muted t-small" role="status">ไม่พบ “{typed}” ในรายชื่อพี่ ลองพิมพ์แค่ตัวอักษรแรกของชื่อ</p>}
           {sel && <div className="guess__confirm">
-            <button type="button" className="btn btn--primary guess__send" disabled={busy} onClick={() => send(sel)}>ยืนยัน: {sel}</button>
+            <button type="button" className="btn btn--primary btn--stay guess__send" disabled={busy} onClick={() => send(sel)}>ยืนยัน: {sel}</button>
             <p className="t-small muted">{left > 1 ? `หลังจากนี้เหลือ ${left - 1} ครั้ง` : 'นี่คือครั้งสุดท้าย'}</p>
           </div>}
           {err && <p className="field__error" id="g-err" role="alert">{err}</p>}

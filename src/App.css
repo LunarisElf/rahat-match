@@ -295,7 +295,7 @@ main#main[data-view] > .section--hero.flow > .wrap { height: auto; grid-template
 .tabs-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
 
 /* F8: logged-out visitors see the product's own object beside the headline, the sealed letter they will open after the draw.
-   On navy the envelope turns paper-coloured; the seal keeps the yellow. Desktop only: on phones the button stays above the fold. */
+   On navy the envelope turns paper-coloured; the seal keeps the yellow. On phones it sits smaller, under the button. */
 .hero-letter { display: grid; justify-items: center; gap: var(--s-4); }
 .hero-letter .env { cursor: default; width: min(100%, 400px); rotate: -4deg; filter: drop-shadow(0 28px 44px rgba(3,10,35,.45)); }
 .hero-letter .env__back { background: #e9e3d3; }
@@ -305,5 +305,80 @@ main#main[data-view] > .section--hero.flow > .wrap { height: auto; grid-template
 .hero-letter .env__seal { width: 64px; height: 64px; font-size: 17px; letter-spacing: .04em; box-shadow: 0 2px 0 rgba(11,31,75,.25); }
 .hero-letter .env__letter { transform: translateY(-14%); }   /* the letter peeks out: something is waiting inside */
 .hero-letter__cap { margin: 0; font-size: 15px; color: var(--p-inv-muted, rgba(255,255,255,.72)); }
-@media (max-width: 1023px) { .hero-letter { display: none; } }
+/* phones: a smaller letter fills the navy under the button instead of empty space */
+@media (max-width: 1023px) { .hero-letter { margin-top: var(--s-6); } .hero-letter .env { width: min(68%, 260px); } .hero-letter__cap { font-size: 14px; } }
 .reg-final { margin: 0; }
+
+/* ── task pages (register, my page, admin sign-in): the same navy world as home, history and admin ── */
+/* these beat the kit's full-screen, 120px-padded section rule (main > section) and the full-screen rule above */
+html main#main[data-view] > section.page-head { min-height: 0; height: auto; padding: calc(var(--nav, 72px) + var(--s-7)) 0 var(--s-7); }
+html main#main[data-view] > section.page-body { min-height: 40svh; height: auto; padding: var(--s-7) 0 var(--s-9); }
+.page-head.ground-inverse { position: relative; overflow: hidden; color: #fff;
+  background: radial-gradient(900px 500px at 90% 0%, var(--navy-3), transparent 60%), var(--navy); }
+.page-head > .wrap { position: relative; z-index: 1; }
+.page-head .lines { -webkit-mask-image: linear-gradient(90deg, transparent 0 40%, #000 75%); mask-image: linear-gradient(90deg, transparent 0 40%, #000 75%); }   /* the wave stays off the words */
+.page-head h1 { margin: 0; max-width: 20ch; color: #fff; font: var(--display-weight) clamp(34px, 3vw + 18px, 60px)/1.14 var(--font-display); letter-spacing: var(--display-tracking); text-wrap: balance; }
+.page-head h1 .split { display: inline; }
+.name-badge { display: inline-flex; align-self: flex-start; margin: var(--s-4) 0 0; padding: 6px 14px; border-radius: 999px; background: var(--yellow); color: var(--navy); font: 600 14px/1.3 var(--font-text); }
+.page-head__lead { margin: var(--s-4) 0 0; max-width: 56ch; color: rgba(255,255,255,.84); }
+.page-head__note { margin: var(--s-3) 0 0; font-size: 14px; color: rgba(255,255,255,.72); overflow-wrap: anywhere; }
+.page-head__note strong { color: #fff; font-weight: 600; }
+.page-head__actions { margin-top: var(--s-6); }
+.page-head .btn--secondary { background: rgba(255,255,255,.1); color: #fff; border-color: transparent; }
+.page-head .btn--secondary:hover { background: rgba(255,255,255,.18); }
+.page-narrow { max-width: 640px; }
+.page-grid { row-gap: var(--s-5); align-items: start; }
+.page-body .tabs-row { margin-bottom: var(--s-5); }
+@media (max-width: 639px) {
+  html main#main[data-view] > section.page-head { padding: calc(var(--nav, 64px) + var(--s-5)) 0 var(--s-6); }
+  html main#main[data-view] > section.page-body { padding: var(--s-6) 0 var(--s-8); }
+}
+
+/* a field focused after a failed submit scrolls clear of the sticky nav, not under it */
+main :is(input, textarea, select) { scroll-margin-top: calc(var(--nav, 72px) + var(--s-6)); scroll-margin-bottom: var(--s-6); }
+
+/* waiting for the draw: the entry reads like a ticket, torn at the dashed line */
+.ticket { position: relative; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
+.ticket__head { position: relative; padding: var(--s-6) var(--s-6) var(--s-5); border-bottom: 2px dashed color-mix(in oklab, var(--navy) 22%, transparent); }
+.ticket__head::before, .ticket__head::after { content: ""; position: absolute; bottom: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--p-bg, #fff); border: 1px solid var(--line); }
+.ticket__head::before { left: -12px; clip-path: inset(0 0 0 50%); }
+.ticket__head::after { right: -12px; clip-path: inset(0 50% 0 0); }
+.ticket__ok { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; color: var(--navy); }
+.ticket__ok svg { flex: none; }
+.ticket__who { display: grid; gap: 2px; margin: var(--s-4) 0 0; font: var(--display-weight) clamp(32px, 2vw + 24px, 44px)/1.15 var(--font-display); color: var(--navy); overflow-wrap: anywhere; }
+.ticket__who span { font: 500 15px/1.4 var(--font-text); color: var(--muted); }
+.ticket__facts { margin: 0; padding: var(--s-5) var(--s-6) var(--s-6); display: grid; gap: var(--s-4); }
+.ticket__facts > div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: var(--s-3); }
+.ticket__facts dt { color: var(--muted); font-size: 15px; padding-top: 2px; }
+.ticket__facts dd { margin: 0; }
+@media (max-width: 479px) {
+  .ticket__head, .ticket__facts { padding-inline: var(--s-5); }
+  .ticket__facts > div { grid-template-columns: 1fr; gap: 2px; }
+}
+/* phones: ticket, then the edit box; desktop: side by side, so the right half is not empty */
+.waiting { display: grid; gap: var(--s-5); max-width: 640px; }
+@media (min-width: 1024px) { .waiting { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.edit-box > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 44px; font: 500 var(--t-card)/1.3 var(--font-text); color: var(--navy); }
+.edit-box > summary::-webkit-details-marker { display: none; }
+.edit-box > summary::after { content: ""; flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform 200ms var(--ease, ease); }
+.edit-box[open] > summary { margin-bottom: var(--s-5); }
+.edit-box[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.own-note { margin: 0; font-size: var(--t-lead); line-height: 1.55; }
+
+/* the senior's junior card carries what the junior guessed */
+.reveal__guessed { display: grid; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid rgba(255,255,255,.14); }
+.reveal__sub { margin: 0; font: 500 var(--t-body, 17px)/1.4 var(--font-text); color: var(--p-inv-muted); }
+.reveal .guessed__list .pill { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); color: #fff; }
+.reveal .guessed__list .pill.role-pill--senior { background: var(--yellow); border-color: var(--yellow); color: var(--navy); }
+
+/* sign-out on phones: a quiet text button at the end of the page; the nav carries it on desktop */
+.me-out { display: flex; justify-content: center; margin-top: var(--s-7); }
+.me-out__btn { font-size: 15px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-strong); }
+@media (min-width: 1024px) { .me-out { display: none; } }
+
+/* buttons that act in place (save, add, confirm) carry no forward chevron: nothing comes next */
+html[data-buttons] .btn--primary.btn--stay::after { content: none; }
+
+/* home statement: plain words, with the one phrase that matters marked in yellow */
+.statement__text { color: var(--ink); }
+.statement__text mark { color: inherit; background: linear-gradient(transparent 60%, var(--yellow) 60% 94%, transparent 94%); padding: 0 .06em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }

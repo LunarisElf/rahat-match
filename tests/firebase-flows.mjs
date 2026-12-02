@@ -113,6 +113,7 @@ ok('senior มายด์ registers', (await register('มายด์', 'senio
 await signOutStudent()
 ok('junior ปอนด์ registers', (await register('ปอนด์', 'junior', '333333', 'ig ของน้อง')) === null)
 // the song link can be fixed before the draw: the client, the fake rules (mirror of firestore.rules) and the stored doc all agree
+await page.click('.edit-box summary'); await sleep(200)
 await page.type('#m-song', 'http://bad.example'); await page.click('form button[type=submit]'); await sleep(300)
 ok('a bad song link is refused with a visible error', !!(await page.$('#m-song-err')))
 await page.click('#m-song', { clickCount: 3 }); await page.type('#m-song', 'https://open.spotify.com/track/abc123')
@@ -207,7 +208,7 @@ await signIn('ปอนด์', '333333')
 ok('reveal-day envelope shows first', await waitFor(async () => (await text()).includes('ชื่อพี่รหัสอยู่ในซองนี้')))
 await page.click('.env'); await sleep(1300)
 ok('junior now sees the senior name', await waitFor(async () => (await page.$eval('.reveal__name', e => e.innerText).catch(() => '')) === seniorName))
-ok('the reveal lead does not repeat the name', !(await page.$eval('.hero-copy .t-lead', e => e.innerText)).includes(seniorName))
+ok('the reveal lead does not repeat the name', !(await page.$eval('.page-head__lead', e => e.innerText)).includes(seniorName))
 await page.screenshot({ path: process.env.SHOT || '/tmp/fb-reveal.png' })
 await signOutStudent()
 

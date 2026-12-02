@@ -43,6 +43,7 @@ await page.evaluate(() => { localStorage.clear(); });
 // C1: senior with no juniors
 await page.goto(B + '?demo=alone#me'); await sleep(700);
 ok('senior without juniors shows empty state', (await text()).includes('รอบนี้ยังไม่มีน้อง'));
+ok('the no-junior page is neutral, shows their own message and a way onward', !(await text()).includes('ถูกลบ') && (await text()).includes('ข้อความที่คุณฝากไว้') && (await page.$$eval('button', bs => bs.some(b => b.textContent.includes('ดูสายรหัสรุ่นก่อนๆ')))));
 await shot('alone');
 
 // envelope first, then the senior page
@@ -65,7 +66,11 @@ ok('reload on #me stays on my page', page.url().endsWith('#me') && (await text()
 
 // hint drafts per junior + busy guard
 await page.type('#h-new', 'ร่างของปอนด์');
-ok('junior tabs sit beside the cards they switch', await page.evaluate(() => document.querySelector('[role=tablist]').closest('.stack-5') === document.querySelector('#junior-panel').parentElement));
+ok('junior tabs sit right above the cards they switch', await page.evaluate(() => document.querySelector('.tabs-row').nextElementSibling.id === 'junior-panel'));
+// one look: the senior page opens on the navy head with a name badge, and the junior's guesses live on the junior's card
+ok('senior page has the navy head and a name badge', await page.evaluate(() => !!document.querySelector('.page-head h1') && document.querySelector('.name-badge').textContent === 'พี่รหัส · ฟอร์ด'));
+ok('the junior\'s guesses sit on the junior\'s card', await page.evaluate(() => !!document.querySelector('.reveal .reveal__guessed') && !document.querySelector('.card.guessed')));
+ok('in-place buttons carry no forward chevron', await page.$eval('.hint-add button[type=submit]', b => getComputedStyle(b, '::after').content === 'none'));
 await page.focus('[role=tab][aria-selected=true]'); await page.keyboard.press('ArrowRight'); await sleep(150);
 ok('arrow key moves to the next junior and focuses it', await page.evaluate(() => document.activeElement.getAttribute('role') === 'tab' && document.activeElement.getAttribute('aria-selected') === 'true' && document.activeElement.textContent === 'มีน'));
 ok('the panel is labelled by its tab', await page.evaluate(() => document.querySelector('#junior-panel').getAttribute('aria-labelledby') === document.activeElement.id));
@@ -94,6 +99,12 @@ ok('menu toggle visible on phone', await page.$eval('.nav__toggle', b => getComp
 ok('menu opens', await (async () => { for (let i = 0; i < 10; i++) { await page.click('.nav__toggle'); await sleep(250); if (await page.$eval('.nav', n => n.classList.contains('is-open'))) return true; } return false; })());
 await shot('menu-390');
 await page.click('.nav__toggle'); await sleep(200);
+ok('sign-out on phones is a quiet text button, not a full-width bar', await page.$eval('.me-out__btn', b => b.classList.contains('text-btn') && b.getBoundingClientRect().width < 200));
+// phones, logged out: the sealed letter fills the navy under the button, and each step shows its small picture
+await page.evaluate(() => localStorage.clear()); await page.goto(B); await page.reload(); await sleep(900);
+ok('phone hero shows a small sealed letter under the button', await page.$eval('.hero-letter', e => { const r = e.getBoundingClientRect(), b = document.querySelector('.hero-actions').getBoundingClientRect(); return r.width > 150 && r.top > b.bottom; }));
+ok('phone steps show their pictures', (await page.$$eval('.sticky-steps__mini', m => m.filter(x => x.getBoundingClientRect().height > 40).length)) === 3);
+ok('the statement is solid text with its key phrase marked', await page.$eval('.statement__text', p => !p.querySelector('span') && p.querySelector('mark').textContent === 'แต่ไม่เห็นชื่อพี่'));
 await page.setViewport({ width: 1440, height: 900 });
 
 // C2: register copy per role + H4: Enter on focused submit registers once
@@ -121,6 +132,10 @@ await page.focus('form button[type=submit]'); await page.keyboard.press('Enter')
 const after = JSON.parse(decv(await page.evaluate(() => localStorage.getItem('rm2-s')))).users.filter(u => u.name === 'ทดสอบ').length;
 ok('Enter on focused submit registers exactly once', after === 1);
 ok('lands on my page after register', page.url().endsWith('#me'));
+// the waiting page is a ticket: who you are, the counts, what happens next; editing waits behind a toggle
+ok('waiting page shows the registration ticket', await page.evaluate(() => { const t = document.querySelector('.ticket')?.innerText || ''; return t.includes('อยู่ในรายชื่อปี') && t.includes('พี่รหัส') && t.includes('ทดสอบ') && t.includes('ขั้นต่อไป'); }));
+ok('editing the message and song waits behind a toggle', await page.$eval('.edit-box', d => !d.open));
+await page.click('.edit-box summary'); await sleep(200);
 await page.type('#m-song', 'http://bad.example'); await page.click('form button[type=submit]'); await sleep(300);
 ok('a bad song link shows an error and keeps focus on it', !!(await page.$('#m-song-err')) && await page.evaluate(() => document.activeElement.id === 'm-song'));
 await page.click('#m-song', { clickCount: 3 }); await page.type('#m-song', 'https://open.spotify.com/track/abc123');
@@ -179,6 +194,10 @@ ok('pairs tab opens first after a match', !!(await page.$('.pairs .pair')));
 await page.$eval('#adm-date', el => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '2027-02-12'); el.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(100);
 await page.click('.adm__date button[type=submit]'); await sleep(500);
 ok('admin can set the reveal date', JSON.parse(decv(await page.evaluate(() => localStorage.getItem('rm2-s')))).revealAt === '2027-02-12' && (await page.$eval('#adm-date-note', e => e.innerText)).includes('12 กุมภาพันธ์'));
+// the console: the reveal date sits in the next-step card; the numbers are one strip, the next step's button beside its words
+ok('reveal date sits in the next-step card', await page.evaluate(() => !!document.querySelector('.adm__next .adm__date')));
+ok('stats are one strip, not four tall tiles', await page.evaluate(() => { const cells = [...document.querySelectorAll('.adm__stats > .card')]; const tops = new Set(cells.map(c => Math.round(c.getBoundingClientRect().top))); return tops.size === 1 && cells.every(c => c.getBoundingClientRect().height < 140); }));
+ok('next step: the primary button sits level with its words', await page.evaluate(() => { const t = document.querySelector('.adm__next-t').getBoundingClientRect(), b = document.querySelector('.adm__next .btn--primary').getBoundingClientRect(); return b.top < t.bottom + 40 && b.left > t.right; }));
 // hide mode: on by default, no real names in the page until revealed
 const pairsTxt = () => page.$eval('.pairs', e => e.innerText);
 ok('hide mode is on by default', await page.$eval('.hide-switch', b => b.getAttribute('aria-checked') === 'true'));
@@ -305,7 +324,7 @@ await browser.close();
   if (await p.$('.env')) { await p.click('.env'); await sleep(1100); }
   const t = await p.evaluate(() => document.querySelector('main').innerText);
   // F5: the card gives the name; the lead says how the guessing went instead of spoiling the card
-  const lead = await p.$eval('.hero-copy .t-lead', e => e.innerText);
+  const lead = await p.$eval('.page-head__lead', e => e.innerText);
   ok('reveal day shows the senior name in the card', (await p.$eval('.reveal__name', e => e.innerText)) === 'ฟอร์ด');
   ok('reveal lead does not spoil the name and says how the guessing went', !lead.includes('ฟอร์ด') && lead.includes('เดาถูกในครั้งที่ 2'));
   // F13: a wrong guess strikes only the name, not "ไม่ใช่"

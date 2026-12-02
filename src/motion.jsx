@@ -175,6 +175,8 @@ export function StickySteps({ steps, renderVisual }) {
                 <li key={i} className={i === active ? 'is-on' : i < active ? 'is-done' : ''}>
                   <span className="sticky-steps__num">{String(i + 1).padStart(2, '0')}</span>
                   <div><h3>{s.title}</h3><p>{s.text}</p></div>
+                  {/* phones have no pinned picture column: each step shows its own small picture */}
+                  <div className="sticky-steps__mini" aria-hidden="true">{renderVisual(i, true)}</div>
                 </li>
               ))}
             </ol>

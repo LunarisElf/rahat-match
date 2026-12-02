@@ -218,7 +218,7 @@ function Admins({ ask, onAdd, onRemove }) {
       <form className="adm__admin-add" onSubmit={ev => { ev.preventDefault(); if (!valid) return; ask({ q: `เพิ่ม ${e} เป็นแอดมิน?`, d: 'แอดมินทำได้ทุกอย่าง รวมถึงจับคู่ ดูชื่อพี่น้อง และเพิ่มหรือลบแอดมินคนอื่น เพิ่มเฉพาะคนที่ไว้ใจ', ok: 'เพิ่ม', go: () => onAdd(e, () => setMail('')) }); }}>
         <div className="field"><label htmlFor="adm-mail">เพิ่มแอดมินด้วยอีเมล Google</label>
           <input id="adm-mail" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="name@gmail.com" value={mail} onChange={ev => setMail(ev.target.value)} /></div>
-        <button type="submit" className="btn btn--primary" disabled={!valid}>เพิ่มแอดมิน</button>
+        <button type="submit" className="btn btn--primary btn--stay" disabled={!valid}>เพิ่มแอดมิน</button>
       </form>
     </div>
   );
@@ -340,6 +340,8 @@ function Dashboard({ go, onSignOut }) {
                 <div className="btn-row">{next.risky.map(([t, k]) => <button key={k} className="btn btn--secondary adm__danger" onClick={() => setAsk(asks[k])}>{t}</button>)}</div>
               </details>
             )}
+            {/* the reveal date belongs to the round's plan, so it sits with the next step, not among the numbers */}
+            {!s.revealed && <RevealDate key={s.revealAt || ''} value={s.revealAt} onSave={d => run(() => api.adminSetRevealDate(d), d ? `ตั้งวันเฉลยเป็น${thaiDate(d)}แล้ว` : 'ล้างวันเฉลยแล้ว')} />}
           </div>
         </div>
       </section>
@@ -356,7 +358,6 @@ function Dashboard({ go, onSignOut }) {
               : <Balance seniors={stats.seniors} juniors={stats.juniors} />}
           </div>
 
-          {!s.revealed && <RevealDate key={s.revealAt || ''} value={s.revealAt} onSave={d => run(() => api.adminSetRevealDate(d), d ? `ตั้งวันเฉลยเป็น${thaiDate(d)}แล้ว` : 'ล้างวันเฉลยแล้ว')} />}
 
           {draw && <div ref={drawRef} className="adm__draw"><HiddenShuffle key={draw.key} pairs={draw.pairs} pool={draw.pool} onDone={() => setDraw(d => d && { ...d, done: true })} /></div>}
 
