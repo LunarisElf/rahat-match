@@ -308,10 +308,12 @@ function Home({ go, me, begin, starting, startErr }) {
       </section>
 
       <section className="statement" aria-label="ความลับ">
+        <BeachScene variant="sea-a" />
         <div className="wrap"><p className="word-hl statement__text">น้องเห็นข้อความ เห็นคำใบ้ เห็นเพลงที่พี่ฝากไว้ <mark>แต่ไม่เห็นชื่อพี่</mark> จนกว่าจะถึงวันเฉลย</p></div>
       </section>
 
       <section id="secret" className="ground-surface">
+        <BeachScene variant="sea-b" />
         <div className="wrap grid grid--middle">
           <div className="span-5 stack-5">
             <SplitText as="h2" onView text="ลองเปิดคำใบ้ดู" />

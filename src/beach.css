@@ -145,3 +145,41 @@ html.beach .reveal { position: relative; }
 .pair-sign__mark { width: 50px; height: 50px; }
 .pair-sign__label { font: 500 12px/1.2 var(--font-text); color: #dfe6ff; }
 @media (max-width: 639px) { .pair-sign__disc { width: 54px; height: 54px; } .pair-sign__mark { width: 40px; height: 40px; } }
+
+/* ── the landing page's middle is the sea seen from above: the hero is the sand, and every section after it is water
+   that gets deeper as you scroll (shallow → mid → deep), each depth meeting the next on a wavy contour, until the
+   closing band, the deep sea. Ripples are tiled over the water; rings and a ball drift on it. ── */
+html.beach { --b-water-1: #6fb1ff; --b-water-2: #4b8bff; --b-water-3: #3268ec; --b-abyss: #0b1f4b; --b-ripples: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='400'%3E%3Cpath d='M40 60 q9 -7 18 0 q9 7 18 0 M300 130 q9 -7 18 0 q9 7 18 0 M150 280 q9 -7 18 0 M410 330 q9 -7 18 0 q9 7 18 0' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  --b-contour: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='28'%3E%3Cpath d='M0 0 H120 V14 Q90 28 60 14 Q30 0 0 14 Z'/%3E%3C/svg%3E"); }
+html.beach[data-theme="dark"] { --b-water-1: #1e3c9e; --b-water-2: #19338a; --b-water-3: #142b76; --b-abyss: #081638; --b-ripples: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='400'%3E%3Cpath d='M40 60 q9 -7 18 0 q9 7 18 0 M300 130 q9 -7 18 0 q9 7 18 0 M150 280 q9 -7 18 0 M410 330 q9 -7 18 0 q9 7 18 0' fill='none' stroke='%234a66d4' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E"); }
+/* the hero's own strip of water is the first depth, so the sea carries on past the hero without a seam */
+.beach-scene--hero { --b-shallow: var(--b-water-1); --b-deep: var(--b-water-1); --b-ripple-2: var(--b-ripple); }
+html.beach main#main[data-view="home"] > .marquee.marquee--band { background: var(--b-ripples) 0 0 / 480px 400px, var(--b-water-1); }
+html.beach main#main[data-view="home"] > section.how-sec { background: var(--b-ripples) 60px 80px / 480px 400px, var(--b-water-1); }
+html.beach main#main[data-view="home"] > section.statement { background: var(--b-ripples) 0 0 / 480px 400px, var(--b-water-2); }
+html.beach main#main[data-view="home"] > section#secret { background: var(--b-ripples) 120px 40px / 480px 400px, var(--b-water-3); }
+html.beach main#main[data-view="home"] > section.closer { background: var(--b-abyss); }
+html.beach main#main[data-view="home"] > :is(section.statement, section#secret, section.closer) { position: relative; }
+html.beach main#main[data-view="home"] > :is(section.statement, section#secret, section.closer)::before { content: ""; position: absolute; left: 0; right: 0; top: 0;
+  height: 28px; z-index: 0; pointer-events: none; -webkit-mask: var(--b-contour) 0 0 / 120px 28px repeat-x; mask: var(--b-contour) 0 0 / 120px 28px repeat-x; }
+html.beach main#main[data-view="home"] > section.statement::before { background: var(--b-water-1); }
+html.beach main#main[data-view="home"] > section#secret::before { background: var(--b-water-2); }
+html.beach main#main[data-view="home"] > section.closer::before { background: var(--b-water-3); }
+html.beach main#main[data-view="home"] > :is(section.statement, section#secret) > .wrap { position: relative; z-index: 1; }
+
+/* text on the water: ink on the shallow and mid water, white on the deep (sand-white at night) */
+html.beach main#main[data-view="home"] > :is(.how-sec, .statement) { --muted: #15306e; color: var(--b-ink); }
+html.beach[data-theme="dark"] main#main[data-view="home"] > :is(.how-sec, .statement) { --muted: #c9d4f5; }
+html.beach main#main[data-view="home"] > section#secret { --ink: #ffffff; --muted: #e3eaff; color: #fff; }
+html.beach[data-theme="dark"] main#main[data-view="home"] > section#secret { --ink: var(--b-ink); --muted: #c9d4f5; color: var(--b-ink); }
+html.beach #secret > .wrap h2, html.beach #secret .t-lead, html.beach #secret .checks li { color: inherit; }
+html.beach .statement mark { background: var(--b-sun); color: #0b1f4b; border-radius: 10px; box-shadow: 0 0 0 3px var(--b-outline); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+/* the drifting things on the water */
+.beach-scene--sea-a .bs-ring-a { right: 9%; top: 24%; width: 96px; height: 96px; } .beach-scene--sea-a .bs-ball-a { right: 24%; bottom: 10%; width: 60px; height: 60px; }
+.beach-scene--sea-b .bs-ring-b { left: 34%; bottom: 5%; width: 84px; height: 84px; } .beach-scene--sea-b .bs-ball-b { left: 41%; top: 12%; width: 54px; height: 54px; }
+@media (max-width: 1023px) {
+  .beach-scene--sea-a .bs-ring-a { left: auto; right: 4%; top: 12px; width: 60px; height: 60px; } .beach-scene--sea-a .bs-ball-a { right: auto; left: 5%; bottom: 10px; width: 40px; height: 40px; }
+  .beach-scene--sea-b .bs-ring-b { left: auto; right: 4%; bottom: auto; top: 28px; width: 56px; height: 56px; } .beach-scene--sea-b .bs-ball-b { display: none; }
+}
+

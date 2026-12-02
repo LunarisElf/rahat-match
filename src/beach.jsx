@@ -164,7 +164,10 @@ export function BeachScene({ variant = 'hero' }) {
         <Sign name="spark" className="bs-spark bs-spark--2 is-night" />
         <Sign name="spark" className="bs-spark bs-spark--3 is-night" />
       </>}
-      <Shore />
+      {(variant === 'hero' || variant === 'band') && <Shore />}
+      {/* out on the water in the middle of the landing page: rings and a ball drifting */}
+      {variant === 'sea-a' && <><Sign name="ring" className="bs-bob bs-ring-a" /><Sign name="ball" className="bs-bob bs-ball-a" /></>}
+      {variant === 'sea-b' && <><Sign name="ring" a="sun" className="bs-bob bs-ring-b" /><Sign name="ball" className="bs-bob bs-ball-b" /></>}
       {variant === 'hero' && <>
         <Sign name="towel" className="bs-lie bs-towel" />
         <Sign name="parasol" className="bs-lie bs-parasol" />
