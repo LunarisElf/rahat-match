@@ -58,7 +58,8 @@ npm run build && npm run build:fbtest
 npx vite preview --port 4173
 npx vite preview --mode fbtest --outDir dist-fbtest --port 4174
 ```
-- `node tests/flows.mjs` → demo UI, 141 checks (including light / dark, the home letter flight, the reveal moment and the third critique's fixes on seeded data). (menu race fixed 2026-12-02: main.jsx loads system.js after flushSync render).
+- `node tests/flows.mjs` → demo UI, 151 checks (including light / dark, the home letter flight, the reveal moment, the third critique's fixes on seeded data, and the beach world: switch, admin stays default, scenery only in beach, pair sign from the junior). (menu race fixed 2026-12-02: main.jsx loads system.js after flushSync render).
+- Both suites also run in the beach world and on a dark device: `WORLD=beach node tests/flows.mjs` (141, the default-world-only beach block is skipped), `WORLD=beach SCHEME=dark ...`, and the same variables for `tests/firebase-flows.mjs`.
 - `node tests/firebase-flows.mjs` → a full year in Firebase mode against the rules mirror. All passing.
 - `node --test tests/oldimport.test.mjs` → old-data converter.
 - `npm run test:rules` → the real rules on the emulator. **Never run** (needs Java). Run it on a PC.
@@ -77,6 +78,7 @@ npx vite preview --mode fbtest --outDir dist-fbtest --port 4174
 | `src/theme.js` / `src/dark.css` | Light / dark: follows the device until the visitor uses the top-bar toggle (`rm-theme` in localStorage); dark palette in `index.html`, dark-only fixes in `dark.css` |
 | `src/flight.jsx` / `flight.css` | Home: the hero letter flies down and opens into the steps stage (wide screens); scroll-timeline fallbacks elsewhere |
 | `src/reveal.jsx` / `reveal.css` | Reveal day's moment: the seal cracks, the letter rises, the senior's name resolves, a stamp says how the guessing went |
+| `src/world.js` / `src/beach.jsx` / `src/beach.css` | The beach world ("ทะเล"): a second, switchable look for student pages (`rm-world` in localStorage, `html.beach`; admin never gets it). `beach.jsx` holds the cartoon sign set, the shore, each section's scene, the water ripples and the pair sign; `beach.css` holds its tokens and every beach style, imported last |
 | `src/trap.js` | Console rickroll trap |
 | `firestore.rules` | All access rules (comments in Thai) |
 | `SETUP.md` / `SECURITY.md` | Owner setup steps / security explanation (Thai) |
@@ -87,6 +89,7 @@ npx vite preview --mode fbtest --outDir dist-fbtest --port 4174
 - Squash-and-spring click motion; no blue focus frame on click (keyboard ring stays).
 - History as family trees; hide mode black-grey and cartoony (owner's choice over the reviewer's flatter suggestion).
 - Google sign-in; Firebase over Supabase (Supabase's free plan pauses after a week idle, bad for a once-a-year event).
+- Beach world (2026-12-02): a switchable second world for the school by the sea, day and night, all student pages, admin stays default. Cartoon characters with faces and thick ink outlines; the beach seen from above; the landing page's middle is the sea deepening as you scroll; more shades and beach things; water ripples. The pair sign on a junior's card is derived from the junior's id only (never the senior: juniors can read every senior's name). The default world stays the default; the switch is labelled and marked new until tried.
 
 ## Known gaps
 - Whole-school read load (above).

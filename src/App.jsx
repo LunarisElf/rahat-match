@@ -10,7 +10,10 @@ import { WaveText } from './interact.jsx';
 import { Envelope, HintList, DemoHints, GuessBox, HintIdeas, ShuffleBoard, Count, confetti, buzz, thaiDate, tabKeys } from './fun.jsx';
 import { useTheme } from './theme.js';
 import { RevealMoment } from './reveal.jsx';
-import './dark.css';   // last: dark-mode overrides sit on top of every component's styles
+import './dark.css';   // dark-mode overrides sit on top of every component's styles
+import { useWorld, syncWorld } from './world.js';
+import { BeachScene, PairSign } from './beach.jsx';
+import './beach.css';   // last: the beach world (day and night) sits on top of both modes
 
 const useDb = () => {
   const [, force] = useState(0);
@@ -111,6 +114,24 @@ function ThemeToggle() {
   );
 }
 
+// the world switch: the default navy world or "ทะเล". Like the light/dark switch it names where it takes you, and it
+// carries a label on wide screens too; a dot marks it as new until the visitor has tried it once.
+const WORLD_SEEN = 'rm-world-seen';
+function WorldToggle() {
+  const [world, toggle] = useWorld();
+  const label = world === 'beach' ? 'ธีมกรมท่า' : 'ธีมทะเล';
+  const [fresh, setFresh] = useState(() => { try { return !localStorage.getItem(WORLD_SEEN) && world !== 'beach'; } catch { return false; } });
+  const click = () => { try { localStorage.setItem(WORLD_SEEN, '1'); } catch { /* private mode */ } setFresh(false); toggle(); };
+  return (
+    <button type="button" className={'world-btn' + (fresh ? ' is-fresh' : '')} onClick={click} aria-label={`เปลี่ยนเป็น${label}`} title={`เปลี่ยนเป็น${label}`}>
+      {world === 'beach'
+        ? <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="m3.5 7 8.5 6.5L20.5 7" /></svg>
+        : <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" /><circle cx="12" cy="10" r="3.2" /><path d="M12 3v1.5M5.6 5.6l1 1M18.4 5.6l-1 1M4 11h1.5M18.5 11H20" /></svg>}
+      <span className="world-btn__label" aria-hidden="true">{label}</span>
+    </button>
+  );
+}
+
 function Nav({ view, go, me, begin, starting }) {
   useDb();
   const st = api.getStatus();
@@ -154,7 +175,7 @@ function Nav({ view, go, me, begin, starting }) {
           <div className="nav__item"><a className="nav__link" href="#how" onClick={() => view !== 'home' && go('home', 'how')}>วิธีจับคู่</a></div>
           <div className="nav__item"><a className="nav__link" href="#secret" onClick={() => view !== 'home' && go('home', 'secret')}>ลองเปิดคำใบ้</a></div>
           <div className="nav__item"><a className="nav__link" href="#history" aria-current={cur('history')}>ประวัติ</a></div>
-          <div className="nav__item nav__item--theme"><ThemeToggle /></div>
+          <div className="nav__item nav__item--theme"><WorldToggle /><ThemeToggle /></div>
         </nav>
         <div className="nav__actions">
           {view === 'register' || view === 'admin' ? null
@@ -251,6 +272,7 @@ function Home({ go, me, begin, starting, startErr }) {
     <>
       <section className="section--hero hero-app ground-inverse">
         <LineArt variant="hero" />
+        <BeachScene variant="hero" />
         <div className="wrap grid grid--middle">
           <div className="span-6 hero-copy">
             <p className="hero-school"><img src="./school-96.png" srcSet="./school-96.png 1x, ./school-192.png 2x" width="44" height="44" alt="ตราโรงเรียนวังไกลกังวล" /><span>โรงเรียนวังไกลกังวล<br /><span className="hero-school__sub">ในพระบรมราชูปถัมภ์</span></span></p>
@@ -287,15 +309,18 @@ function Home({ go, me, begin, starting, startErr }) {
       <Marquee className="marquee--band" label="ตัวอย่างคำใบ้" items={['พี่ชอบชาเย็นหวานน้อย', 'พี่นั่งแถวหน้าคาบเคมี', 'ชื่อพี่มีสามพยางค์', 'พี่อยู่ชมรมดนตรี', 'พี่ใส่นาฬิกาสีดำทุกวัน', 'พี่ชอบแมวมากกว่าหมา', 'พี่เล่นบาสทุกเย็น', 'พี่สูงกว่า 175']} />
 
       <section id="how" className="how-sec" aria-labelledby="how-h">
+        <BeachScene variant="sea-0" />
         <div className="wrap how-head"><SplitText as="h2" onView text="สามขั้น จากลงชื่อถึงวันเฉลย" className="" /><span id="how-h" className="sr-only">วิธีจับคู่</span></div>
         <StickySteps steps={steps} renderVisual={stepVisual} renderStage={stepVisual} />
       </section>
 
       <section className="statement" aria-label="ความลับ">
+        <BeachScene variant="sea-a" />
         <div className="wrap"><p className="word-hl statement__text">น้องเห็นข้อความ เห็นคำใบ้ เห็นเพลงที่พี่ฝากไว้ <mark>แต่ไม่เห็นชื่อพี่</mark> จนกว่าจะถึงวันเฉลย</p></div>
       </section>
 
       <section id="secret" className="ground-surface">
+        <BeachScene variant="sea-b" />
         <div className="wrap grid grid--middle">
           <div className="span-5 stack-5">
             <SplitText as="h2" onView text="ลองเปิดคำใบ้ดู" />
@@ -317,6 +342,7 @@ function Home({ go, me, begin, starting, startErr }) {
 
       <section className="closer ground-inverse">
         <LineArt variant="band" />
+        <BeachScene variant="deep" />
         <div className="wrap">
           <p className="closer__line">ใครคือพี่รหัสของคุณ?</p>
           <div className="btn-row">
@@ -332,11 +358,15 @@ function Home({ go, me, begin, starting, startErr }) {
 
 /* ── the reveal: the page's one moment ── */
 
-function RevealCard({ name, message, song, hints = [], seen, label, demo, revealed, children }) {
+function RevealCard({ name, message, song, hints = [], seen, label, demo, revealed, sign, children }) {
+  const signed = sign && !revealed;
   return (
-    <div className={'reveal tilt' + (demo ? ' reveal--demo' : '')}>
+    <div className={'reveal tilt' + (demo ? ' reveal--demo' : '') + (signed ? ' has-sign' : '')}>
+      {signed && <PairSign seed={sign.seed} mine={sign.mine} />}
       <p className="t-label reveal__label">{label}</p>
       <p className={'reveal__name' + (name ? '' : ' is-secret') + (revealed ? ' is-revealed' : '')}>{name || (demo ? <Scramble text="???" trigger="hover" /> : '???')}</p>
+      {/* the sign is a stand-in, not a clue: say so, in the beach world where the sign shows */}
+      {signed && <p className="pair-sign__note world-only">{sign.mine ? 'สัญลักษณ์ที่มุมการ์ดคือสิ่งที่น้องเห็นแทนชื่อคุณจนถึงวันเฉลย' : 'สัญลักษณ์ที่มุมการ์ดใช้แทนชื่อพี่จนถึงวันเฉลย ไม่ใช่คำใบ้'}</p>}
       <p className="reveal__msg">{message || <span className="muted">ไม่ได้เขียนข้อความ</span>}</p>
       {song?.url && <a className="link reveal__song" href={song.url} target="_blank" rel="noopener noreferrer">{song.title || 'เปิดเพลงที่ฝากไว้'}</a>}
       {hints.length > 0 && <div className="reveal__hints"><HintList hints={hints} seen={seen ?? hints.length} dark /></div>}
@@ -351,6 +381,7 @@ function Page({ title, badge, lead, note, actions, children }) {
     <>
       <section className="page-head ground-inverse" data-enter>
         <LineArt variant="band" />
+        <BeachScene variant="band" />
         <div className="wrap">
           <h1>{title}</h1>
           {badge && <p className="name-badge">{badge}</p>}
@@ -615,8 +646,9 @@ function Me({ me, go }) {
   if (reveal.role === 'junior' && reveal.revealed && reveal.senior && !revOpened) {
     return (
       <section className="section--hero flow" data-enter>
+        <BeachScene variant="band" />
         <div className="wrap">
-          <RevealMoment name={reveal.senior.name} guesses={reveal.guesses} title="วันเฉลยมาแล้ว ชื่อพี่รหัสอยู่ในซองนี้" line={verdict(reveal.guesses, reveal.senior.name)}
+          <RevealMoment name={reveal.senior.name} guesses={reveal.guesses} title="วันเฉลยมาแล้ว ชื่อพี่รหัสอยู่ในซองนี้" line={verdict(reveal.guesses, reveal.senior.name)} seed={me.id}
             onDone={() => { api.openEnvelope(pairKey); setOpened(true); api.openEnvelope(revealKey); setRevOpened(true); }} />
         </div>
       </section>
@@ -625,6 +657,7 @@ function Me({ me, go }) {
   if (hasPartner && !opened) {
     return (
       <section className="section--hero flow" data-enter>
+        <BeachScene variant="band" />
         <div className="wrap">
           <Envelope
             title={reveal.role === 'junior' ? 'มีจดหมายจากพี่รหัสถึงคุณ' : reveal.revealed ? 'วันเฉลยมาแล้ว น้องเห็นชื่อคุณแล้ว' : reveal.juniors.length > 1 ? `น้องของคุณ ${reveal.juniors.length} คนมาแล้ว` : 'น้องรหัสของคุณมาแล้ว'}
@@ -646,7 +679,7 @@ function Me({ me, go }) {
           : newCount > 0 ? `พี่เพิ่มคำใบ้ใหม่ ${newCount} อันตั้งแต่ครั้งก่อน อ่านแล้วลองเดาดู` : 'ชื่อพี่ยังเป็นความลับ อ่านคำใบ้แล้วลองเดาดู พี่เพิ่มคำใบ้ได้เรื่อยๆ'}>
         {s && (
           <div className="grid page-grid">
-            <div className="span-6"><RevealCard label={reveal.revealed ? 'พี่รหัสของคุณคือ' : 'พี่รหัสของคุณ'} name={s.name} revealed={reveal.revealed} message={s.message} song={s.song} hints={s.hints} seen={seenAtOpen} /></div>
+            <div className="span-6"><RevealCard sign={{ seed: me.id }} label={reveal.revealed ? 'พี่รหัสของคุณคือ' : 'พี่รหัสของคุณ'} name={s.name} revealed={reveal.revealed} message={s.message} song={s.song} hints={s.hints} seen={seenAtOpen} /></div>
             <div className="span-6 start-7"><GuessBox names={api.seniorNames()} guesses={reveal.guesses} revealed={reveal.revealed} answer={s.name} revealAt={st.revealAt} onGuess={n => api.addGuess(me.id, n)} /></div>
           </div>
         )}
@@ -695,7 +728,7 @@ function Me({ me, go }) {
       <div className="grid page-grid" id="junior-panel" role={multi ? 'tabpanel' : undefined} aria-labelledby={multi ? `jt-${j.id}` : undefined}>
         <div className="span-6">
           {/* what the junior guessed lives on the junior's own card: one card fewer */}
-          <RevealCard key={j.id} label="น้องรหัสของคุณ" name={j.name} message={j.message} song={j.song}>
+          <RevealCard key={j.id} sign={reveal.revealed ? null : { seed: j.id, mine: true }} label="น้องรหัสของคุณ" name={j.name} message={j.message} song={j.song}>
             <div className="reveal__guessed">
               <h2 className="reveal__sub">{reveal.revealed ? `${j.name}เดาไว้ว่า` : `${j.name}เดาว่าเป็นใคร`}</h2>
               {j.guesses.length
@@ -799,6 +832,7 @@ export default function App() {
     return ['register', 'me', 'admin', 'history'].includes(h) ? h : 'home';
   };
   const [view, setView] = useState(fromHash);
+  useEffect(() => { syncWorld(); }, [view]);   // admin pages always show the default world
   const [me, setMe] = useState(undefined);   // undefined = still restoring the session
   useEffect(() => api.onSession(setMe), []);
   useEffect(() => { const f = () => setView(fromHash()); addEventListener('hashchange', f); addEventListener('popstate', f); return () => { removeEventListener('hashchange', f); removeEventListener('popstate', f); }; }, []);

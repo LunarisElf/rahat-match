@@ -5,6 +5,9 @@ import puppeteer from 'puppeteer-core'
 const B = process.env.BASE || 'http://localhost:4174/'
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--user-data-dir=/tmp/fbflows-chrome'] })
 const page = await browser.newPage()
+// WORLD=beach runs it in the beach world, SCHEME=dark on a dark device
+if (process.env.WORLD === 'beach') await page.evaluateOnNewDocument(() => { try { localStorage.setItem('rm-world', 'beach') } catch {} })
+if (process.env.SCHEME === 'dark') await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }])
 await page.setViewport({ width: 1280, height: 860 })
 const appErrors = []
 page.on('pageerror', e => appErrors.push(e.message))
