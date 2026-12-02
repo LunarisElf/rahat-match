@@ -430,3 +430,16 @@ html[data-buttons] .btn--primary.btn--stay::after { content: none; }
   .nav.is-open .theme-btn { width: auto; height: 48px; display: inline-flex; gap: var(--s-3); padding: 0 var(--s-4) 0 var(--s-3); font: 500 var(--t-body)/1 var(--font-text); }
   .nav.is-open .theme-btn__label { display: inline; }
 }
+
+/* home, day into night: the page steps from white through pale blue to the navy closing band. Each step blends over its
+   section's empty top padding, so no section meets the next at a hard edge, and every section with content sits at the
+   light end (the navy stage and the navy demo card keep a light ground). Home only: --p-surface is untouched elsewhere. */
+:root { --ramp-0: #ffffff; --ramp-1: #f3f6fc; --ramp-2: #e6edf8; --ramp-blend: var(--s-10); }
+html[data-theme="dark"] { --ramp-0: #070f26; --ramp-1: #091330; --ramp-2: #0c1838; }
+@media (max-width: 1023px) { :root { --ramp-blend: var(--s-8); } }
+html main#main[data-view="home"] > section.statement { background: linear-gradient(var(--ramp-0), var(--ramp-1) var(--ramp-blend)); }
+html main#main[data-view="home"] > section#secret { background: linear-gradient(var(--ramp-1), var(--ramp-2) var(--padt)); }
+html main#main[data-view="home"] > section.closer { background: linear-gradient(var(--ramp-2), transparent calc(var(--ramp-blend) * .7)), var(--navy);
+  background: linear-gradient(in oklch, var(--ramp-2), var(--navy) calc(var(--ramp-blend) * .7)); }   /* oklch keeps the dusk blue instead of passing through grey */
+html[data-theme="dark"] main#main[data-view="home"] > section.closer {
+  background: linear-gradient(var(--ramp-2), transparent calc(var(--ramp-blend) * .7)), radial-gradient(900px 480px at 50% 0%, var(--navy-3), transparent 65%), var(--navy); }
