@@ -5,6 +5,9 @@ import { LineArt } from './lines.jsx'
 import './history.css'
 
 const norm = s => (s || '').normalize('NFC').trim().toLowerCase()
+// imported names carry a student number ("น๊อต 13"): search ignores it, the result keeps it
+const base = s => norm(s).replace(/\s*\d+$/, '')
+const everyName = hist => [...new Set(hist.flatMap(y => (y.pairs || []).flatMap(p => [p.senior, ...(p.juniors || [])])).filter(Boolean))]
 
 // up: this person's senior, that senior's senior, ... (each in an earlier year)
 // down: their juniors in later years, and theirs, ...
@@ -109,14 +112,14 @@ function Node({ n, hit, onPick }) {
   )
 }
 
-function Family({ f, hit, onPick, i }) {
+function Family({ f, hit, onPick, i, seen }) {
   const pairs = []
   walk(f, n => pairs.push(...n.pairs))
   const withNotes = pairs.filter(p => Object.keys(p.pair.notes || {}).length).sort((a, b) => a.year - b.year)
   let any = false
   walk(f, n => { if (hit(n.name)) any = true })
   return (
-    <li className={'ft' + (any ? ' is-hit' : '')} style={{ '--i': i }}>
+    <li className={'ft' + (any ? ' is-hit' : '') + (seen.has(f.root + f.name) ? ' is-in' : '')} data-key={f.root + f.name} style={{ '--i': i }}>
       <h2 className="ft__head"><span className="ft__name">สาย{f.name}</span><span className="ft__n">{depthOf(f)} รุ่น · {size(f)} คน</span></h2>
       <div className="ft__scroll"><ul className="ft__tree"><Node n={f} hit={hit} onPick={onPick} /></ul></div>
       {withNotes.length > 0 && (
@@ -133,14 +136,18 @@ function Family({ f, hit, onPick, i }) {
 // each family fades in once as it scrolls into view
 function useReveal() {
   const ref = useRef(null)
+  const [seen, setSeen] = useState(() => new Set())
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -8% 0px' })
+    const io = new IntersectionObserver(es => {
+      const keys = es.filter(e => e.isIntersecting).map(e => { io.unobserve(e.target); return e.target.dataset.key })
+      if (keys.length) setSeen(s => new Set([...s, ...keys]))
+    }, { rootMargin: '0px 0px -8% 0px' })
     el.querySelectorAll('.ft:not(.is-in)').forEach(y => io.observe(y))
     return () => io.disconnect()
   })
-  return ref
+  return [ref, seen]
 }
 
 // the messages and songs people left for their pair that year
@@ -175,9 +182,15 @@ export default function History({ go, me }) {
   const [q, setQ] = useState('')
   const hist = api.getHistory()
   const canSee = api.IS_DEMO || me || api.isAdmin()
-  const tl = useReveal()
+  const [tl, seen] = useReveal()
   const query = q.trim()
-  const hit = n => query && norm(n) === norm(query)
+  // F1: part of a name finds it; an exact (or number-less) match opens its line, several matches become choices
+  const names = everyName(hist)
+  const qn = norm(query), qb = base(query)
+  const matches = query ? names.filter(n => norm(n).includes(qn) || (qb && base(n).includes(qb))) : []
+  const sameBase = matches.filter(n => base(n) === qb)
+  const exact = matches.find(n => norm(n) === qn) || (sameBase.length === 1 ? sameBase[0] : null)
+  const hit = n => !!query && (exact ? norm(n) === norm(exact) : matches.some(m => norm(m) === norm(n)))
   const pick = n => { setQ(n); requestAnimationFrame(() => document.getElementById('h-q')?.scrollIntoView({ block: 'start', behavior: 'smooth' })) }
   const trees = forest(hist)
   const shownTrees = query ? trees.filter(f => { let h = false; walk(f, n => { if (hit(n.name)) h = true }); return h }) : trees
@@ -202,7 +215,14 @@ export default function History({ go, me }) {
                 <label htmlFor="h-q">ค้นชื่อเพื่อดูสายรหัส</label>
                 <input id="h-q" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="เช่น ฟอร์ด" autoComplete="off" />
               </div>
-              {query && <Lineage name={query} hist={hist} onPick={pick} />}
+              {query && (exact ? <Lineage name={exact} hist={hist} onPick={pick} />
+                : matches.length ? (
+                  <div className="hist-picks" role="status">
+                    <p>ชื่อที่ตรงกัน {matches.length} ชื่อ เลือกเพื่อดูสายรหัส</p>
+                    <ul>{matches.slice(0, 12).map(n => <li key={n}><button type="button" className="lin__node" onClick={() => pick(n)}><strong>{n}</strong></button></li>)}</ul>
+                    {matches.length > 12 && <p className="hist-picks__more">และอีก {matches.length - 12} ชื่อ พิมพ์เพิ่มให้แคบลง</p>}
+                  </div>
+                ) : <p className="lin__none" role="status">ไม่พบ "{query}" ในประวัติ ลองพิมพ์แค่บางส่วนของชื่อ</p>)}
             </>
           )}
         </div>
@@ -217,7 +237,7 @@ export default function History({ go, me }) {
               <>
                 {query && shownTrees.length === 0 && <p className="muted hist-empty">ไม่มีสายที่มีชื่อนี้</p>}
                 <ol className="ft-list" ref={tl}>
-                  {shownTrees.map((f, i) => <Family key={f.root + f.name} f={f} hit={hit} onPick={pick} i={i} />)}
+                  {shownTrees.map((f, i) => <Family key={f.root + f.name} f={f} hit={hit} onPick={pick} i={i} seen={seen} />)}
                 </ol>
               </>
             )}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as api from './api.js';
-import { ShuffleBoard, Count, confetti } from './fun.jsx';
+import { ShuffleBoard, Count, confetti, tabKeys, thaiDate } from './fun.jsx';
 import { SplitText } from './motion.jsx';
 import './admin.css';
 import { LineArt } from './lines.jsx';
@@ -178,6 +178,19 @@ function People({ people, matched, onDelete }) {
   );
 }
 
+// the day students are told the answer opens; optional, shown on the home page and the junior's guess card
+function RevealDate({ value, onSave }) {
+  const [d, setD] = useState(value || '');
+  return (
+    <form className="adm__date" noValidate onSubmit={e => { e.preventDefault(); onSave(d || null); }}>
+      <div className="field"><label htmlFor="adm-date">วันเฉลย (ไม่ใส่ก็ได้)</label>
+        <input id="adm-date" type="date" value={d} onChange={e => setD(e.target.value)} aria-describedby="adm-date-note" /></div>
+      <button className="btn btn--secondary" type="submit" disabled={d === (value || '')}>{d || !value ? 'บันทึกวัน' : 'ล้างวัน'}</button>
+      <p className="t-small muted" id="adm-date-note">{value ? `ตอนนี้นักเรียนเห็นว่าเฉลย${thaiDate(value)}` : 'นักเรียนจะเห็นวันนี้ที่หน้าแรกและในช่องเดา'}</p>
+    </form>
+  );
+}
+
 function HiddenShuffle(props) { return <ShuffleBoard {...props} mask={useHide().on} />; }
 
 // who can sign in as admin: add a Gmail, remove someone else (you can't remove yourself)
@@ -205,7 +218,7 @@ function Admins({ ask, onAdd, onRemove }) {
       <form className="adm__admin-add" onSubmit={ev => { ev.preventDefault(); if (!valid) return; ask({ q: `เพิ่ม ${e} เป็นแอดมิน?`, d: 'แอดมินทำได้ทุกอย่าง รวมถึงจับคู่ ดูชื่อพี่น้อง และเพิ่มหรือลบแอดมินคนอื่น เพิ่มเฉพาะคนที่ไว้ใจ', ok: 'เพิ่ม', go: () => onAdd(e, () => setMail('')) }); }}>
         <div className="field"><label htmlFor="adm-mail">เพิ่มแอดมินด้วยอีเมล Google</label>
           <input id="adm-mail" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="name@gmail.com" value={mail} onChange={ev => setMail(ev.target.value)} /></div>
-        <button type="submit" className="btn btn--primary" disabled={!valid}>เพิ่มแอดมิน</button>
+        <button type="submit" className="btn btn--primary btn--stay" disabled={!valid}>เพิ่มแอดมิน</button>
       </form>
     </div>
   );
@@ -248,6 +261,12 @@ function Dashboard({ go, onSignOut }) {
   const [ask, setAsk] = useState(null);
   const [note, setNote] = useState('');
   const [draw, setDraw] = useState(null);
+  const drawRef = useRef(null);
+  // the draw happens below the header and stats: bring it on screen (on phones it starts well below the fold)
+  useEffect(() => {
+    if (!draw?.key) return;
+    drawRef.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }, [draw?.key]);
   const [tab, setTab] = useState(null);
   const s = api.getStatus();
   const { people, pairs, stats } = api.adminOverview();
@@ -321,6 +340,8 @@ function Dashboard({ go, onSignOut }) {
                 <div className="btn-row">{next.risky.map(([t, k]) => <button key={k} className="btn btn--secondary adm__danger" onClick={() => setAsk(asks[k])}>{t}</button>)}</div>
               </details>
             )}
+            {/* the reveal date belongs to the round's plan, so it sits with the next step, not among the numbers */}
+            {!s.revealed && <RevealDate key={s.revealAt || ''} value={s.revealAt} onSave={d => run(() => api.adminSetRevealDate(d), d ? `ตั้งวันเฉลยเป็น${thaiDate(d)}แล้ว` : 'ล้างวันเฉลยแล้ว')} />}
           </div>
         </div>
       </section>
@@ -337,13 +358,17 @@ function Dashboard({ go, onSignOut }) {
               : <Balance seniors={stats.seniors} juniors={stats.juniors} />}
           </div>
 
-          {draw && <HiddenShuffle key={draw.key} pairs={draw.pairs} pool={draw.pool} onDone={() => setDraw(d => d && { ...d, done: true })} />}
 
+          {draw && <div ref={drawRef} className="adm__draw"><HiddenShuffle key={draw.key} pairs={draw.pairs} pool={draw.pool} onDone={() => setDraw(d => d && { ...d, done: true })} /></div>}
+
+          {/* no aria-controls: the kit runtime (system.js) hides every aria-controls panel but the selected tab's, and React renders one shared panel */}
           <div className="adm__tabs" role="tablist" aria-label="มุมมอง">
-            <button role="tab" aria-selected={view === 'pairs'} className="adm__tab" onClick={() => setTab('pairs')}>คู่ <span>{pairs.length}</span></button>
-            <button role="tab" aria-selected={view === 'people'} className="adm__tab" onClick={() => setTab('people')}>รายชื่อ <span>{people.length}</span></button>
+            {[['pairs', 'คู่', pairs.length], ['people', 'รายชื่อ', people.length]].map(([k, t, n], i, all) => (
+              <button key={k} id={`adm-tab-${k}`} role="tab" aria-selected={view === k} tabIndex={view === k ? 0 : -1} className="adm__tab"
+                onClick={() => setTab(k)} onKeyDown={e => tabKeys(e, i, all.length, to => setTab(all[to][0]))}>{t} <span>{n}</span></button>
+            ))}
           </div>
-          <div role="tabpanel" className="adm__panel">
+          <div role="tabpanel" id="adm-panel" aria-labelledby={`adm-tab-${view}`} className="adm__panel">
             {view === 'pairs' ? <Pairs pairs={pairs} revealed={s.revealed} /> : <People people={people} matched={s.matched} onDelete={askDelete} />}
           </div>
 

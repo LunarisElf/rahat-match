@@ -95,10 +95,16 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/names/$(request.resource.data.nameKey)).data.uid == uid
         && state().locked == false && state().matched == false;
 
-      // แก้ได้แค่ข้อความของตัวเอง และเฉพาะก่อนสุ่มคู่
+      // แก้ได้แค่ข้อความกับลิงก์เพลงของตัวเอง และเฉพาะก่อนสุ่มคู่ (ชื่อเล่นแก้ไม่ได้ เพราะเป็นกุญแจกันชื่อซ้ำ)
       allow update: if (signedIn() && me() == uid
-          && onlyChanged(['message'])
+          && onlyChanged(['message', 'song'])
           && request.resource.data.message is string && request.resource.data.message.size() <= 280
+          && (!('song' in request.resource.data) || request.resource.data.song == null
+              || (request.resource.data.song is map
+                  && request.resource.data.song.keys().hasOnly(['url', 'title'])
+                  && request.resource.data.song.url is string && request.resource.data.song.url.size() <= 300
+                  && request.resource.data.song.url.matches('https://.*')
+                  && request.resource.data.song.title is string && request.resource.data.song.title.size() <= 100))
           && state().matched == false)
         || isAdmin();
     }

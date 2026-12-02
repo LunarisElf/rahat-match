@@ -125,3 +125,9 @@ button.lin__node:hover { background: rgba(255,255,255,.1); border-color: rgba(25
 .tl__notes dd { margin: 2px 0 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
 .tl__notes p { margin: 0; white-space: pre-line; }
 .hist-hero .lines { -webkit-mask-image: linear-gradient(90deg, transparent 0 45%, #000 70%); mask-image: linear-gradient(90deg, transparent 0 45%, #000 70%); }   /* keep the wave off the title and search */
+
+/* several names match: they are choices, laid out like the lineage nodes they open */
+.hist-picks { margin-top: var(--s-5); display: grid; gap: var(--s-3); }
+.hist-picks > p { margin: 0; color: var(--p-inv-muted, rgba(255,255,255,.72)); font-size: 15px; }
+.hist-picks ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.hist-picks .hist-picks__more { font-size: 14px; }

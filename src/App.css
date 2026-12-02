@@ -126,23 +126,59 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 .how-head h2 { margin: 0; }
 .statement { padding-block: var(--s-10); }
 
-/* step visuals */
-.sv-pin { display: flex; gap: 16px; }
-.sv-pin span { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line-strong); transition: background-color 300ms ease, border-color 300ms ease, transform 300ms cubic-bezier(.22,1,.36,1); }
-.sv-pin.is-on span:nth-child(-n + 4) { background: var(--ink); border-color: var(--ink); transform: scale(1.08); transition-delay: calc(var(--k) * 160ms + 200ms); }
-.sv-pair { display: flex; align-items: center; gap: 12px; font: 500 20px/1 var(--font-display); }
-.sv-pair span { padding: 14px 22px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); opacity: 0; transform: translateY(10px); transition: all 500ms cubic-bezier(.22,1,.36,1); }
-.sv-pair .sv-pair__s { background: var(--action); color: var(--action-ink); border-color: var(--action); }
-.sv-pair i { width: 40px; height: 2px; background: var(--action); transform: scaleX(0); transform-origin: left; transition: transform 500ms ease; }
-.sv-pair.is-on span { opacity: 1; transform: none; }
-.sv-pair.is-on span:nth-of-type(2) { transition-delay: 300ms; } .sv-pair.is-on span:nth-of-type(3) { transition-delay: 500ms; }
-.sv-pair.is-on i { transform: none; transition-delay: 250ms; } .sv-pair.is-on i:nth-of-type(2) { transition-delay: 450ms; }
-.sv-hints { list-style: none; margin: 0; padding: 0; width: 72%; display: grid; gap: 12px; font-size: 18px; }
-.sv-hints li { padding: 16px 20px; border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--line); opacity: 0; transform: translateX(-16px); transition: all 500ms cubic-bezier(.22,1,.36,1); }
-.sv-hints li.ghost { border-style: dashed; color: var(--action); background: none; }
-.sv-hints.is-on li { opacity: 1; transform: none; }
-.sv-hints.is-on li:nth-child(2) { transition-delay: 200ms; } .sv-hints.is-on li:nth-child(3) { transition-delay: 420ms; }
-@media (prefers-reduced-motion: reduce) { .sv-pin span, .sv-pair span, .sv-pair i, .sv-hints li { transition: none; opacity: 1; transform: none; } }
+/* step stage: the hero's sealed letter on navy, carried through the three steps (HowScene in App.jsx).
+   On navy: paper for what you write, navy-2 fills with a yellow outline for what arrives. */
+.how-sec .sticky-steps__frame, .how-sec .sticky-steps__mini { background: radial-gradient(520px 360px at 85% 0%, var(--navy-3), transparent 70%), var(--navy); color: #fff; }
+.how-sec .sticky-steps__frame { container-type: size; overflow: hidden; }
+.how-sec .hs { --env-w: clamp(110px, 60cqh - 80px, 208px); --ease-out: cubic-bezier(.22,1,.36,1);
+  display: grid; justify-items: center; gap: clamp(16px, 7cqh - 2px, 32px); width: min(100% - 48px, 420px); padding-top: calc(var(--env-w) * .44); }   /* room for the open flap */
+.how-sec .hs__env { width: var(--env-w); cursor: default; pointer-events: none; filter: drop-shadow(0 20px 32px rgba(3,10,35,.45));
+  transition: rotate 600ms var(--ease-out), scale 600ms var(--ease-out); }
+.how-sec .hs__env:active { scale: 1; }
+.how-sec .hs .env__back { z-index: 0; background: #e9e3d3; }
+.how-sec .hs .env__letter { z-index: 1; opacity: 0; transition: transform 550ms var(--ease-out), opacity 200ms ease 500ms; }   /* sealed: nothing shows through */
+.how-sec .hs .env__front { z-index: 2; background: linear-gradient(160deg, transparent 49.6%, #fbf7ee 50%) left / 50.2% 100% no-repeat,
+  linear-gradient(200deg, transparent 49.6%, #fbf7ee 50%) right / 50.2% 100% no-repeat; }
+.how-sec .hs .env__flap { z-index: 3; background: #f3eddf; transition: transform 500ms var(--ease-out) 260ms, z-index 0s linear 400ms; }   /* the flap changes layer mid-turn, not before it moves */
+.how-sec .hs .env__seal { z-index: 4; width: calc(var(--env-w) * .26); height: calc(var(--env-w) * .26); font-size: calc(var(--env-w) * .07); letter-spacing: .04em;
+  box-shadow: 0 2px 0 rgba(11,31,75,.25); transition: opacity 200ms ease 640ms, transform 420ms cubic-bezier(.16,1,.3,1) 640ms; }   /* stamps once the flap has closed */
+/* 1 written: flap open, the letter stands up out of the envelope */
+.how-sec .hs[data-step="0"] .env__flap { transform: rotateX(180deg); z-index: 0; transition-delay: 0s, 140ms; }
+.how-sec .hs[data-step="0"] .env__letter { opacity: 1; transform: translateY(-38%); transition-delay: 300ms, 0s; }
+.how-sec .hs[data-step="0"] .env__seal { opacity: 0; transform: scale(1.6); transition-delay: 0s; }
+/* 3 hints arrive: the letter stays sealed, set aside */
+.how-sec .hs[data-step="2"] .hs__env { rotate: -5deg; scale: .9; }
+
+.how-sec .hs__items { position: relative; z-index: 1; display: grid; width: 100%; }   /* above the envelope's shadow */
+.how-sec .hs__items > * { grid-area: 1 / 1; align-self: start; opacity: 0; visibility: hidden; transform: translateY(12px);
+  transition: opacity 300ms ease, transform 500ms var(--ease-out), visibility 0s linear 300ms; }
+.how-sec .hs[data-step="0"] .hs__form, .how-sec .hs[data-step="1"] .hs__pair, .how-sec .hs[data-step="2"] .hs__hints {
+  opacity: 1; visibility: visible; transform: none; transition-delay: 220ms, 220ms, 0s; }
+.how-sec .hs ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.how-sec .hs li { display: block; padding: 12px 18px; border-radius: var(--r-md); font: 400 17px/1.35 var(--font-text); transform: none; }
+.how-sec .hs__form li { background: #fbf7ee; color: var(--navy); }
+.how-sec .hs__form li.ghost { background: none; border: 1px dashed rgba(251,247,238,.55); color: #fbf7ee; }
+.how-sec .hs__hints li { background: var(--navy-2); border: 1px solid var(--yellow); color: #fff; }
+.how-sec .hs__hints li.ghost { background: none; border: 1.5px dashed var(--yellow); color: var(--yellow); }
+.how-sec .hs__pair { align-self: center; display: flex; align-items: center; justify-content: center; gap: 10px; font: 500 17px/1.2 var(--font-text); }   /* body font, like the rows and the marquee pills */
+.how-sec .hs__pair span { padding: 12px 20px; border-radius: 999px; background: var(--navy-2); border: 1px solid var(--yellow); color: #fff; }
+.how-sec .hs__pair .hs__s { background: var(--yellow); color: var(--navy); }
+.how-sec .hs__pair i { width: 28px; height: 2px; background: var(--yellow); }
+/* phones: each step has its own small, static picture */
+@media (max-width: 1023px) {
+  .how-sec .sticky-steps__mini { padding: var(--s-6) var(--s-3) var(--s-4); }
+  .how-sec .sticky-steps__mini .hs { --env-w: 148px; gap: var(--s-5); width: 100%; }
+  .how-sec .sticky-steps__mini .hs:not([data-step="0"]) { padding-top: calc(var(--env-w) * .1); }   /* only the open letter needs headroom */
+  .how-sec .sticky-steps__mini .hs__items > * { display: none; }   /* static: only this step's group takes room */
+  .how-sec .sticky-steps__mini .hs[data-step="0"] .hs__form, .how-sec .sticky-steps__mini .hs[data-step="2"] .hs__hints { display: grid; }
+  .how-sec .sticky-steps__mini .hs[data-step="1"] .hs__pair { display: flex; }
+  .how-sec .sticky-steps__mini .hs__env { filter: drop-shadow(0 10px 18px rgba(3,10,35,.4)); }
+  .how-sec .sticky-steps__mini .hs li { padding: 10px 14px; font-size: 15px; }
+  .how-sec .sticky-steps__mini .hs__pair { gap: 6px; font-size: 15px; }
+  .how-sec .sticky-steps__mini .hs__pair span { flex: none; padding: 9px 12px; white-space: nowrap; }
+  .how-sec .sticky-steps__mini .hs__pair i { flex: 0 1 14px; min-width: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .how-sec .hs *, .how-sec .hs__items > * { transition: none !important; } }
 
 /* this is a scrolling site, not one-screen tiles: sections take their content's height */
 main#main[data-view] > section { height: auto; min-height: 0; }
@@ -159,8 +195,9 @@ main#main[data-view] > section.closer { padding: var(--s-10) 0; }
 .hero-app .pill { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); color: var(--ink); }
 .hero-app .pill .dot { background: var(--yellow); }
 .hintlist li.is-new { background: rgba(249,221,143,.12); }
-.hero-app .btn--secondary { background: rgba(255,255,255,.1); color: #fff; border-color: transparent; }
-.hero-app .btn--secondary:hover { background: rgba(255,255,255,.18); }
+/* only the navy copy column: the white sign-in card beside it keeps the kit's dark-on-light secondary button */
+.hero-app .hero-copy .btn--secondary { background: rgba(255,255,255,.1); color: #fff; border-color: transparent; }
+.hero-app .hero-copy .btn--secondary:hover { background: rgba(255,255,255,.18); }
 .hero-side.ground-base { background: none; }
 .hero-side .card { background: #fff; border-color: transparent; box-shadow: 0 24px 60px rgba(3,10,35,.35); }
 .closer.ground-inverse { background: var(--navy); }
@@ -169,7 +206,6 @@ main#main[data-view] > section.closer { padding: var(--s-10) 0; }
 .scrollbar { background: var(--navy-3); height: 3px; }
 .marquee__item:nth-child(5n) { background: var(--yellow); color: var(--navy); }
 .marquee__item:nth-child(3n) { background: var(--navy); color: #fff; }
-.sv-pair i { background: var(--navy-3); height: 2px; }
 .sticky-steps__rail span { background: linear-gradient(var(--navy), var(--navy-3)); }
 .reveal { background-color: var(--navy); }
 .nav .mark, .app-foot .mark { background: var(--navy); }
@@ -269,3 +305,115 @@ main#main[data-view] > .section--hero.flow > .wrap { height: auto; grid-template
 @media (max-width: 479px) { .nav__year { display: none; } .nav__phase { margin-left: var(--s-2); }
   .nav__bar:has(.nav__me) .nav__phase { display: none; } }   /* signed in: the button (and its count) wins the room */
 @media (max-width: 359px) { .nav__phase { display: none; } }
+.roles__err { grid-column: 1 / -1; margin: 0; }
+
+/* senior hints: adding and what's already sent are two cards, ideas wait behind a disclosure */
+.hint-ideas > summary { cursor: pointer; width: fit-content; min-height: 44px; display: flex; align-items: center; color: var(--muted); font: 500 var(--t-small)/1.3 var(--font-text); }
+.hint-ideas > summary:hover { color: var(--ink); }
+.hint-ideas[open] > summary { margin-bottom: var(--s-2); }
+.hint-undo-slot:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }   /* stays in the tree so the live region announces, takes no gap */
+.hint-undo { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+  border-radius: var(--r-md); background: var(--navy); color: #fff; font-size: var(--t-small); animation: rise-in 260ms cubic-bezier(.22,1,.36,1) both; }
+.hint-undo .text-btn { color: var(--yellow); font-weight: 600; }
+.hint-undo .text-btn:hover { color: var(--yellow); background: rgba(255,255,255,.1); }
+@media (prefers-reduced-motion: reduce) { .hint-undo { animation: none; } }
+
+/* F1: the kit defines --error only under .form, and this app's forms are .card, so errors rendered as plain text (no red, no border, an invisible "!").
+   Define it where every .field__error can see it. 7.4:1 on white, 6.6:1 on the cream cards. */
+:root { --error: color-mix(in oklab, #d92d20 72%, var(--ink)); }
+
+/* F4/F6: one line under the hero button says what it does (Google, no password, and that it also signs a returning student in) */
+.hero-note { margin: var(--s-3) 0 0; font-size: 15px; max-width: 60ch; color: var(--p-inv-muted, rgba(255,255,255,.72)); animation: rise-in 800ms cubic-bezier(.22,1,.36,1) 600ms both; }
+.hero-note.is-error { color: #ffb4ab; }   /* 7:1 on navy; the plain error red is for light surfaces */
+@media (prefers-reduced-motion: reduce) { .hero-note { animation: none; } }
+/* F7: the junior picker says what it picks */
+.tabs-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+
+/* F8: logged-out visitors see the product's own object beside the headline, the sealed letter they will open after the draw.
+   On navy the envelope turns paper-coloured; the seal keeps the yellow. On phones it sits smaller, under the button. */
+.hero-letter { display: grid; justify-items: center; gap: var(--s-4); }
+.hero-letter .env { cursor: default; width: min(100%, 400px); rotate: -4deg; filter: drop-shadow(0 28px 44px rgba(3,10,35,.45)); }
+.hero-letter .env__back { background: #e9e3d3; }
+.hero-letter .env__front { background: linear-gradient(160deg, transparent 49.6%, #fbf7ee 50%) left / 50.2% 100% no-repeat,
+  linear-gradient(200deg, transparent 49.6%, #fbf7ee 50%) right / 50.2% 100% no-repeat; }
+.hero-letter .env__flap { background: #f3eddf; }
+.hero-letter .env__seal { width: 64px; height: 64px; font-size: 17px; letter-spacing: .04em; box-shadow: 0 2px 0 rgba(11,31,75,.25); }
+.hero-letter .env__letter { transform: translateY(-14%); }   /* the letter peeks out: something is waiting inside */
+.hero-letter__cap { margin: 0; font-size: 15px; color: var(--p-inv-muted, rgba(255,255,255,.72)); }
+/* phones: a smaller letter fills the navy under the button instead of empty space */
+@media (max-width: 1023px) { .hero-letter { margin-top: var(--s-6); } .hero-letter .env { width: min(68%, 260px); } .hero-letter__cap { font-size: 14px; } }
+.reg-final { margin: 0; }
+
+/* ── task pages (register, my page, admin sign-in): the same navy world as home, history and admin ── */
+/* these beat the kit's full-screen, 120px-padded section rule (main > section) and the full-screen rule above */
+html main#main[data-view] > section.page-head { min-height: 0; height: auto; padding: calc(var(--nav, 72px) + var(--s-7)) 0 var(--s-7); }
+html main#main[data-view] > section.page-body { min-height: 40svh; height: auto; padding: var(--s-7) 0 var(--s-9); }
+.page-head.ground-inverse { position: relative; overflow: hidden; color: #fff;
+  background: radial-gradient(900px 500px at 90% 0%, var(--navy-3), transparent 60%), var(--navy); }
+.page-head > .wrap { position: relative; z-index: 1; }
+.page-head .lines { -webkit-mask-image: linear-gradient(90deg, transparent 0 40%, #000 75%); mask-image: linear-gradient(90deg, transparent 0 40%, #000 75%); }   /* the wave stays off the words */
+.page-head h1 { margin: 0; max-width: 20ch; color: #fff; font: var(--display-weight) clamp(34px, 3vw + 18px, 60px)/1.14 var(--font-display); letter-spacing: var(--display-tracking); text-wrap: balance; }
+.page-head h1 .split { display: inline; }
+.name-badge { display: inline-flex; align-self: flex-start; margin: var(--s-4) 0 0; padding: 6px 14px; border-radius: 999px; background: var(--yellow); color: var(--navy); font: 600 14px/1.3 var(--font-text); }
+.page-head__lead { margin: var(--s-4) 0 0; max-width: 56ch; color: rgba(255,255,255,.84); }
+.page-head__note { margin: var(--s-3) 0 0; font-size: 14px; color: rgba(255,255,255,.72); overflow-wrap: anywhere; }
+.page-head__note strong { color: #fff; font-weight: 600; }
+.page-head__actions { margin-top: var(--s-6); }
+.page-head .btn--secondary { background: rgba(255,255,255,.1); color: #fff; border-color: transparent; }
+.page-head .btn--secondary:hover { background: rgba(255,255,255,.18); }
+.page-narrow { max-width: 640px; }
+.page-grid { row-gap: var(--s-5); align-items: start; }
+.page-body .tabs-row { margin-bottom: var(--s-5); }
+@media (max-width: 639px) {
+  html main#main[data-view] > section.page-head { padding: calc(var(--nav, 64px) + var(--s-5)) 0 var(--s-6); }
+  html main#main[data-view] > section.page-body { padding: var(--s-6) 0 var(--s-8); }
+}
+
+/* a field focused after a failed submit scrolls clear of the sticky nav, not under it */
+main :is(input, textarea, select) { scroll-margin-top: calc(var(--nav, 72px) + var(--s-6)); scroll-margin-bottom: var(--s-6); }
+
+/* waiting for the draw: the entry reads like a ticket, torn at the dashed line */
+.ticket { position: relative; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
+.ticket__head { position: relative; padding: var(--s-6) var(--s-6) var(--s-5); border-bottom: 2px dashed color-mix(in oklab, var(--navy) 22%, transparent); }
+.ticket__head::before, .ticket__head::after { content: ""; position: absolute; bottom: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--p-bg, #fff); border: 1px solid var(--line); }
+.ticket__head::before { left: -12px; clip-path: inset(0 0 0 50%); }
+.ticket__head::after { right: -12px; clip-path: inset(0 50% 0 0); }
+.ticket__ok { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; color: var(--navy); }
+.ticket__ok svg { flex: none; }
+.ticket__who { display: grid; gap: 2px; margin: var(--s-4) 0 0; font: var(--display-weight) clamp(32px, 2vw + 24px, 44px)/1.15 var(--font-display); color: var(--navy); overflow-wrap: anywhere; }
+.ticket__who span { font: 500 15px/1.4 var(--font-text); color: var(--muted); }
+.ticket__facts { margin: 0; padding: var(--s-5) var(--s-6) var(--s-6); display: grid; gap: var(--s-4); }
+.ticket__facts > div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: var(--s-3); }
+.ticket__facts dt { color: var(--muted); font-size: 15px; padding-top: 2px; }
+.ticket__facts dd { margin: 0; }
+@media (max-width: 479px) {
+  .ticket__head, .ticket__facts { padding-inline: var(--s-5); }
+  .ticket__facts > div { grid-template-columns: 1fr; gap: 2px; }
+}
+/* phones: ticket, then the edit box; desktop: side by side, so the right half is not empty */
+.waiting { display: grid; gap: var(--s-5); max-width: 640px; }
+@media (min-width: 1024px) { .waiting { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.edit-box > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 44px; font: 500 var(--t-card)/1.3 var(--font-text); color: var(--navy); }
+.edit-box > summary::-webkit-details-marker { display: none; }
+.edit-box > summary::after { content: ""; flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform 200ms var(--ease, ease); }
+.edit-box[open] > summary { margin-bottom: var(--s-5); }
+.edit-box[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.own-note { margin: 0; font-size: var(--t-lead); line-height: 1.55; }
+
+/* the senior's junior card carries what the junior guessed */
+.reveal__guessed { display: grid; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid rgba(255,255,255,.14); }
+.reveal__sub { margin: 0; font: 500 var(--t-body, 17px)/1.4 var(--font-text); color: var(--p-inv-muted); }
+.reveal .guessed__list .pill { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); color: #fff; }
+.reveal .guessed__list .pill.role-pill--senior { background: var(--yellow); border-color: var(--yellow); color: var(--navy); }
+
+/* sign-out on phones: a quiet text button at the end of the page; the nav carries it on desktop */
+.me-out { display: flex; justify-content: center; margin-top: var(--s-7); }
+.me-out__btn { font-size: 15px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-strong); }
+@media (min-width: 1024px) { .me-out { display: none; } }
+
+/* buttons that act in place (save, add, confirm) carry no forward chevron: nothing comes next */
+html[data-buttons] .btn--primary.btn--stay::after { content: none; }
+
+/* home statement: plain words, with the one phrase that matters marked in yellow */
+.statement__text { color: var(--ink); }
+.statement__text mark { color: inherit; background: linear-gradient(transparent 60%, var(--yellow) 60% 94%, transparent 94%); padding: 0 .06em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }

@@ -70,7 +70,11 @@ function canWrite({ path, before, after }, POST) {
           && POST[`names/${d.nameKey}`]?.uid === id
           && st.locked === false && st.matched === false
       }
-      return (!!uid && uid === id && onlyChanged(before, after, ['message']) && typeof after.message === 'string' && after.message.length <= 280 && st.matched === false) || admin
+      // mirror of the users update rule: message and song only, before the draw; a song is null or {url, title} with an https url
+      const songOk = !('song' in after) || after.song == null || (typeof after.song === 'object' && Object.keys(after.song).every(k => ['url', 'title'].includes(k))
+        && typeof after.song.url === 'string' && after.song.url.length <= 300 && /^https:\/\/.*$/s.test(after.song.url)
+        && typeof after.song.title === 'string' && after.song.title.length <= 100)
+      return (!!uid && uid === id && onlyChanged(before, after, ['message', 'song']) && typeof after.message === 'string' && after.message.length <= 280 && songOk && st.matched === false) || admin
     case 'names':
       if (op !== 'create') return admin
       return !!uid && Object.keys(after).every(k => k === 'uid') && after.uid === uid && POST[`users/${uid}`]?.nameKey === id

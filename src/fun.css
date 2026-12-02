@@ -68,11 +68,14 @@
 .guess__list li { display: inline-flex; gap: var(--s-2); align-items: center; height: 40px; padding: 0 var(--s-4); border-radius: 999px;
   background: var(--bg); border: 1px solid var(--line-strong); font-weight: 500; animation: hint-in 300ms var(--ease) both; }
 .guess__list li.is-right { background: var(--action); color: var(--action-ink); border-color: var(--action); }
-.guess__list li.is-wrong { color: var(--muted); text-decoration: line-through; }
-.guess__mark { font-size: 13px; text-decoration: none; display: inline-block; }
+/* only the name is struck: on a flex item the line would run through "ไม่ใช่" too */
+.guess__list li.is-wrong { color: var(--muted); }
+.guess__list li.is-wrong .guess__name { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.guess__mark { font-size: 13px; display: inline-block; }
 .guess__chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-/* the picked name: solid like the confirm it leads to; past guesses stay flat surface so they never read as buttons */
-.guess__chips .chip.is-on { background: var(--action); color: var(--action-ink); border-color: var(--action); }
+/* the picked name: an outline with a check. Only the confirm button below is solid, so only one thing looks like it spends the guess */
+.guess__chips .chip.is-on { display: inline-flex; align-items: center; background: var(--bg); color: var(--navy); border: 2px solid var(--navy); gap: 6px; }
+.chip__check { flex: none; }
 .guess__list li:not(.is-right):not(.is-wrong) { background: color-mix(in oklab, var(--ink) 7%, transparent); border-color: transparent; }
 .guess__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
 .guess__send { max-width: 100%; white-space: normal; }
@@ -131,3 +134,14 @@
 
 /* on navy a thin yellow wash turns grey: use a yellow outline and a navy-2 fill instead */
 .hintlist--dark li.is-new { --new-bg: var(--navy-2); background: var(--new-bg); box-shadow: inset 0 0 0 1px rgba(249,221,143,.6); }
+/* phones: two equal name columns and a short link, so long names wrap instead of pushing the row off screen */
+@media (max-width: 639px) {
+  .shuffle__rows li { grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); padding: var(--s-3); }
+}
+
+/* a guess was spent: a full tinted line, not a toast that can be missed */
+.guess__said-wrap:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }   /* stays in the tree so the live region announces, takes no gap */
+.guess__said { margin: 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--yellow-soft, #fcebb8); color: var(--navy); font-weight: 500;
+  animation: said-in 420ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes said-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .guess__said { animation: none; } }
