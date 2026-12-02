@@ -2,7 +2,7 @@
 // Every sign is drawn on a 100×100 box; colours come from the world's CSS variables (--b-*), the outline from
 // --b-outline and its width from --sw (big signs set a thinner --sw so the outline stays the same weight on screen).
 // A secret senior signs their junior's card with one sign (PairSign) until reveal day.
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 
 const C = { cobalt: 'var(--b-cobalt)', coral: 'var(--b-coral)', sun: 'var(--b-sun)', ink: 'var(--b-ink)', plate: 'var(--b-plate)', sand: 'var(--b-sand)', cheek: 'var(--b-cheek)', out: 'var(--b-outline)', water: 'var(--b-shallow)', lens: 'var(--b-lens)',
   leaf: 'var(--b-leaf)', leaf2: 'var(--b-leaf-2)', wood: 'var(--b-wood)', jelly: 'var(--b-jelly)', print: 'var(--b-print)', wet: 'var(--b-wet)', wdark: 'var(--w-dark)', wlight: 'var(--w-light)' };
@@ -226,6 +226,54 @@ const Patch = ({ k = 0, tone = 'light', className }) => (
   </svg>
 );
 
+// water ripples: rings spread from where you tap or click the water, a light trail follows the mouse over it, and
+// the floating things send out a ring now and then. Rings are drawn in the scene layer of the section that was
+// touched, under the floating things and the content. Nothing runs outside the beach world or with reduced motion.
+const WATER = 'main#main[data-view="home"] > :is(section.how-sec, section.statement, section#secret, section.closer), main#main[data-view="home"] > section.hero-app';
+const still = () => !document.documentElement.classList.contains('beach') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+function ripple(scene, x, y, size) {
+  if (scene.querySelectorAll(':scope > .bs-ripple').length > 18) return;
+  const r = scene.getBoundingClientRect(), el = document.createElement('span');
+  el.className = 'bs-ripple'; el.style.cssText = `left:${x - r.left}px;top:${y - r.top}px;--rs:${size}px`;
+  scene.insertBefore(el, scene.querySelector(':scope > :is(.bs-lie, .bs-bob, .bs-swim, .bs-float)'));
+  el.addEventListener('animationend', e => { if (e.pseudoElement === '::after' || !e.pseudoElement) el.remove(); });
+  setTimeout(() => el.remove(), 2600);
+}
+// a point is on the water when it is inside a water section, and in the hero only below the foam line
+function waterAt(x, y) {
+  const el = document.elementFromPoint(x, y), sec = el && el.closest(WATER);
+  if (!sec) return null;
+  const scene = sec.querySelector(':scope > .beach-scene');
+  if (!scene) return null;
+  if (sec.classList.contains('hero-app')) { const sea = scene.querySelector('.bs-sea').getBoundingClientRect(); if (y < sea.top + 30) return null; }
+  return scene;
+}
+function WaterRipples() {
+  useEffect(() => {
+    let last = 0, lx = 0, ly = 0;
+    const down = e => { if (still()) return; const sc = waterAt(e.clientX, e.clientY); if (sc) ripple(sc, e.clientX, e.clientY, 150); };
+    const move = e => {
+      if (e.pointerType !== 'mouse' || still()) return;
+      const t = performance.now();
+      if (t - last < 110 || Math.hypot(e.clientX - lx, e.clientY - ly) < 36) return;
+      const sc = waterAt(e.clientX, e.clientY); if (!sc) return;
+      last = t; lx = e.clientX; ly = e.clientY; ripple(sc, e.clientX, e.clientY, 64);
+    };
+    // the floating things: every so often one in view sends out a slow ring
+    const tick = setInterval(() => {
+      if (still() || document.hidden) return;
+      const vis = [...document.querySelectorAll('.beach-scene .bs-bob, .beach-scene .bs-turtle-0, .beach-scene .bs-turtle-b')].filter(f => {
+        const b = f.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight; });
+      if (!vis.length) return;
+      const f = vis[Math.floor(Math.random() * vis.length)], b = f.getBoundingClientRect();
+      ripple(f.closest('.beach-scene'), b.left + b.width / 2, b.top + b.height / 2, b.width * 2.1);
+    }, 1400);
+    addEventListener('pointerdown', down, { passive: true }); addEventListener('pointermove', move, { passive: true });
+    return () => { removeEventListener('pointerdown', down); removeEventListener('pointermove', move); clearInterval(tick); };
+  }, []);
+  return null;
+}
+
 // scenery: the beach seen from above along the bottom of the hero (towel, parasol, sunglasses, flip-flops, a bucket,
 // a coconut, footprints and a palm on the sand; a ring, ball, duck and surfboard on the water), the sun in sunglasses
 // and gulls up top; then the water sections' own things (fish, a turtle, a kayak, jellyfish, a whale in the deep)
@@ -233,6 +281,7 @@ export function BeachScene({ variant = 'hero' }) {
   return (
     <div className={'beach-scene beach-scene--' + variant} aria-hidden="true">
       {variant === 'hero' && <>
+        <WaterRipples />
         <Sign name="sun" className="bs-sun is-day" />
         <Sign name="moon" className="bs-moon is-night" />
         <Sign name="spark" className="bs-spark bs-spark--1 is-night" />

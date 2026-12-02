@@ -101,6 +101,8 @@ html.beach[data-theme="dark"] .beach-scene .is-day { display: none; }
 .bs-star { left: 41%; bottom: 120px; width: 64px; height: 64px; } .bs-steps { left: 47.5%; bottom: 108px; width: 104px; height: 104px; }
 .bs-bucket { right: 36%; bottom: 116px; width: 88px; height: 88px; } .bs-shell { right: 30%; bottom: 126px; width: 56px; height: 56px; }
 .bs-crab { right: 18%; bottom: 112px; width: 96px; height: 96px; } .bs-palm { right: -70px; bottom: 110px; width: 250px; height: 250px; }
+/* narrow desktops: the sun shrinks into the gap between the title and the letter */
+@media (min-width: 1024px) and (max-width: 1279px) { .bs-sun, .bs-moon { width: 112px; height: 112px; left: 45%; } .bs-gull--1 { left: 31%; } .bs-gull--2 { left: 35%; } }
 .bs-gull { width: 64px; height: 64px; } .bs-gull--1 { left: 37%; top: calc(var(--nav, 72px) + 14px); } .bs-gull--2 { left: 43%; top: calc(var(--nav, 72px) + 56px); width: 44px; height: 44px; }
 .bs-ring { left: 53%; bottom: 14px; width: 92px; height: 92px; } .bs-ball { right: 9%; bottom: 22px; width: 62px; height: 62px; }
 .bs-duck { left: 22%; bottom: 12px; width: 60px; height: 60px; } .bs-surf { left: 71%; bottom: 0; width: 100px; height: 100px; }
@@ -251,3 +253,20 @@ html.beach .statement mark { background: var(--b-sun); color: #0b1f4b; border-ra
   .beach-scene--sea-a .bs-ring-a { left: auto; right: 4%; top: 12px; width: 60px; height: 60px; } .beach-scene--sea-a .bs-ball-a { right: auto; left: 5%; bottom: 10px; width: 40px; height: 40px; }
   .beach-scene--sea-b .bs-ring-b { left: auto; right: 4%; bottom: auto; top: 28px; width: 56px; height: 56px; } html.beach .beach-scene .sign.bs-ball-b { display: none; }
 }
+
+/* ── ripples: two rings spread from a point and fade; the water's ripple lines drift slowly. Motion only. ── */
+.bs-ripple { position: absolute; width: 0; height: 0; pointer-events: none; }
+.bs-ripple::before, .bs-ripple::after { content: ""; position: absolute; left: calc(var(--rs) / -2); top: calc(var(--rs) / -2);
+  width: var(--rs); height: var(--rs); border-radius: 50%; border: 3px solid var(--b-foam); scale: 0; opacity: 0;
+  animation: ripple-out 1.3s cubic-bezier(.2, .7, .3, 1) forwards; }
+.bs-ripple::after { animation-delay: .22s; border-width: 2px; }
+@keyframes ripple-out { 0% { scale: .1; opacity: 1; } 100% { scale: 1; opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  html.beach main#main[data-view="home"] > :is(section.how-sec, section.statement, section#secret)::after { animation: water-drift 9s ease-in-out infinite alternate; }
+}
+html.beach main#main[data-view="home"] > section.how-sec { --mx: 0px; --my: 0px; }
+html.beach main#main[data-view="home"] > section.statement { --mx: 140px; --my: 60px; }
+html.beach main#main[data-view="home"] > section#secret { --mx: 60px; --my: 180px; }
+@keyframes water-drift { from { -webkit-mask-position: var(--mx) var(--my); mask-position: var(--mx) var(--my); }
+  to { -webkit-mask-position: calc(var(--mx) + 36px) calc(var(--my) + 10px); mask-position: calc(var(--mx) + 36px) calc(var(--my) + 10px); } }
+
