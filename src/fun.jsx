@@ -113,8 +113,8 @@ export function GuessBox({ names, guesses, revealed, answer, onGuess }) {
           <p className="t-small muted">พี่เห็นว่าคุณเดาใคร เดาแล้วเปลี่ยนไม่ได้</p>
           <div className="field"><label htmlFor="g-q">พิมพ์ชื่อพี่ที่คิดว่าใช่</label>
             <input id="g-q" value={q} onChange={e => setQ(e.target.value)} autoComplete="off" aria-describedby="g-err" /></div>
-          <div className="guess__chips" role="list">
-            {pool.map(n => <button key={n} type="button" role="listitem" className={'chip' + (n === sel ? ' is-on' : '')} aria-pressed={n === sel} disabled={busy} onClick={() => { setSel(s => (s === n ? '' : n)); setErr(''); }}>{n}</button>)}
+          <div className="guess__chips" role="group" aria-label="ชื่อพี่ที่ตรงกัน">
+            {pool.map(n => <button key={n} type="button" className={'chip' + (n === sel ? ' is-on' : '')} aria-pressed={n === sel} disabled={busy} onClick={() => { setSel(s => (s === n ? '' : n)); setErr(''); }}>{n}</button>)}
             {pool.length === 0 && <p className="muted t-small">ไม่พบชื่อนี้ในรายชื่อพี่</p>}
           </div>
           {sel && <div className="guess__confirm">

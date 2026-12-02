@@ -265,7 +265,7 @@ function RevealCard({ name, message, song, hints = [], seen, label, demo, reveal
 function Register({ go }) {
   useDb();
   const acct = api.getAccount();
-  const [f, setF] = useState({ role: 'senior', name: '', message: '', songUrl: '' });
+  const [f, setF] = useState({ role: '', name: '', message: '', songUrl: '' })   // no default role: a junior who skims must not land as a senior;
   const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
   const g = useGoogle(me => { if (me) go('me'); });
@@ -274,10 +274,13 @@ function Register({ go }) {
   const submit = async e => {
     e.preventDefault();
     const x = {};
+    if (!f.role) x.role = 'เลือกก่อนว่าเป็นพี่รหัสหรือน้องรหัส';
     if (!f.name.trim()) x.name = 'เขียนชื่อเล่นที่เพื่อนเรียก';
     else if (f.name.trim().length > 30) x.name = 'ชื่อยาวได้ไม่เกิน 30 ตัวอักษร';
     if (f.songUrl && !/^https:\/\/(open\.spotify\.com|(www\.|m\.|music\.)?youtube\.com|youtu\.be|soundcloud\.com|music\.apple\.com)\//.test(f.songUrl)) x.songUrl = 'ใช้ลิงก์จาก Spotify, YouTube, SoundCloud หรือ Apple Music';
     setErrs(x);
+    if (x.role) document.querySelector('.role input')?.focus();
+    else if (x.name) document.getElementById('r-name')?.focus();
     if (Object.keys(x).length) return;
     setBusy(true);
     try {
@@ -331,7 +334,9 @@ function Register({ go }) {
             ? 'ใช้บัญชีไหนก็ได้ ไม่ต้องจำรหัสเพิ่ม เว็บนี้ใช้แค่บัญชีไว้ยืนยันว่าเป็นคุณ ไม่โชว์ชื่อหรืออีเมลใน Google ให้ใครเห็น'
             : f.role === 'senior'
             ? 'น้องจะได้อ่านข้อความนี้หลังสุ่ม แต่จะไม่รู้ว่าใครเขียน อย่าใส่ชื่อ ไอจี หรืออะไรที่บอกตัวตน'
-            : 'พี่จะได้อ่านข้อความนี้หลังสุ่ม ใส่ไอจีหรือช่องทางติดต่อไว้ด้วยก็ได้ พี่จะทักไปเอง'}</p>
+            : f.role === 'junior'
+            ? 'พี่จะได้อ่านข้อความนี้หลังสุ่ม ใส่ไอจีหรือช่องทางติดต่อไว้ด้วยก็ได้ พี่จะทักไปเอง'
+            : 'เลือกก่อนว่าเป็นพี่รหัสหรือน้องรหัส แล้วเขียนข้อความถึงคู่ คู่จะได้อ่านหลังสุ่ม'}</p>
         </div>
         <div className="span-6 start-7">
           {!acct ? (
@@ -343,20 +348,21 @@ function Register({ go }) {
           ) : (
             <form className="card stack-5" onSubmit={submit} noValidate>
               <div className="reg-acct t-small"><span>ลงทะเบียนด้วย <strong>{acct.email}</strong></span> <SwitchAccount email={acct.email} go={go} /></div>
-              <fieldset className="roles">
+              <fieldset className="roles" aria-invalid={!!errs.role} aria-describedby={errs.role ? 'r-role-err' : undefined}>
                 <legend className="t-label">คุณคือ</legend>
                 {['senior', 'junior'].map(r => (
                   <label key={r} className={'role' + (f.role === r ? ' is-on' : '')}>
-                    <input type="radio" name="role" value={r} checked={f.role === r} onChange={set('role')} />
+                    <input type="radio" name="role" value={r} checked={f.role === r} onChange={e => { set('role')(e); setErrs(x => ({ ...x, role: undefined })); }} />
                     <span className="role__name">{roleName(r)}</span>
                     <span className="t-small muted">{r === 'senior' ? 'ส่งคำใบ้ให้น้อง' : 'รอคำใบ้จากพี่'}</span>
                   </label>
                 ))}
+                {errs.role && <p className="field__error roles__err" id="r-role-err">{errs.role}</p>}
               </fieldset>
               <div className="field"><label htmlFor="r-name">ชื่อเล่น</label>
                 <input id="r-name" value={f.name} onChange={set('name')} autoComplete="nickname" aria-invalid={!!errs.name} aria-describedby="r-name-err" />
                 {errs.name && <p className="field__error" id="r-name-err">{errs.name}</p>}</div>
-              <div className="field"><label htmlFor="r-msg">{f.role === 'senior' ? 'ข้อความถึงน้อง (ไม่ใส่ชื่อหรือไอจี)' : 'ข้อความถึงพี่'}</label>
+              <div className="field"><label htmlFor="r-msg">{f.role === 'senior' ? 'ข้อความถึงน้อง (ไม่ใส่ชื่อหรือไอจี)' : f.role === 'junior' ? 'ข้อความถึงพี่' : 'ข้อความถึงคู่'}</label>
                 <textarea id="r-msg" value={f.message} onChange={set('message')} maxLength={280} aria-describedby="r-msg-note" />
                 <p className="t-small muted" id="r-msg-note">{f.message.length}/280</p></div>
               <div className="field"><label htmlFor="r-song">ลิงก์เพลงที่ฝากให้คู่ (ไม่ใส่ก็ได้)</label>
@@ -399,6 +405,25 @@ function Me({ me, go }) {
   const [added, setAdded] = useState('');   // '<juniorId>:<index>' of the hint just sent, for its landing
   const [busy, setBusy] = useState(false);
   const out = () => { api.signOut(); go('home'); };
+  // delete waits a few seconds so a mis-tap can be undone; only one delete waits at a time
+  const [pending, setPending] = useState(null);   // { jid, i } of the hint waiting to be deleted
+  const pend = useRef({ p: null, timer: 0 });
+  const commitRemove = async () => {
+    const { p, timer } = pend.current;
+    if (!p) return;
+    clearTimeout(timer); pend.current = { p: null, timer: 0 }; setPending(null);
+    try { await api.removeHint(me.id, p.jid, p.i); } catch (e) { setHintErr(api.errText(e)); }
+  };
+  const askRemove = async i => {
+    const prev = pend.current.p;
+    const jid = reveal.juniors[Math.min(tab, reveal.juniors.length - 1)].id;
+    if (prev) { await commitRemove(); if (prev.jid === jid && i > prev.i) i -= 1; }   // the earlier delete shifted this one up
+    const p = { jid, i };
+    pend.current = { p, timer: setTimeout(commitRemove, 5000) };
+    setPending(p); setHintErr('');
+  };
+  const undoRemove = () => { clearTimeout(pend.current.timer); pend.current = { p: null, timer: 0 }; setPending(null); };
+  useEffect(() => () => { commitRemove(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- leaving the page keeps the delete
   const signOutRow = <div className="btn-row me-out"><button className="btn btn--secondary" onClick={out}>ออกจากระบบ</button></div>;
   const [msg, setMsg] = useState(me.message || '');
   const [note, setNote] = useState('');
@@ -507,6 +532,7 @@ function Me({ me, go }) {
   const hint = drafts[j.id] || '';
   const setHint = v => setDrafts(d => ({ ...d, [j.id]: v }));
   const guard = fn => async () => { if (busy) return; setBusy(true); setHintErr(''); try { await fn(); } catch (e) { setHintErr(api.errText(e)); /* the draft stays in the box */ } finally { setBusy(false); } };
+  const shown = j.hints.map((h, i) => ({ h, i })).filter(x => !(pending?.jid === j.id && pending.i === x.i));
   return (
     <section className="section--hero flow" data-enter>
       <div className="wrap grid">
@@ -528,21 +554,30 @@ function Me({ me, go }) {
               ? <div className="guessed__list">{j.guesses.map(g => <span key={g} className={'pill' + (g === me.name ? ' role-pill--senior' : '')}>{g}{g === me.name ? ' · ถูก!' : ''}</span>)}</div>
               : <p className="muted">ยังไม่ได้เดา ลองเพิ่มคำใบ้ให้ชัดขึ้นอีกนิด</p>}
           </div>
-          <div className="card stack-4">
-            <h2 className="signin__title">คำใบ้ที่ให้{j.name}</h2>
-            {j.hints.length ? (
-              <ol className="rows hint-rows">{j.hints.map((h, i) => (
-                <li key={i} className={added === `${j.id}:${i}` ? 'is-added' : undefined}><p><span className="mono muted">{String(i + 1).padStart(2, '0')}</span> {h}</p>
-                  <button className="text-btn" aria-label={`ลบคำใบ้ที่ ${i + 1}`} disabled={busy} onClick={guard(() => api.removeHint(me.id, j.id, i))}>ลบ</button></li>
-              ))}</ol>
-            ) : <p className="muted">ยังไม่มีคำใบ้ เริ่มจากเรื่องง่ายๆ ก่อน</p>}
-            <HintIdeas onPick={t => { setHint((hint.trim() ? hint.trimEnd() + ' ' + t : t).slice(0, 120)); document.getElementById('h-new')?.focus(); }} />
+          <div className="card stack-4 hint-new-card">
+            <h2 className="signin__title">เพิ่มคำใบ้ให้{j.name}</h2>
             <form className="hint-add" noValidate onSubmit={e => { e.preventDefault(); const t = hint.trim(); if (!t) return; guard(async () => { const at = j.hints.length; await api.addHint(me.id, j.id, t); setHint(''); setAdded(`${j.id}:${at}`); setTimeout(() => setAdded(a => (a === `${j.id}:${at}` ? '' : a)), 1400); })(); }}>
               <div className="field"><label htmlFor="h-new">คำใบ้ใหม่</label>
                 <input id="h-new" value={hint} maxLength={120} onChange={e => setHint(e.target.value)} /></div>
               <button className="btn btn--primary" type="submit" disabled={busy}>{added.startsWith(j.id + ':') ? 'เพิ่มแล้ว' : 'เพิ่มคำใบ้'}</button>
             </form>
+            <details className="hint-ideas">
+              <summary>ไม่รู้จะเขียนอะไร? ดูไอเดีย</summary>
+              <HintIdeas onPick={t => { setHint((hint.trim() ? hint.trimEnd() + ' ' + t : t).slice(0, 120)); document.getElementById('h-new')?.focus(); }} />
+            </details>
             {hintErr && <p className="field__error" role="alert">{hintErr}</p>}
+          </div>
+          <div className="card stack-4">
+            <h2 className="signin__title">คำใบ้ที่ส่งแล้ว{shown.length > 0 && <span className="muted"> ({shown.length})</span>}</h2>
+            {shown.length ? (
+              <ol className="rows hint-rows">{shown.map(({ h, i }, n) => (
+                <li key={i} className={added === `${j.id}:${i}` ? 'is-added' : undefined}><p><span className="mono muted">{String(n + 1).padStart(2, '0')}</span> {h}</p>
+                  <button className="text-btn" aria-label={`ลบคำใบ้ที่ ${n + 1}`} disabled={busy} onClick={() => askRemove(i)}>ลบ</button></li>
+              ))}</ol>
+            ) : <p className="muted">ยังไม่มีคำใบ้ เริ่มจากเรื่องง่ายๆ ก่อน</p>}
+            <div className="hint-undo-slot" role="status">{pending?.jid === j.id && (
+              <div className="hint-undo"><span>ลบคำใบ้แล้ว</span><button type="button" className="text-btn hint-undo__btn" onClick={undoRemove}>เลิกทำ</button></div>
+            )}</div>
           </div>
         </div>
         {signOutRow}

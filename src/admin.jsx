@@ -248,6 +248,12 @@ function Dashboard({ go, onSignOut }) {
   const [ask, setAsk] = useState(null);
   const [note, setNote] = useState('');
   const [draw, setDraw] = useState(null);
+  const drawRef = useRef(null);
+  // the draw happens below the header and stats: bring it on screen (on phones it starts well below the fold)
+  useEffect(() => {
+    if (!draw?.key) return;
+    drawRef.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }, [draw?.key]);
   const [tab, setTab] = useState(null);
   const s = api.getStatus();
   const { people, pairs, stats } = api.adminOverview();
@@ -337,7 +343,7 @@ function Dashboard({ go, onSignOut }) {
               : <Balance seniors={stats.seniors} juniors={stats.juniors} />}
           </div>
 
-          {draw && <HiddenShuffle key={draw.key} pairs={draw.pairs} pool={draw.pool} onDone={() => setDraw(d => d && { ...d, done: true })} />}
+          {draw && <div ref={drawRef} className="adm__draw"><HiddenShuffle key={draw.key} pairs={draw.pairs} pool={draw.pool} onDone={() => setDraw(d => d && { ...d, done: true })} /></div>}
 
           <div className="adm__tabs" role="tablist" aria-label="มุมมอง">
             <button role="tab" aria-selected={view === 'pairs'} className="adm__tab" onClick={() => setTab('pairs')}>คู่ <span>{pairs.length}</span></button>

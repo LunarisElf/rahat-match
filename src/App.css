@@ -159,8 +159,9 @@ main#main[data-view] > section.closer { padding: var(--s-10) 0; }
 .hero-app .pill { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); color: var(--ink); }
 .hero-app .pill .dot { background: var(--yellow); }
 .hintlist li.is-new { background: rgba(249,221,143,.12); }
-.hero-app .btn--secondary { background: rgba(255,255,255,.1); color: #fff; border-color: transparent; }
-.hero-app .btn--secondary:hover { background: rgba(255,255,255,.18); }
+/* only the navy copy column: the white sign-in card beside it keeps the kit's dark-on-light secondary button */
+.hero-app .hero-copy .btn--secondary { background: rgba(255,255,255,.1); color: #fff; border-color: transparent; }
+.hero-app .hero-copy .btn--secondary:hover { background: rgba(255,255,255,.18); }
 .hero-side.ground-base { background: none; }
 .hero-side .card { background: #fff; border-color: transparent; box-shadow: 0 24px 60px rgba(3,10,35,.35); }
 .closer.ground-inverse { background: var(--navy); }
@@ -269,3 +270,15 @@ main#main[data-view] > .section--hero.flow > .wrap { height: auto; grid-template
 @media (max-width: 479px) { .nav__year { display: none; } .nav__phase { margin-left: var(--s-2); }
   .nav__bar:has(.nav__me) .nav__phase { display: none; } }   /* signed in: the button (and its count) wins the room */
 @media (max-width: 359px) { .nav__phase { display: none; } }
+.roles__err { grid-column: 1 / -1; margin: 0; }
+
+/* senior hints: adding and what's already sent are two cards, ideas wait behind a disclosure */
+.hint-ideas > summary { cursor: pointer; width: fit-content; min-height: 44px; display: flex; align-items: center; color: var(--muted); font: 500 var(--t-small)/1.3 var(--font-text); }
+.hint-ideas > summary:hover { color: var(--ink); }
+.hint-ideas[open] > summary { margin-bottom: var(--s-2); }
+.hint-undo-slot:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }   /* stays in the tree so the live region announces, takes no gap */
+.hint-undo { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+  border-radius: var(--r-md); background: var(--navy); color: #fff; font-size: var(--t-small); animation: rise-in 260ms cubic-bezier(.22,1,.36,1) both; }
+.hint-undo .text-btn { color: var(--yellow); font-weight: 600; }
+.hint-undo .text-btn:hover { color: var(--yellow); background: rgba(255,255,255,.1); }
+@media (prefers-reduced-motion: reduce) { .hint-undo { animation: none; } }

@@ -14,7 +14,9 @@ page.on('pageerror', e => errors.push(e.message));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const text = () => page.evaluate(() => document.querySelector('main').innerText);
 const ok = (name, cond) => console.log((cond ? 'PASS ' : 'FAIL ') + name);
-const shot = n => page.screenshot({ path: `/home/claude/rahat-v2/app/shots/fix-${n}.png` });
+const SHOTS = process.env.SHOTS || '/home/claude/rahat-v2/app/shots';
+(await import('node:fs')).mkdirSync(SHOTS, { recursive: true });
+const shot = n => page.screenshot({ path: `${SHOTS}/fix-${n}.png` });
 await page.setViewport({ width: 1440, height: 900 });
 
 // C1: senior with no juniors
@@ -29,7 +31,8 @@ await shot('envelope');
 await page.click('.env'); await sleep(1100);
 ok('envelope opens to the junior card', (await text()).includes('น้องรหัสของคุณ'));
 ok('senior sees what the junior guessed', (await text()).includes('ปอนด์เดาว่าเป็นใคร') && (await text()).includes('มายด์'));
-await page.click('.ideas .chip'); await sleep(100);
+ok('hint ideas wait behind a disclosure', !(await page.$eval('.hint-ideas', d => d.open)));
+await page.click('.hint-ideas summary'); await page.click('.ideas .chip'); await sleep(100);
 ok('idea chip fills the hint box', (await page.$eval('#h-new', i => i.value)).startsWith('พี่ชอบกิน'));
 await page.$eval('#h-new', i => { i.value = ''; });
 await page.evaluate(() => { const i = document.getElementById('h-new'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ''); i.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -45,6 +48,18 @@ ok('hint draft does not leak to other junior', await page.$eval('#h-new', i => i
 await page.type('#h-new', 'คำใบ้มีน');
 await page.click('.hint-add button'); await page.click('.hint-add button').catch(() => {}); await sleep(500);
 ok('double tap adds hint once', (await text()).split('คำใบ้มีน').length - 1 === 1);
+
+// a delete can be undone, and only goes through after the undo window
+const hintCount = () => page.$$eval('.hint-rows > li', l => l.length);
+const before = await hintCount();
+await page.click('.hint-rows > li:last-child .text-btn'); await sleep(150);
+ok('delete hides the hint and offers undo', (await hintCount()) === before - 1 && !!(await page.$('.hint-undo__btn')));
+await page.click('.hint-undo__btn'); await sleep(150);
+ok('undo brings the hint back', (await hintCount()) === before && (await text()).includes('คำใบ้มีน'));
+await sleep(5300);
+ok('undone hint stays after the window', (await hintCount()) === before);
+await page.click('.hint-rows > li:last-child .text-btn'); await sleep(5400);
+ok('delete goes through after the window', (await hintCount()) === before - 1 && !(await text()).includes('คำใบ้มีน') && !(await page.$('.hint-undo__btn')));
 
 // H6: sign-out on matched screen, mobile toggle
 ok('matched senior has sign-out', await page.evaluate(() => document.body.innerText.includes('ออกจากระบบ')));
@@ -62,6 +77,11 @@ await page.goto(B + '#register'); await page.reload(); await sleep(600);
 ok('register starts with Google', !!(await page.$('.btn-google')) && !(await page.$('#r-name')));
 await page.click('.btn-google'); await sleep(600);
 ok('a new Google account gets the form', !!(await page.$('#r-name')) && (await text()).includes('gmail.example'));
+ok('register has no role picked', await page.$$eval('.role input', r => r.every(x => !x.checked)));
+await page.type('#r-name', 'ไม่เลือก'); await page.click('form button[type=submit]'); await sleep(300);
+ok('register without a role asks for one', (await text()).includes('เลือกก่อนว่าเป็นพี่รหัสหรือน้องรหัส') && page.url().endsWith('#register'));
+await page.evaluate(() => { const i = document.getElementById('r-name'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ''); i.dispatchEvent(new Event('input', { bubbles: true })); });
+await page.click('.role input[value=senior]'); await sleep(100);
 const senCopy = await text();
 ok('senior is told not to reveal identity', senCopy.includes('อย่าใส่ชื่อ'));
 await shot('register-senior');
@@ -82,6 +102,8 @@ await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.t
 await page.goto(B); await sleep(500);
 await page.click('.signin .btn-google'); await sleep(900);
 ok('the same account signs back in to my page', page.url().endsWith('#me') && (await text()).includes('ทดสอบ'));
+await page.goto(B); await sleep(900);
+ok('sign-out on the home card is readable', await page.$eval('.hero-side .btn--secondary', b => { const c = getComputedStyle(b); return b.innerText.includes('ออกจากระบบ') && c.color !== 'rgb(255, 255, 255)'; }));
 
 
 // H5: skip link focuses main without leaving the screen
@@ -95,6 +117,7 @@ await page.click('.env'); await sleep(1100);
 ok('junior sees new hint badges on first open', (await page.$$('.hint-new')).length === 2);
 ok('junior already guessed once', (await text()).includes('เหลือ 2 ครั้ง'));
 await page.type('#g-q', 'ฟอ'); await sleep(100);
+ok('guess chips are plain buttons in a group', await page.$eval('.guess__chips', g => g.getAttribute('role') === 'group' && ![...g.querySelectorAll('[role=listitem]')].length));
 await page.click('.guess__chips .chip'); await sleep(100); await page.click('.guess__send'); await sleep(400);
 ok('guess is recorded', (await text()).includes('เหลือ 1 ครั้ง'));
 await shot('junior');
@@ -138,15 +161,21 @@ await page.click('.plist__more .btn--danger'); await sleep(250);
 { const d2 = await page.$eval('.dlg__box', e => e.innerText); ok('hidden delete dialog shows no names', !d2.includes('กัปตัน') && !d2.includes('ต้นน้ำ') && d2.includes('อีก 1 คน')); }
 await page.keyboard.press('Escape'); await sleep(200);
 await page.click('.hide-switch'); await sleep(150);
+await page.setViewport({ width: 390, height: 844 }); await sleep(200);   // re-match on a phone: the draw must come on screen
 await page.evaluate(() => scrollTo(0, 0)); await sleep(100);
 await page.click('.adm__more > summary'); await sleep(100); await page.click('.adm__more .adm__danger'); await sleep(200);   // ตัวเลือกอื่น → สุ่มใหม่
 await page.click('.dlg .btn--primary'); await sleep(650);
 ok('shuffle board shuffles first', !!(await page.$('.shuffle li:not(.is-set)')));
-await sleep(1900);
+await sleep(500);
+ok('the draw scrolls on screen on a phone', await page.$eval('.adm__draw', e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight * 0.5; }));
+ok('draw rows fit the phone width', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.shuffle__rows li')].every(l => l.getBoundingClientRect().right <= innerWidth)));
+await shot('admin-draw-390');
+await sleep(1400);
 ok('shuffle board shows pairs', !!(await page.$('.shuffle .is-set')));
 ok('re-match note reports result', (await text()).includes('สุ่มคู่แล้ว'));
 const hints = JSON.parse(decv(await page.evaluate(() => localStorage.getItem('rm2-s')))).users.every(u => Object.keys(u.hints).length === 0);
 ok('re-match clears hints', hints);
+await page.setViewport({ width: 1440, height: 900 }); await sleep(200);
 await page.evaluate(() => document.querySelector('.adm__next .btn--primary').click()); await sleep(300);   // เปิดวันเฉลย
 await page.click('.dlg .btn--primary'); await sleep(500);
 ok('reveal moves the stepper', (await page.$eval('.stepper .is-now', e => e.innerText)).includes('วันเฉลย'));
@@ -217,7 +246,7 @@ await browser.close();
   const t = await p.evaluate(() => document.querySelector('main').innerText);
   ok('reveal day shows the senior name', t.includes('พี่รหัสของคุณคือฟอร์ด'));
   ok('right guess is marked', !!(await p.$('.guess__list .is-right')));
-  await p.screenshot({ path: '/home/claude/rahat-v2/app/shots/fix-reveal-390.png', fullPage: true });
+  await p.screenshot({ path: `${SHOTS}/fix-reveal-390.png`, fullPage: true });
   ok('no page errors (reveal)', errs.length === 0); if (errs.length) console.log(errs);
   await b2.close();
 }

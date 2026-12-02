@@ -131,3 +131,7 @@
 
 /* on navy a thin yellow wash turns grey: use a yellow outline and a navy-2 fill instead */
 .hintlist--dark li.is-new { --new-bg: var(--navy-2); background: var(--new-bg); box-shadow: inset 0 0 0 1px rgba(249,221,143,.6); }
+/* phones: two equal name columns and a short link, so long names wrap instead of pushing the row off screen */
+@media (max-width: 639px) {
+  .shuffle__rows li { grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); padding: var(--s-3); }
+}
