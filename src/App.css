@@ -129,7 +129,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 /* step stage: the hero's sealed letter on navy, carried through the three steps (HowScene in App.jsx).
    On navy: paper for what you write, navy-2 fills with a yellow outline for what arrives. */
 .how-sec .sticky-steps__frame, .how-sec .sticky-steps__mini { background: radial-gradient(520px 360px at 85% 0%, var(--navy-3), transparent 70%), var(--navy); color: #fff; }
-.how-sec .sticky-steps__frame { container-type: size; overflow: hidden; }
+.how-sec .sticky-steps__frame { container-type: size; overflow: hidden; overflow: clip; }   /* clip, not hidden: a scroll container would stop the envelope's scroll timeline */
 .how-sec .hs { --env-w: clamp(110px, 60cqh - 80px, 208px); --ease-out: cubic-bezier(.22,1,.36,1);
   display: grid; justify-items: center; gap: clamp(16px, 7cqh - 2px, 32px); width: min(100% - 48px, 420px); padding-top: calc(var(--env-w) * .44); }   /* room for the open flap */
 .how-sec .hs__env { width: var(--env-w); cursor: default; pointer-events: none; filter: drop-shadow(0 20px 32px rgba(3,10,35,.45));
@@ -203,7 +203,6 @@ main#main[data-view] > section.closer { padding: var(--s-10) 0; }
 .closer.ground-inverse { background: var(--navy); }
 .closer .closer__line { color: #fff; }
 /* yellow touches on white */
-.scrollbar { background: var(--navy-3); height: 3px; }
 .marquee__item:nth-child(5n) { background: var(--yellow); color: var(--navy); }
 .marquee__item:nth-child(3n) { background: var(--navy-fill); color: #fff; }
 .sticky-steps__rail span { background: linear-gradient(var(--navy), var(--navy-3)); }

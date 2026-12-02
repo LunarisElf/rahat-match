@@ -75,6 +75,7 @@ npx vite preview --mode fbtest --outDir dist-fbtest --port 4174
 | `src/oldImport.js` + `public/export-old.html` | Old-site migration |
 | `src/motion.jsx`, `lines.jsx`, `fun.jsx`, `interact.jsx` | Motion, moving line art, envelope/confetti/hints/shuffle, cursor/WaveText |
 | `src/theme.js` / `src/dark.css` | Light / dark: follows the device until the visitor uses the top-bar toggle (`rm-theme` in localStorage); dark palette in `index.html`, dark-only fixes in `dark.css` |
+| `src/flight.jsx` / `flight.css` | Home: the hero letter flies down and opens into the steps stage (wide screens); scroll-timeline fallbacks elsewhere |
 | `src/trap.js` | Console rickroll trap |
 | `firestore.rules` | All access rules (comments in Thai) |
 | `SETUP.md` / `SECURITY.md` | Owner setup steps / security explanation (Thai) |

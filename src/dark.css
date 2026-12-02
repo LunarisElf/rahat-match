@@ -46,8 +46,7 @@ html[data-theme="dark"] .tl__pair.is-hit { background: var(--navy-2); box-shadow
 html[data-theme="dark"] .role.is-on { background: var(--navy-2); }
 html[data-theme="dark"] .chip:hover { background: var(--navy-2); }
 
-/* progress lines in yellow, as on the hero */
-html[data-theme="dark"] .scrollbar { background: var(--yellow); }
+/* the steps' progress rail in yellow, as on the hero */
 html[data-theme="dark"] .sticky-steps__rail span { background: var(--yellow); }
 
 /* the new-hints count sits on the yellow "my page" button here, so it turns navy */

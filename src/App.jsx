@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import * as api from './api.js';
 import './App.css';
-import { SplitText, Rotator, Scramble, Stagger, Marquee, StickySteps, ScrollBar, useInteractions } from './motion.jsx';
+import { SplitText, Scramble, Stagger, Marquee, StickySteps, useInteractions } from './motion.jsx';
+import { LetterFlight } from './flight.jsx';
 import AdminDashboard, { Confirm } from './admin.jsx';
 import History from './history.jsx';
 import { LineArt } from './lines.jsx';
@@ -228,7 +229,7 @@ function Home({ go, me, begin, starting }) {
               <SplitText text="จับคู่พี่รหัสกับน้องรหัส" className="t-line t-solid" />
               {' '}<WaveText key={s.year} text={`Sci-Math WK ${s.year}`} className="hero-year nowrap" delay={360} />
             </h1>
-            <p className="t-lead measure hero-lead">น้องได้<Rotator items={['ข้อความ', 'คำใบ้', 'เพลง']} />จากพี่ ส่วนชื่อพี่เก็บไว้จนถึงวันเฉลย</p>
+            <p className="t-lead measure hero-lead">น้องได้ข้อความ คำใบ้ และเพลงจากพี่ ส่วนชื่อพี่เก็บไว้จนถึงวันเฉลย</p>
             <div className="btn-row hero-actions">
               {!me && <button className="btn btn--primary" disabled={closed || starting} onClick={begin}>{starting ? 'กำลังเชื่อมต่อ…' : 'ลงทะเบียนเป็นพี่หรือน้อง'}</button>}
               <a className="btn btn--secondary" href="#how">ดูวิธีจับคู่</a>
@@ -248,6 +249,7 @@ function Home({ go, me, begin, starting }) {
                 </div>
                 <p className="hero-letter__cap">จดหมายจากพี่รหัส เปิดได้หลังวันสุ่มคู่</p>
               </div>}
+          {!(me || acct || closed) && <LetterFlight />}
         </div>
       </section>
 
@@ -284,7 +286,7 @@ function Home({ go, me, begin, starting }) {
       <section className="closer ground-inverse">
         <LineArt variant="band" />
         <div className="wrap">
-          <p className="closer__line"><Scramble text="ใครคือพี่รหัสของคุณ?" /></p>
+          <p className="closer__line">ใครคือพี่รหัสของคุณ?</p>
           <div className="btn-row">
             {me ? <button className="btn btn--primary" onClick={() => go('me')}>ไปหน้าของฉัน</button>
               : <button className="btn btn--primary" disabled={closed || starting} onClick={begin}>ลงทะเบียนเลย</button>}
@@ -740,7 +742,6 @@ export default function App() {
   return (
     <>
       <Nav view={view} go={go} me={me} begin={begin} starting={starting} />
-      {view === 'home' && <ScrollBar />}
       <main key={view} id="main" tabIndex={-1} data-view={view}>
         {me === undefined && view === 'me' && <section className="section--hero flow"><div className="wrap"><p className="t-lead muted" role="status">กำลังโหลด…</p></div></section>}
         {view === 'home' && <Home go={go} me={me} begin={begin} starting={starting} />}

@@ -17,7 +17,7 @@
 .lines.is-waiting .draw, .lines.is-waiting .spark { animation-play-state: paused; }
 
 /* the sections hold the lines: words stay above them */
-.hero-app, .closer, .adm__head { position: relative; overflow: hidden; isolation: isolate; }
+.hero-app, .closer, .adm__head { position: relative; overflow: hidden; overflow: clip; isolation: isolate; }   /* clip, not hidden: no scroll container, so the hero letter's scroll timeline runs */
 .hero-app > .wrap, .closer > .wrap, .adm__head > .wrap { position: relative; z-index: 1; }
 
 @media (max-width: 639px) { .lines--hero { opacity: .7; } }
