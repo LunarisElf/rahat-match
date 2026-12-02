@@ -160,7 +160,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 .how-sec .hs__form li.ghost { background: none; border: 1px dashed rgba(251,247,238,.55); color: #fbf7ee; }
 .how-sec .hs__hints li { background: var(--navy-2); border: 1px solid var(--yellow); color: #fff; }
 .how-sec .hs__hints li.ghost { background: none; border: 1.5px dashed var(--yellow); color: var(--yellow); }
-.how-sec .hs__pair { align-self: center; display: flex; align-items: center; justify-content: center; gap: 10px; font: 500 19px/1 var(--font-display); }
+.how-sec .hs__pair { align-self: center; display: flex; align-items: center; justify-content: center; gap: 10px; font: 500 17px/1.2 var(--font-text); }   /* body font, like the rows and the marquee pills */
 .how-sec .hs__pair span { padding: 12px 20px; border-radius: 999px; background: var(--navy-2); border: 1px solid var(--yellow); color: #fff; }
 .how-sec .hs__pair .hs__s { background: var(--yellow); color: var(--navy); }
 .how-sec .hs__pair i { width: 28px; height: 2px; background: var(--yellow); }
